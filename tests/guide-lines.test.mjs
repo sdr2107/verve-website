@@ -10,6 +10,8 @@ test("a line's marker is the function's own tag when it is one of the list", () 
   assert.equal(markerOf({ marker: "ldl", topic: "strength days", text: "…" }), "ldl");
   assert.equal(markerOf({ marker: "not-a-marker", topic: "zone 2", text: "Zone 2 fell." }), "zone2_week", "a tag off the list is passed over");
   assert.ok(MARKER_KEYS.split(" ").every((k) => MARKER_BY_KEY[k]), "the list sent to the function is Horizon's own markers");
+  assert.equal(MARKER_KEYS.split(" ").length, 40, "as many as before a hip joined the catalogue");
+  assert.equal(MARKER_KEYS.split(" ").includes("hip"), false, "nothing about a hip is sent to the Guide");
 });
 
 test("an older read's marker is the first one its words name; a line that names none has none", () => {

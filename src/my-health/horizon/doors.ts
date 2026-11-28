@@ -47,7 +47,7 @@ const WORN = new Set(["sleep", "sri", "rhr", "hrv", "breathing", "spo2"]);
 const TESTS = new Set(["grip", "chair_stands", "sppb", "gait_speed", "balance"]);
 /** The app's Body shelf a marker is typed on. */
 const SHELF: Record<string, string> = {
-  waist: "Metabolic", bp: "Metabolic", hba1c: "Metabolic", fasting_glucose: "Metabolic", triglycerides: "Metabolic", hdl: "Metabolic",
+  waist: "Metabolic", hip: "Metabolic", bp: "Metabolic", hba1c: "Metabolic", fasting_glucose: "Metabolic", triglycerides: "Metabolic", hdl: "Metabolic",
   ldl: "Heart", apob: "Heart", hs_crp: "Heart", non_hdl: "Heart", remnant: "Heart",
   grip: "Muscle", chair_stands: "Muscle", sppb: "Muscle", gait_speed: "Muscle", balance: "Muscle", body_fat: "Muscle", almi: "Muscle", ffmi: "Muscle",
 };

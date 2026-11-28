@@ -125,4 +125,32 @@ export default {
     source: "A minute at a share of heart-rate reserve is counted at 1 + share x (fitness in METs - 1): heart-rate reserve tracks oxygen-uptake reserve (Swain DP, Leutholtz BC, 1997). With no fitness test on file the guideline's own equivalence is used (150 moderate or 75 vigorous minutes for 500 MET-minutes).",
     checked: "The 70% figure is the plan's assumption, not a published one. The dose of a planned week is an estimate; the app measures the real one.",
   },
+  /**
+   * The body targets of the page of 28 November 2026: a horizon aims at weight, waist and hip, measured at the
+   * start and at the end. These are the only numbers Verve holds a person's own target to. Nothing here is a
+   * weekly amount: a week on that page has no number to reach.
+   */
+  bodyTargets: {
+    /** The fastest loss Verve will set a weight target at, kg a week: 1.5 lb. */
+    maxLossKgPerWeek: 0.68,
+    /** The same pace in pounds, for the line that says it. */
+    maxLossLbPerWeek: 1.5,
+    /** Verve sets no weight target under this body-mass index. Needs the person's height. */
+    minBmi: 18.5,
+    /** A figure that ended within this share of where it started is held (weight, waist and hip alike). */
+    heldWithinPct: 3,
+    /**
+     * What each aim asks of each figure. "lower": the person's own number, and it must be lower than where they
+     * started. "own": the person's own number, either way. "hold": no number is typed; the figure is held where
+     * it started. The aim says nothing else: no weekly amount follows from it.
+     */
+    asks: {
+      lose:     { weight: "lower", waist: "own",  hip: "own" },
+      build:    { weight: "own",   waist: "own",  hip: "own" },
+      maintain: { weight: "hold",  waist: "hold", hip: "hold" },
+    },
+    label: "The weight, waist and hip a horizon may aim at",
+    source: "The pace is the founder's limit of 28 November 2026 (1 to 1.5 lb a week), inside the 0.5 to 1 kg a week a guideline states (data/programme.ts WEIGHT). 18.5 is the body-mass index under which the World Health Organization classes an adult as underweight. Held: Stevens J, Truesdale KP, McClain JE, Cai J. The definition of weight maintenance. Int J Obes 2006;30:391-399 (a change of less than 3% of body weight); for the waist, Verweij LM, Terwee CB, Proper KI, Hulshof CT, van Mechelen W. Measurement error of waist circumference: gaps in knowledge. Public Health Nutr 2013;16:281-288 (a maintained change of 3%).",
+    checked: "Stevens 2006 (PMID 16302013) and Verweij 2013 (PMID 22626254): abstracts read on PubMed, 28 November 2026. The WHO line is the one the Body page already draws (derive/lenses.ts); its source document has not been read here. No published figure covers the hip: the 3% is carried over from the waist and is Verve's own. No guideline sets a target for hip circumference at all.",
+  },
 } as const;
