@@ -6,11 +6,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   DOORS, DOOR_NAME, MIN_PASSWORD, PASSWORD_FLAG, PENDING_LINK, PENDING_LINK_MAX_MS, EMAIL_KEPT_BY_LIST, EMAIL_NOT_CHECKED,
-  doorsOf, emailPlan, isRelayEmail, listFromPlan, looksLikeEmail, maskEmail, troubleOf, troubleWords, addedWords,
+  doorsOf, emailPlan, isRelayEmail, listFromPlan, bindingVerdict, looksLikeEmail, maskEmail, troubleOf, troubleWords, addedWords,
   pendingLinkValue, readLinkBack, secondCodeWords,
 } from "../src/my-health/signInMethods.ts";
 import {
-  readAccount, startProviderLink, sendEmailCode, resendEmailCode, confirmEmailCode, emailIsNow, setPassword,
+  readAccount, startProviderLink, sendEmailCode, resendEmailCode, confirmEmailCode, emailIsNow, setPassword, emailChangeCheck,
 } from "../src/my-health/signInMethodsApi.ts";
 
 const RELAY = "x7k2m9@privaterelay.appleid.com";
@@ -284,7 +284,7 @@ test("the block draws a refusal as quiet words in the card's own type, and offer
   const view = readFileSync(new URL("../src/my-health/views/SignInMethods.tsx", import.meta.url), "utf8");
   assert.ok(!/text-danger|alert\(|confirm\(/.test(view.split("\n").filter((l) => !/^\s*(\*|\/\/|\/\*)/.test(l)).join("\n").replace(/void confirm\(e\)|async function confirm\(e: Event\)/g, "")));
   const passwordOnly = view.indexOf('if (plan.kind === "password") return setStep({ at: "password", email: plan.email });');
-  const asked = view.indexOf("const check = listFromPlan(deps.plan());");
+  const asked = view.indexOf("const check = await emailChangeCheck(deps.supabase, deps.plan());");
   const field = view.indexOf('setStep({ at: "email" });');
   assert.ok(passwordOnly > -1 && asked > passwordOnly && field > asked);
   assert.ok(view.slice(asked, field).includes('if (check === "listed") return setLine(EMAIL_KEPT_BY_LIST);'));
@@ -292,4 +292,78 @@ test("the block draws a refusal as quiet words in the card's own type, and offer
   // every size on it is one the Profile card or the page's own form already uses
   const page = readFileSync(new URL("../src/pages/my-health.astro", import.meta.url), "utf8") + readFileSync(new URL("../src/my-health/views/Settings.tsx", import.meta.url), "utf8");
   for (const size of new Set(view.match(/text-\[[0-9.]+px\]|text-sm\b/g) ?? [])) assert.ok(page.includes(size), `${size} is not a size this card already uses`);
+});
+
+// ── A list row that belongs to the person (METTracker 20261128_lists_follow_the_person.sql) ──────────────────
+// The server binds a listed account's rows to the person and says so; only then is the email change offered.
+
+/** A client whose only door is rpc: what the list check may reach, and nothing of the sign-in. */
+function lists(answer) {
+  const calls = [];
+  const sb = { rpc: async (...args) => { calls.push(args); if (answer instanceof Error) throw answer; return typeof answer === "function" ? answer(...args) : answer; } };
+  return { sb, calls };
+}
+
+test("what the server says about a person's list rows is read on its own two words, and on nothing else", () => {
+  assert.equal(bindingVerdict({ listed: false, bound: true }), "not-listed");
+  assert.equal(bindingVerdict({ listed: true, bound: true }), "bound");
+  assert.equal(bindingVerdict([{ listed: true, bound: true }]), "bound");
+  assert.equal(bindingVerdict({ listed: true, bound: false }), "listed");
+  for (const body of [null, undefined, true, "bound", 1, [], {}, { listed: true }, { bound: true }, { listed: "true", bound: "true" }, { listed: true, bound: null }, { message: "no such function" }]) {
+    assert.equal(bindingVerdict(body), null);
+  }
+  // "bound" never comes from the plan
+  for (const through of ["vip", "founding", "app", "web", "trial", null]) assert.notEqual(listFromPlan({ through }), "bound");
+});
+
+test("not listed: the email may change, and the server is not asked", async () => {
+  for (const through of ["app", "web", "trial", null]) {
+    const c = lists(new Error("should not be asked"));
+    assert.equal(await emailChangeCheck(c.sb, { through }), "not-listed");
+    assert.equal(c.calls.length, 0);
+  }
+});
+
+test("the plan is not known: not offered, as before, and the server is not asked", async () => {
+  const c = lists(new Error("should not be asked"));
+  assert.equal(await emailChangeCheck(c.sb, null), "unknown");
+  assert.equal(await emailChangeCheck(c.sb, undefined), "unknown");
+  assert.equal(c.calls.length, 0);
+});
+
+test("listed and bound: the server is asked once, with no argument, and the email may change", async () => {
+  for (const through of ["vip", "founding"]) {
+    const c = lists({ data: { listed: true, bound: true }, error: null });
+    assert.equal(await emailChangeCheck(c.sb, { through }), "bound");
+    assert.deepEqual(c.calls, [["bind_my_list_rows"]]);
+  }
+});
+
+test("listed and NOT bound: not offered", async () => {
+  const c = lists({ data: { listed: true, bound: false }, error: null });
+  assert.equal(await emailChangeCheck(c.sb, { through: "founding" }), "listed");
+});
+
+test("the SQL is not in the database yet, or no answer came: a listed account stays as it was", async () => {
+  const missing = { data: null, error: { code: "PGRST202", message: "Could not find the function public.bind_my_list_rows" } };
+  for (const answer of [missing, { data: null, error: null }, { data: true, error: null }, { data: { listed: true }, error: null }, { data: { listed: true, bound: true }, error: { message: "permission denied" } }, new Error("Failed to fetch")]) {
+    const c = lists(answer);
+    assert.equal(await emailChangeCheck(c.sb, { through: "vip" }), "listed");
+    assert.equal(await emailChangeCheck(c.sb, { through: "founding" }), "listed");
+  }
+});
+
+test("a plan that says listed while the server says no list holds anything now: nothing hangs on the email", async () => {
+  const c = lists({ data: { listed: false, bound: true }, error: null });
+  assert.equal(await emailChangeCheck(c.sb, { through: "founding" }), "not-listed");
+});
+
+test("the block still refuses on 'listed' and 'unknown' only, and waits for the check before the field", () => {
+  const view = readFileSync(new URL("../src/my-health/views/SignInMethods.tsx", import.meta.url), "utf8");
+  const asked = view.indexOf("const check = await emailChangeCheck(deps.supabase, deps.plan());");
+  const field = view.indexOf('setStep({ at: "email" });');
+  const between = view.slice(asked, field);
+  assert.equal((between.match(/check === "/g) ?? []).length, 2);
+  assert.ok(!between.includes('"bound"') && !between.includes('"not-listed"'));
+  assert.ok(!view.includes("listFromPlan("), "the block asks through emailChangeCheck, never the plan alone");
 });

@@ -87,19 +87,43 @@ export function emailPlan(user: UserLike): EmailPlan {
 
 /**
  * Whether what an email list gives this person hangs on the account's email.
- * Verve keeps two lists by ADDRESS (`vip_emails`, `founding_members`), each
- * matched against the account's email when it is asked. The email door, for
- * an account behind Apple's hidden address, CHANGES that email: a founding
- * member, or anyone given Pro by the list, would lose it the moment the new
- * address was confirmed. Until the lists follow a person and not an address,
- * such an account is not offered the change, and neither is one whose plan
- * the server has not told us. `through` is the plan's own word for where Pro
- * comes from (./account.ts PlanInfo).
+ * Verve keeps two lists that people are added to by ADDRESS (`vip_emails`,
+ * `founding_members`). The email door, for an account behind Apple's hidden
+ * address, CHANGES the account's email: a row still matched by that address
+ * would stop matching the moment the new one was confirmed, and the person
+ * would lose Pro or their place.
+ *
+ * From 28 November 2026 a list row can belong to a PERSON (METTracker
+ * supabase/migrations/20261128_lists_follow_the_person.sql). So:
+ *
+ *   "not-listed"  Pro does not come from a list: the email may change.
+ *   "bound"       it does, and the server says every row is the person's
+ *                 own: the email may change, nothing is lost.
+ *   "listed"      it does, and the server has not said so: not offered.
+ *   "unknown"     the plan is not known: not offered either.
+ *
+ * `through` is the plan's own word for where Pro comes from (./account.ts
+ * PlanInfo). "bound" is never read from the plan: only the server says it
+ * (bindingVerdict, asked by ./signInMethodsApi.ts emailChangeCheck). While
+ * that SQL is not in the database a listed account stays "listed", as before.
  */
-export type ListCheck = "listed" | "not-listed" | "unknown";
+export type ListCheck = "listed" | "bound" | "not-listed" | "unknown";
 export function listFromPlan(plan: { through: string | null } | null | undefined): ListCheck {
   if (!plan) return "unknown";
   return plan.through === "vip" || plan.through === "founding" ? "listed" : "not-listed";
+}
+/**
+ * What bind_my_list_rows() answered: {listed, bound}. Null for anything that
+ * is not that shape (a refusal, a database without the function, some other
+ * body): the caller then keeps the answer it had.
+ */
+export function bindingVerdict(data: unknown): ListCheck | null {
+  const o = Array.isArray(data) ? data[0] : data;
+  if (!o || typeof o !== "object") return null;
+  const { listed, bound } = o as Record<string, unknown>;
+  if (typeof listed !== "boolean" || typeof bound !== "boolean") return null;
+  if (!listed) return "not-listed";
+  return bound ? "bound" : "listed";
 }
 export const EMAIL_KEPT_BY_LIST = "Your Pro or your place in the programme is kept by this account's email, so it cannot be changed here. Add Google instead, or ask Verve to move it.";
 export const EMAIL_NOT_CHECKED = "Verve could not check your plan just now. Try again in a moment. Nothing was changed.";

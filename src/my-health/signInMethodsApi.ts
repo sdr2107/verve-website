@@ -18,11 +18,37 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
-  MIN_PASSWORD, PASSWORD_FLAG, PENDING_LINK, looksLikeEmail, pendingLinkValue, troubleOf,
-  type Trouble, type UserLike,
+  MIN_PASSWORD, PASSWORD_FLAG, PENDING_LINK, bindingVerdict, listFromPlan, looksLikeEmail, pendingLinkValue, troubleOf,
+  type ListCheck, type Trouble, type UserLike,
 } from "./signInMethods.ts";
 
 export type StepResult = { ok: true } | { ok: false; trouble: Trouble };
+
+/**
+ * Asked before the email field is shown: does anything this person holds from
+ * a list still hang on the account's address (./signInMethods.ts ListCheck)?
+ *
+ * The plan the page already holds answers first, as it always has: an account
+ * whose Pro is not from a list goes on, and one whose plan is not known does
+ * not. For a LISTED account the server is asked to bind that person's list
+ * rows to their account and say where they stand (bind_my_list_rows,
+ * METTracker supabase/migrations/20261128_lists_follow_the_person.sql). Only
+ * its own answer lifts the refusal. No answer in that shape (the SQL is not in
+ * the database yet, the call failed) leaves the account "listed", exactly as
+ * before. Resolves; never throws.
+ */
+export async function emailChangeCheck(sb: SupabaseClient, plan: { through: string | null } | null | undefined): Promise<ListCheck> {
+  const byPlan = listFromPlan(plan);
+  if (byPlan !== "listed") return byPlan;
+  try {
+    const { data, error } = await sb.rpc("bind_my_list_rows");
+    const said = error ? null : bindingVerdict(data);
+    if (said) return said;
+  } catch {
+    // no answer: as it was
+  }
+  return "listed";
+}
 type Keep = Pick<Storage, "setItem" | "removeItem">;
 
 /** The account as the server has it now; null when it could not be read. */
