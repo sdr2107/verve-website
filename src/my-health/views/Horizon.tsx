@@ -76,7 +76,7 @@ import { WhereLine } from "./Doors.tsx";
 import { doorsFor, storeOf, type Who } from "../horizon/doors.ts";
 import type { WatchedRow } from "../horizon/watch.ts";
 import { cardOfRoute, routeOfCard } from "../horizon/setupCards.ts";
-import { HORIZON_OLD_PAGES, HORIZON_PAGES, horizonRoute, isOldPage, isTab, routeOfPage, shownPage, type HorizonPage } from "../horizon/pages.ts";
+import { HORIZON_FIVE_STEPS, HORIZON_OLD_PAGES, HORIZON_PAGES, horizonRoute, isOldPage, isTab, routeOfPage, shownPage, type HorizonPage } from "../horizon/pages.ts";
 import { readKept, writeKept } from "../horizon/kept.ts";
 import { SETUP_MORE_CHOICES } from "../horizon/member.ts";
 import { firstWeekLine, fitnessLine, headLine, pastWeeks, sessionRows, thisWeek } from "../horizon/simple.ts";
@@ -88,6 +88,9 @@ import { heartOf, type Heart } from "../horizon/heartBand.ts";
 import { loadWeekly, saveWeekly } from "../accountApi.ts";
 import type { WeeklyState } from "../account.ts";
 import { QuickSetup } from "./QuickSetup.tsx";
+import { FiveHorizon, FiveSetup } from "./FiveSteps.tsx";
+import { aimOf } from "../horizon/bodyTargets.ts";
+import { fiveStepsReady } from "../horizon/fiveReady.ts";
 import { loadSetup } from "../horizon/setupCards.ts";
 
 export type HorizonDeps = {
@@ -309,6 +312,9 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
   const [fullSetup, setFullSetup] = useState(() => { const id = deps.personId(); return !!id && !!loadSetup(id); });
   // watched markers can be kept for this project (board 19; api.ts watchedReady)
   const [watchOn, setWatchOn] = useState(false);
+  // The page in five steps (../horizon/pages.ts HORIZON_FIVE_STEPS): whether a horizon can be STARTED on it yet. The
+  // database and the horizon function must both know the three body targets (../horizon/fiveReady.ts); null until asked.
+  const [fiveReady, setFiveReady] = useState<boolean | null>(null);
   // Horizon draws at once (27 November 2026; ../horizon/kept.ts): the page opens on the copy this browser kept today
   // for this account and person, and the server's answer replaces it when it lands. `waiting` is true while that copy
   // is all the page has: it may be read, and nothing that writes may be pressed on it.
@@ -341,7 +347,9 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
       // and set with them, so the page is drawn once. They used to arrive a moment later, and the page drew itself
       // twice: the plain set-up, then the programme's; the horizon, then its cards (the founder, 17 November 2026).
       const uid = (await userId()) ?? undefined;
-      const [hs, asked, guide, watch, askedTeam] = await Promise.all([listHorizons(deps.supabase, personId, true), testerAnswer(deps.supabase, uid), guidePlanReady(deps.supabase), watchedReady(deps.supabase), teamAnswer(deps.supabase, uid)]);
+      const [hs, asked, guide, watch, askedTeam, five] = await Promise.all([listHorizons(deps.supabase, personId, true), testerAnswer(deps.supabase, uid), guidePlanReady(deps.supabase), watchedReady(deps.supabase), teamAnswer(deps.supabase, uid),
+        HORIZON_FIVE_STEPS ? fiveStepsReady(deps.supabase) : Promise.resolve(false)]);
+      setFiveReady(five);
       // an answer sets the account's own flags; "could not be asked" leaves what the page already knows (the last visit's
       // answer). The page is drawn from isTester and isTeam, which are those flags, or the previewed person's while one of
       // the team's accounts is shown the site as a founding member (state.ts).
@@ -448,6 +456,11 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
     if (HORIZON_OLD_PAGES && isOldPage(pg)) { try { document.getElementById("horizonroot")?.scrollIntoView({ block: "start" }); } catch { /* the page stays where it is */ } }
   };
   const showSetup = canSet && (setupCard > 0 || (!current && !open.length));
+  // A horizon read to its date by the Guide keeps the page it always had. One set on the page in five steps is never
+  // read by the Guide (the function leaves it alone), and stays on the five steps whatever its row says.
+  const readToDate = !!current && isDone(current) && !(HORIZON_FIVE_STEPS && !!aimOf(current));
+  // the set-up in five steps: for the accounts the one-screen set-up is for, once a horizon can be started on it
+  const fiveSetup = HORIZON_FIVE_STEPS && showSetup && tester && owner;
   // a line the Guide wrote, carried here as a draft for this person
   const gd = guideDraft.value;
   const draftMarker = gd && gd.personId === personId && MARKER_BY_KEY[targetKeyOf(gd.marker)] && isTargetable(gd.marker) ? (targetKeyOf(gd.marker) as MarkerKey) : null;
@@ -485,11 +498,17 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
       {lastWeek && <p class="m-0 rounded-[10px] border border-border-strong bg-alt px-4 py-3 text-[14px] leading-relaxed text-text-2" data-continuity>{lastWeek}</p>}
       {/* the set-up is the short one for everyone while "More choices" is hidden (../horizon/member.ts SETUP_MORE_CHOICES, 27 November 2026),
           the set-up after a horizon read to its date among them; with it back, a founding member's is still always the short one */}
-      {showSetup && tester && owner && (isFounding.value || !SETUP_MORE_CHOICES || (!ownTargets && !fullSetup && setupCard <= 1 && (open.length > 0 || !done[0])))
+      {fiveSetup && fiveReady === true
+        ? <FiveSetup sb={deps.supabase} person={person} today={today} personId={personId} hasOthers={open.length > 0 || done.length > 0} userId={userId} onNote={setNotice} waiting={waiting}
+            onStarted={async (id) => { setPro("yes"); await load(); route.value = id; history.replaceState(null, "", `#horizon-${id}`); try { window.scrollTo({ top: 0 }); } catch { /* the page stays where it is */ } }}
+            onError={onApiError} onCancel={() => { route.value = ""; history.replaceState(null, "", "#horizon"); }} />
+        : fiveSetup && fiveReady == null
+        ? calm   /* which set-up to draw is not known until the server has answered: neither is drawn and then swapped */
+        : showSetup && tester && owner && (isFounding.value || !SETUP_MORE_CHOICES || (!ownTargets && !fullSetup && setupCard <= 1 && (open.length > 0 || !done[0])))
         ? <QuickSetup sb={deps.supabase} person={person} today={today} personId={personId} guideOn={guideOn} hasOthers={open.length > 0 || done.length > 0} userId={userId} onNote={setNotice} founding={isFounding.value} waiting={waiting}
             onStarted={async (id) => { setPro("yes"); await load(); route.value = id; history.replaceState(null, "", `#horizon-${id}`); try { window.scrollTo({ top: 0 }); } catch { /* the page stays where it is */ } }}
             onError={onApiError} onCancel={() => { route.value = ""; history.replaceState(null, "", "#horizon"); }} onMore={() => setFullSetup(true)} />
-        : waiting && (showSetup || (!!current && isDone(current)))
+        : waiting && (showSetup || readToDate)
         ? calm   /* the older set-ups and a horizon read to its date write from many places: they wait for the server's own answer */
         : showSetup && tester && owner && !ownTargets && (open.length > 0 || !done[0] || !!parseProgramme(done[0].programme))
         ? <ProgrammeSetup sb={deps.supabase} person={person} today={today} personId={personId} nav={nav} hasOthers={open.length > 0 || done.length > 0} access={access} guideOn={guideOn} userId={userId}
@@ -502,7 +521,7 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
             prefill={!open.length && done[0] ? prefillOf(done[0], person, today) : undefined} key={!open.length && done[0] ? `next-${done[0].id}` : "new"}
             onStarted={async (id) => { setPro("yes"); await load(); route.value = id; history.replaceState(null, "", `#horizon-${id}`); }}
             onError={onApiError} onCancel={() => { route.value = ""; history.replaceState(null, "", "#horizon"); }} />
-        : current && isDone(current)
+        : current && readToDate
           ? <FinalView deps={deps} h={current} person={person} today={today} owner={owner} canSet={canSet} nav={nav} personId={personId} hasOpen={open.length > 0} access={access} guideOn={guideOn} setNotice={setNotice} reload={load}
               onStarted={async (id) => { setPro("yes"); await load(); route.value = id; history.replaceState(null, "", `#horizon-${id}`); }} onError={onApiError} />
         : current
@@ -945,10 +964,20 @@ function View({ deps, h, person, today, owner, nav, busy, setBusy, onError, setN
     return (
       <SimpleSettings title={h.title} head={`${headLine(h, today)}${closed ? " · stopped" : ""}`} onBack={() => goPage("now")}
         weekly={weekly} weeklyBusy={weeklyBusy} onWeekly={(on) => void setWeeklyEmail(on)}
-        pause={pause ? { open: pause.left > 0 && pause.open, note: pause.left > 0 && !pause.open ? pauseWhyWords(pause.choices.find((c) => c.key === "this")?.why) || pause.words : pause.words } : null}
+        pause={pause && !(HORIZON_FIVE_STEPS && aimOf(h)) ? { open: pause.left > 0 && pause.open, note: pause.left > 0 && !pause.open ? pauseWhyWords(pause.choices.find((c) => c.key === "this")?.why) || pause.words : pause.words } : null}
         pauseAsk={pause && pauseAsk ? <PauseAsk h={h} state={pause} pick={pauseAsk} setPick={setPauseAsk} busy={busy === "pause"} onPause={(c) => void setAside(c)} onCancel={() => setPauseAsk(null)} /> : null}
         onPause={() => { const c = pause ? pause.choices.find((x) => x.key === "this" && x.ok) ?? pause.choices.find((x) => x.ok) : null; if (c) setPauseAsk(c.key); }}
         onDelete={() => void remove()} deleting={busy === "delete"} waiting={waiting} />
+    );
+  }
+  // ── the page in five steps (the founder, 28 November 2026; ../horizon/pages.ts HORIZON_FIVE_STEPS) ──
+  // A horizon opens on five steps in a row (views/FiveSteps.tsx). Its weeks are what was done, beside the person's
+  // own last week; nothing is asked of one. The three tabs below are kept, and are what is drawn with the switch off.
+  if (HORIZON_FIVE_STEPS && simpleOn && isTab(seen)) {
+    return (
+      <FiveHorizon sb={deps.supabase} h={h} person={person} today={today} owner={owner} self={selfPlan} userId={userId} tab={seen} goTab={(t) => goPage(t)}
+        heart={selfPlan ? heart : null} reload={reload} setNotice={setNotice} kept={keptOnly ? HORIZON_KEPT : null} nothing={NOTHING_ARRIVED} nav={navMany} waiting={waiting}
+        onSettings={owner ? () => goPage("settings") : undefined} onSetAnother={owner ? onSetAnother : undefined} />
     );
   }
   if (simpleOn && isTab(seen)) {

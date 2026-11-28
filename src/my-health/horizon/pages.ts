@@ -30,6 +30,20 @@
  */
 export const HORIZON_OLD_PAGES: boolean = false;
 
+/**
+ * The page in five steps (the founder, 28 November 2026): Questionnaire, Initial assessment, Target, Weeks 1 to 12,
+ * Final assessment, in one row, the pressed one open below (views/FiveSteps.tsx, ./fiveSteps.ts). While this is on:
+ *
+ *   - a horizon opens on the five steps. Its weeks show what was done beside the person's own last week, and no
+ *     number to reach. A horizon set before this page opens on it too, with its first two steps "not asked";
+ *   - a new horizon is set through the first three steps, once the database and the horizon function both know
+ *     the three body targets (./fiveReady.ts). Until they do, the one-screen set-up is offered as before.
+ *
+ * THE ONE SWITCH. Set to false and a horizon opens on the three tabs of 27 November 2026 again (views/SimpleHorizon.tsx)
+ * and is set on one screen (views/QuickSetup.tsx), exactly as they were: none of that code was removed.
+ */
+export const HORIZON_FIVE_STEPS: boolean = true;
+
 /** The three tabs a horizon opens on. */
 export const HORIZON_TABS = [["now", "This week"], ["past", "Past weeks"], ["plan", "Your plan"]] as const;
 /** The hidden pages (HORIZON_OLD_PAGES), in the order of their small menu. The third was "This week" until the tab took that name. */

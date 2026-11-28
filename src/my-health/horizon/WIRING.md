@@ -406,3 +406,75 @@ its first two steps as not asked.
   the app's `weights`). A weight typed in the Assessment step is the target's `start_value`; whether it also
   becomes a body reading is the page's to decide.
 - The three screening answers (`horizon_screens`) can still be changed after Start. They were not part of the lock.
+
+## The page in five steps: the page itself (28 November 2026)
+
+Built on the storage and rules above. The founder: "will the horizon dashboard cards be horizontal and on click open
+in the page with the completed cards getting highlighted as green with a tick"; "no magic number to reach"; "Yes, no
+numbers anywhere"; of the phone layout, "Yes, use it".
+
+**One switch.** `pages.ts` `HORIZON_FIVE_STEPS`. On: a horizon opens on `views/FiveSteps.tsx`. Off: the three tabs of
+27 November (`views/SimpleHorizon.tsx`) and the one-screen set-up (`views/QuickSetup.tsx`), exactly as they were.
+Nothing was removed; `views/Horizon.tsx` reads the switch in two places and nowhere else.
+
+| What | Where |
+|------|-------|
+| the five steps, where each stands, what Start needs, what Start asks the function for | `fiveSteps.ts` |
+| a week as what was done, beside the person's own last week | `weekDone.ts` |
+| "Ways to do your zone 2": which activities are named | `ways.ts`, table and sources in `data/zone2-ways.ts` |
+| the one sentence about eating and its one link | `data/community.ts` |
+| whether a horizon can be started on the page yet | `fiveReady.ts` |
+| the row of steps, the set-up, a horizon | `views/FiveSteps.tsx` |
+
+**When the new set-up is offered (`fiveReady.ts`).** Only when the database keeps the answers and the aim
+(`bodyTargetsReady`) AND the horizon function's `plan` answer says `body_targets: true`. The function says that
+from the deploy that knows a hip target and leaves a horizon with an aim out of its check-ins, its pause and
+Monday's horizon lines (METTracker `supabase/functions/horizon/five.ts`). Until both are true the one-screen set-up
+is drawn, so Start works on every day in between. A horizon that already exists opens on the five steps at once:
+that needs nothing from the function.
+
+**Start, in order (`views/FiveSteps.tsx` `start`).** As the section above says, with what the page adds:
+1. `startHorizon` with `startPayload`: a dated horizon of twelve whole weeks (`twelveWeeksFrom`: from today, its
+   weeks Monday to Sunday from the first Monday on or after, so never longer than a founding member's three months),
+   the three targets weight, waist and hip, no plan rows, and `checkin_monday` and `checkin_month` false.
+2. `saveAnswers` (once; a repeat that the database refuses as a duplicate is read as already kept), `saveScreen`.
+3. `setAim`, last.
+4. Then, and never able to stop a start: `keepBodyDay` for the start figures typed today, and the Monday email's
+   switch when its line was left ticked.
+
+A write that fails stops before the aim and says so; pressing Start again picks up the same horizon and makes no
+second one. A person who leaves in between meets a horizon with three body targets and no aim: the page tells
+them what it is and to delete it (`unfinishedStart`).
+
+**What is required before Start (`missingOf`):** an answer to the first two questions, at least one obstacle, the
+fourth question, the three health questions, a weight, a waist and a hip, an aim, and a target for each figure the
+aim leaves to the person. A lower weight needs the height on the app's profile. Age, gender, height and the
+fitness test are shown and not typed: the website keeps none of them.
+
+**The three health questions keep their rule (`guidePlan.ts` `screenOutcome`), and with no weekly amounts they
+decide only this (`fiveSteps.ts` `SCREEN_LINE`, `ways.ts`):**
+
+| Outcome | What the page does |
+|---------|--------------------|
+| full | names activities; says nothing more |
+| easy4 | names activities; "For your first four weeks, keep to zone 1 and zone 2" |
+| easy, or the fourth answer "limits how hard I exercise" | names activities; "Harder effort waits for a doctor's word" |
+| none | Start is still offered, for the three body targets; NO activity is named on the horizon, and no heart-rate band |
+| the fourth answer "pain" | no activity in which the person runs or jumps is named |
+
+Nothing is named to anyone but the horizon's owner, nor while a horizon that has answers cannot be read.
+
+**A week (`weekDone.ts`).** Five figures: steps a day, zone 1, zone 2, strength sessions and their minutes, the
+weekly dose. A whole week is the plan's own reader (`guidePlan.ts` `doneOf`), plus zone 1 and the strength minutes
+from the app's own week row. Under each figure, one line beside the same days of last week, both counted the same
+way. No target is read; nothing is "of", "short" or "reached".
+
+**A horizon set before this page** opens on the same five steps: Questionnaire, Initial assessment and Final
+assessment say they were not asked; Target lists its own targets, read only; its weeks are drawn the new way. One
+the Guide has already read to its date keeps the page it had (`FinalView`).
+
+**After Start:** nothing is typed over. Settings keeps the Monday email's switch and Delete; a horizon with an aim
+is offered no pause (its dates are locked), by the page and by the function.
+
+**Not built here:** Monday's email for such a horizon (the build plan's step 6). Until then its owner's email is
+"Your week" alone. The eating link is empty (`data/community.ts`): the sentence is drawn without one.
