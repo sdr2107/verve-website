@@ -44,7 +44,11 @@ export function derivePerson(doc: MyHealthDocument): PersonData {
   const acts = synced ? doc.activities.filter(isWorkout) : [];
   const crf = mergeBy("measured_on", synced ? crfFromSync(doc.app_crf) : [], doc.web_crf);
   const weeks = mergeWeeks(doc.weeks, synced ? acts : []);
-  const body = mergeBy("measured_on", synced ? bodyFromSync(doc.waist) : [], doc.web_body);
+  // The app's waist row wins a day over the website's own row, whole. A hip lives only on the website's row (the
+  // app's hip comes with its lab rows), so it is carried across: winning the day's waist must not lose the day's hip.
+  const hipByDay = new Map<string, unknown>((doc.web_body ?? []).filter((b: any) => b?.hip_cm != null).map((b: any) => [String(b.measured_on), b.hip_cm]));
+  const body = mergeBy("measured_on", synced ? bodyFromSync(doc.waist) : [], doc.web_body)
+    .map((b: any) => (b.hip_cm == null && hipByDay.has(String(b.measured_on)) ? { ...b, hip_cm: hipByDay.get(String(b.measured_on)) } : b));
   const profile = synced ? doc.profile : null;
   const signals = synced ? doc.signals : [];
   const weights = synced ? doc.weights : [];

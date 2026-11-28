@@ -94,6 +94,11 @@ export const chartKeyFor = (analyte: string) => appKeyFor(analyte) ?? (squash(ca
 
 export type Pt = { d: string; v: number; lo: number | null; hi: number | null; unit: string | null; n?: number; max?: number };
 /**
+ * Hip circumference, in the readings by key. Kept OUT of LABELS and CHART_MARKERS on purpose: the page names 22
+ * markers and a hip is not one of them. It is measured to set beside the waist.
+ */
+export const HIP_KEY = "hip_cm";
+/**
  * Every reading of every marker this person has, by chart key, from the
  * three places one can come from: the values read from reports and
  * imports (web_labs), the app's own rows (lab_readings), and waist days
@@ -123,6 +128,9 @@ export function markerPointsFrom(labs: any[], app: any[], body: any[], signals: 
         add(col, { d, v, lo: null, hi: null, unit: col === "lpa_value" ? (r.lpa_unit ?? null) : (LABELS[col]?.unit || null) });
       }
     }
+    // A hip typed in the app sits on the same row as its waist. It is not one of the page's 22 markers and has no
+    // chart: Horizon reads it, as the start of a hip target (horizon/derive.ts LAB_KEY).
+    if (r.hip_cm != null && Number.isFinite(Number(r.hip_cm)) && Number(r.hip_cm) > 0) add(HIP_KEY, { d, v: Number(r.hip_cm), lo: null, hi: null, unit: "cm" });
   }
   // a cuff's readings from Apple Health, one point a day: the day's mean, how many, and its highest
   // (daily_signals, 2026-10-26). A reading typed into Verve on the same day wins: it is the one that can be edited.
@@ -137,6 +145,9 @@ export function markerPointsFrom(labs: any[], app: any[], body: any[], signals: 
   }
   for (const b of body) if (b.waist_cm != null && Number.isFinite(Number(b.waist_cm)))
     add("waist_cm", { d: String(b.measured_on).slice(0, 10), v: Number(b.waist_cm), lo: null, hi: null, unit: "cm" });
+  // a hip typed on the website, beside the waist of the same day (web_body.hip_cm, 28 November 2026)
+  for (const b of body) if (b.hip_cm != null && Number.isFinite(Number(b.hip_cm)) && Number(b.hip_cm) > 0)
+    add(HIP_KEY, { d: String(b.measured_on).slice(0, 10), v: Number(b.hip_cm), lo: null, hi: null, unit: "cm" });
   // body fat, whole-body lean mass and waist from a scale or a tape that writes to the phone's store, the day's
   // last reading (daily_signals, 2026-11-02): the app reads them live and never stores them, so this is their
   // only road here. A reading typed into Verve the same day wins, as for the cuff. Last, so every typed row is in.

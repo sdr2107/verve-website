@@ -3,7 +3,7 @@
  * one story in four parts", board 05): which marker a line is about, how the
  * read is headed, and what the Guide will not do. Pure, so `npm test` holds them.
  */
-import { MARKERS, MARKER_BY_KEY, type MarkerKey } from "../horizon/derive.ts";
+import { MARKERS, MARKER_BY_KEY, type MarkerKey, OLDER_PICKERS_LEAVE_OUT } from "../horizon/derive.ts";
 
 /**
  * The marker a line is about, when the function did not say (reads from before 11 Nov 2026): the first of these its
@@ -16,7 +16,9 @@ const MARKER_WORDS: [RegExp, MarkerKey][] = [
   [/steps/i, "steps"], [/waist/i, "waist"], [/body fat/i, "body_fat"], [/weight/i, "weight"], [/muscle|lean mass/i, "almi"],
 ];
 /** The keys the function may tag a line with: Horizon's catalogue of markers. Sent with the working, so the tag is one of a fixed list. A blood marker is still a tag (its line leads into time and to its study) though it is not a target while blood is out of Horizon (horizon/derive isTargetable). */
-export const MARKER_KEYS = MARKERS.map((m) => m.key).join(" ");
+// Less a hip: it joined the catalogue on 28 November 2026 for the page in five steps, and nothing about it is sent
+// to the Guide, so the list of keys a line may be tagged with stays as it was.
+export const MARKER_KEYS = MARKERS.filter((m) => !OLDER_PICKERS_LEAVE_OUT.has(m.key)).map((m) => m.key).join(" ");
 /** The marker a line is about: the function's own tag when it is one of the list, else the first marker its words name, else none. */
 export const markerOf = (c: { marker?: unknown; topic?: unknown; text?: unknown; headline?: unknown } | null | undefined): MarkerKey | null => {
   const said = String(c?.marker ?? "");

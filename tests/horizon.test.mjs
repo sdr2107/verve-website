@@ -69,7 +69,7 @@ test("the catalogue names every allowed marker once, with a unit and a way of be
   const keys = MARKERS.map((m) => m.key);
   assert.equal(new Set(keys).size, keys.length);
   for (const m of MARKERS) { assert.ok(m.label && m.how, m.key); assert.ok(MARKER_BY_KEY[m.key] === m); }
-  assert.equal(keys.length, 40);
+  assert.equal(keys.length, 41);
 });
 
 test("four markers added on 18 November 2026 read what the page already shows: sessions, vigorous minutes, walk speed, balance", () => {
@@ -304,10 +304,10 @@ test("history gives the readings a six-month comparison needs", () => {
   assert.equal(historyOf("ldl", person, TODAY)[0].v, 143);
 });
 
-test("the catalogue holds 40 markers; a target can be set on 30 of them while blood is out of Horizon", () => {
-  assert.equal(MARKERS.length, 40);
-  assert.equal(new Set(MARKERS.map((m) => m.key)).size, 40);
-  assert.equal(TARGET_MARKERS.length, 30, "the count the page names: the nine blood markers are out, and VO₂max is Fitness in another unit");
+test("the catalogue holds 41 markers; the older pickers offer a target on 30 of them while blood is out of Horizon", () => {
+  assert.equal(MARKERS.length, 41, "a hip joined on 28 November 2026, set only on the page in five steps");
+  assert.equal(new Set(MARKERS.map((m) => m.key)).size, 41);
+  assert.equal(TARGET_MARKERS.length, 30, "the count the page names, unchanged: the nine blood markers are out, VO₂max is Fitness in another unit, and a hip is not offered there");
 });
 
 test("fitness is one marker: VO₂max is not offered, and a target set on it is read as the Fitness target it is", () => {

@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { OFTEN_ADDED, BLOOD_WATCHED, addChoices, waysFor, opensOn, modeFor, wayOf, watchedStart, watchedLine, isBlood } from "../src/my-health/horizon/watch.ts";
-import { MARKERS, TARGET_MARKERS, BLOOD_TARGETS_OPEN, isTargetable } from "../src/my-health/horizon/derive.ts";
+import { MARKERS, TARGET_MARKERS, BLOOD_TARGETS_OPEN, isTargetable, OLDER_PICKERS_LEAVE_OUT } from "../src/my-health/horizon/derive.ts";
 import { GOALS } from "../src/data/programme.ts";
 
 const keys = (xs) => xs.map((c) => c.def.key);
@@ -22,8 +22,11 @@ test("the picker lists every marker the page can follow, once, less the goal's o
   assert.deepEqual(keys(lists.blood), BLOOD_WATCHED);
   const listed = all(lists);
   assert.equal(new Set(listed).size, listed.length, "no marker is listed twice");
-  // every marker of the catalogue is either the goal's, listed, or VO2max (Fitness in another unit, never listed)
-  for (const m of MARKERS) assert.ok(fitness.includes(m.key) || listed.includes(m.key) || m.key === "vo2", m.key);
+  // every marker of the catalogue is either the goal's, listed, VO2max (Fitness in another unit, never listed), or
+  // a hip, which is set only as one of the three body targets of the page in five steps (28 November 2026)
+  for (const m of MARKERS) assert.ok(fitness.includes(m.key) || listed.includes(m.key) || m.key === "vo2" || OLDER_PICKERS_LEAVE_OUT.has(m.key), m.key);
+  assert.deepEqual([...OLDER_PICKERS_LEAVE_OUT], ["hip"]);
+  assert.ok(!listed.includes("hip"));
   assert.ok(!listed.includes("vo2") && !listed.includes("mets") && !listed.includes("rhr"));
 });
 

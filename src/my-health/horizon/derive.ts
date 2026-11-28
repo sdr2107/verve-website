@@ -22,7 +22,7 @@ import { FITNESS_RULES, GRIP } from "../../data/programme.ts";
 
 export type MarkerKey =
   | "mets" | "vo2" | "dose" | "zone2_week" | "longest_session" | "strength_week"
-  | "weight" | "waist" | "almi" | "body_fat" | "ffmi"
+  | "weight" | "waist" | "hip" | "almi" | "body_fat" | "ffmi"
   | "ldl" | "apob" | "remnant" | "non_hdl" | "triglycerides" | "hdl" | "hba1c" | "fasting_glucose" | "hs_crp"
   | "bp" | "rhr" | "hrv" | "hrr" | "sleep" | "sri" | "steps" | "background" | "sitting" | "pal"
   | "grip" | "chair_stands" | "sppb" | "cadence" | "breathing" | "spo2"
@@ -73,6 +73,9 @@ export const MARKERS: MarkerDef[] = [
   { key: "spo2", label: "Blood oxygen", how: "a night, seven-night average", unit: "%", decimals: 1, kind: "daily", cadence: "weekly", group: "vitals" },
   { key: "weight", label: "Weight", how: "the scale, the latest weighing", unit: "kg", decimals: 1, kind: "measured", cadence: "weekly", group: "body" },
   { key: "waist", label: "Waist", how: "the tape", unit: "cm", decimals: 0, kind: "measured", cadence: "monthly", group: "body" },
+  // 28 November 2026, the page in five steps: weight, waist and hip are what a horizon aims at. Set there and
+  // nowhere else (OLDER_PICKERS_LEAVE_OUT below): measured at the start and at the end.
+  { key: "hip", label: "Hip", how: "the tape, around the widest part", unit: "cm", decimals: 0, kind: "measured", cadence: "when-measured", group: "body" },
   { key: "almi", label: "Muscle, ALMI", how: "lean mass of arms and legs over height squared", unit: "kg/m²", decimals: 1, kind: "measured", cadence: "monthly", group: "body" },
   { key: "body_fat", label: "Body fat", how: "the scale or a report, one method", unit: "%", decimals: 1, kind: "measured", cadence: "monthly", group: "body" },
   { key: "ffmi", label: "Fat-free mass index", how: "whole-body lean mass over height squared", unit: "kg/m²", decimals: 1, kind: "measured", cadence: "monthly", group: "body" },
@@ -115,8 +118,14 @@ export const isTargetable = (marker: string): boolean => BLOOD_TARGETS_OPEN || M
 export const ML_PER_MET = 3.5;
 /** The marker a target is held on: VO₂max is read as Fitness. */
 export const targetKeyOf = (marker: string): string => (marker === "vo2" ? "mets" : marker);
-/** The markers a target can be set on today: the catalogue, less the blood markers while they are out, and less VO₂max, which is Fitness in another unit. */
-export const TARGET_MARKERS: MarkerDef[] = MARKERS.filter((m) => isTargetable(m.key) && targetKeyOf(m.key) === m.key);
+/**
+ * Markers the older pickers do not offer (the "I want" list, "Add another", a marker to watch). A hip is set only
+ * as one of the three body targets of the page in five steps (./bodyTargets.ts); a target on it is read, paced and
+ * shown like any other once it is there.
+ */
+export const OLDER_PICKERS_LEAVE_OUT: ReadonlySet<string> = new Set(["hip"]);
+/** The markers a target can be set on today: the catalogue, less the blood markers while they are out, less VO₂max, which is Fitness in another unit, and less a hip. */
+export const TARGET_MARKERS: MarkerDef[] = MARKERS.filter((m) => isTargetable(m.key) && targetKeyOf(m.key) === m.key && !OLDER_PICKERS_LEAVE_OUT.has(m.key));
 const perMet = (v: unknown) => (v == null || v === "" || !Number.isFinite(Number(v)) ? v : Number(v) / ML_PER_MET);
 /**
  * A horizon's targets as the page and the check-in read them: one on a marker that is out is left where it is, unread.
@@ -139,7 +148,7 @@ export const FIRST_MARKERS: MarkerKey[] = (["mets", "weight", "waist", "almi", "
 /** What a lab marker is read from in the person's rows (markers.ts chart keys). */
 const LAB_KEY: Partial<Record<MarkerKey, string>> = {
   ldl: "ldl_mgdl", apob: "apo_b_mgdl", triglycerides: "triglycerides_mgdl", hdl: "hdl_mgdl", hba1c: "hba1c_pct", fasting_glucose: "glucose_mgdl", hs_crp: "hs_crp_mgl",
-  waist: "waist_cm", body_fat: "body_fat_pct", grip: "handgrip_kg", chair_stands: "chair_stand_seconds",
+  waist: "waist_cm", hip: "hip_cm", body_fat: "body_fat_pct", grip: "handgrip_kg", chair_stands: "chair_stand_seconds",
   gait_speed: "gait_speed_ms", balance: "single_leg_balance_seconds",
 };
 const DAILY_COL: Partial<Record<MarkerKey, string>> = {
@@ -1373,7 +1382,7 @@ const IN_A_SENTENCE: Partial<Record<MarkerKey, string>> = {
   mets: "fitness", vo2: "VO₂max", dose: "weekly dose", zone2_week: "zone 2 a week", longest_session: "longest session", strength_week: "strength a week",
   steps: "steps a day", background: "background movement", sitting: "sitting", pal: "activity level", cadence: "cadence", sleep: "sleep", sri: "sleep regularity",
   rhr: "resting heart rate", hrv: "night HRV", hrr: "1-minute recovery", bp: "blood pressure", breathing: "breathing rate", spo2: "blood oxygen",
-  weight: "weight", waist: "waist", almi: "ALMI", body_fat: "body fat", ffmi: "fat-free mass index", grip: "grip strength", chair_stands: "chair stand", sppb: "SPPB",
+  weight: "weight", waist: "waist", hip: "hip", almi: "ALMI", body_fat: "body fat", ffmi: "fat-free mass index", grip: "grip strength", chair_stands: "chair stand", sppb: "SPPB",
   sessions_week: "sessions a week", vigorous_week: "vigorous minutes a week", gait_speed: "walk speed", balance: "single-leg balance",
 };
 const nameInSentence = (p: { marker: string; label: string }) => IN_A_SENTENCE[p.marker as MarkerKey] ?? SAID[p.marker as MarkerKey] ?? p.label;

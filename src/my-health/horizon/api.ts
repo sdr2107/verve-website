@@ -30,6 +30,8 @@ import { anew, fresh, shared, type Kept } from "../once.ts";
 import type { Programme, WeekNote } from "./programme.ts";
 import type { ChartAnswer, ChartDay, ChartRead, ChartRow } from "./chart.ts";
 import type { WatchedRow } from "./watch.ts";
+import type { Aim } from "./bodyTargets.ts";
+import { answersOf, answersRow, type Answers } from "./questionnaire.ts";
 export { mapError, ERROR_WORDS, isMissingRelation, HorizonOffError, type ApiError } from "./errors.ts";
 
 export type HorizonKind = "date" | "months";
@@ -54,12 +56,21 @@ export type HorizonRow = {
   pauses?: string[] | null; ends_on_set?: string | null;
   /** The midweek note is shown (./midweek.ts, board 15). Absent before 20261118_horizon_days_midweek_chart.sql, which reads as on. */
   checkin_midweek?: boolean | null;
+  /**
+   * The aim of a horizon set on the page in five steps (./bodyTargets.ts): which way its weight, waist and hip
+   * targets should move. Written LAST when the horizon is started (setAim below): from then on the database lets
+   * a signed-in person change neither the aim, the dates nor a target. Null on every horizon set before that page;
+   * absent before 20261128_horizon_body_targets.sql, which reads the same.
+   */
+  aim?: Aim | null;
 };
 export type TargetRow = {
   id: string; horizon_id: string; user_id: string; marker: MarkerKey; label: string; unit: string | null;
   start_value: number | null; start_on: string | null; target_value: number; cadence: Cadence | null; created_at: string;
   /** How the number is held, a band's lower edge, and the method a fitness number is kept to. Absent before 20261116_horizon_programme.sql. */
   mode?: string | null; low_value?: number | null; method?: string | null;
+  /** The figure at the end of the horizon and the day it was measured (saveEndFigure below). Written once, in the last week. Absent before 20261128_horizon_body_targets.sql. */
+  end_value?: number | null; end_on?: string | null;
 };
 export type PlanRecord = { horizon_id: string; rows: PlanRow[]; author: PlanAuthor | null; updated_by: string | null; updated_at: string;
   /** The Guide's plan in use (./guidePlan.ts GuideStored): what it started from and the choices made. Absent before 20261114_horizon_guide_plan.sql, and null when the plan is the coach's or the person's own lines. */
@@ -289,6 +300,86 @@ export async function removeScreen(sb: SupabaseClient, horizonId: string): Promi
   const { error } = await sb.from("horizon_screens").delete().eq("horizon_id", horizonId);
   return error ? error.message : null;
 }
+
+// ── the page in five steps: the four answers, the aim, the figures at the end (28 November 2026) ──
+//
+// Where each is kept, and the order a horizon is started in, is WIRING.md ("The page in five steps: what is kept
+// where"). In one line: the targets first, then the answers, and THE AIM LAST, because writing the aim is what
+// "Start" means: from that moment the database refuses a signed-in person any change to the aim, the dates or a
+// target. No page calls any of this yet.
+
+/**
+ * Whether the page in five steps can keep what it asks: the table horizon_answers is there (METTracker
+ * supabase/migrations/20261128_horizon_body_targets.sql). Asked once; a network failure is not an answer.
+ */
+let bodyReady: boolean | null = null;
+export async function bodyTargetsReady(sb: SupabaseClient): Promise<boolean> {
+  if (bodyReady != null) return bodyReady;
+  return shared(going, "body-targets-ready", async () => {
+    try {
+      const { error } = await sb.from("horizon_answers").select("horizon_id").limit(1);
+      if (!error) return (bodyReady = true);
+      if (isMissingRelation(error)) return (bodyReady = false);
+      return false;
+    } catch { return false; }
+  });
+}
+/**
+ * A horizon's four answers. They are their owner's alone: the database gives a coach none and the horizon function
+ * cannot read the table, so they reach no model, no email and no check-in. Null for anyone else, for a horizon
+ * that was never asked (every horizon set before this page), and when the table is not there.
+ */
+export async function loadAnswers(sb: SupabaseClient, horizonId: string): Promise<(Answers & { answered_at: string | null }) | null> {
+  try {
+    const { data, error } = await sb.from("horizon_answers").select("horizon_id, health_now, health_wanted, obstacle_1, obstacle_2, obstacle_3, limits, answered_at").eq("horizon_id", horizonId).maybeSingle();
+    return error || !data ? null : answersOf(data);
+  } catch { return null; }
+}
+/**
+ * The four answers, kept ONCE. An insert and never an upsert: there is no way to change or remove a row but to
+ * delete the horizon. A second call for the same horizon is refused by the database; the answer says so.
+ */
+export async function saveAnswers(sb: SupabaseClient, horizonId: string, userId: string, a: Answers): Promise<string | null> {
+  const { error } = await sb.from("horizon_answers").insert(answersRow(horizonId, userId, a));
+  return error ? error.message : null;
+}
+/**
+ * Start: the aim, written last and once. Only a horizon that has no aim takes one; from then on its aim, its dates
+ * and its targets are the database's to keep (horizons_start_guard, horizon_targets_start_guard). The answer says
+ * so when nothing was written: the horizon already has an aim, or it is not this person's.
+ */
+export async function setAim(sb: SupabaseClient, horizonId: string, aim: Aim): Promise<string | null> {
+  const { data, error } = await sb.from("horizons").update({ aim }).eq("id", horizonId).is("aim", null).select("id");
+  if (error) return error.message;
+  return data && data.length ? null : "This horizon has already started. Its aim stays as it is.";
+}
+/**
+ * The figure a target ended on, and its day: written once, in the horizon's last week (the Final step). The start
+ * and the number stay as they were set. The answer says so when nothing was written.
+ */
+export async function saveEndFigure(sb: SupabaseClient, targetId: string, endValue: number, endOn: string): Promise<string | null> {
+  if (!Number.isFinite(endValue) || !(endValue > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(endOn)) return "A figure and its day are both needed.";
+  const { data, error } = await sb.from("horizon_targets").update({ end_value: endValue, end_on: endOn }).eq("id", targetId).is("end_value", null).select("id");
+  if (error) return error.message;
+  return data && data.length ? null : "This figure has already been written. It stays as it is.";
+}
+/**
+ * A weight, a waist or a hip typed on the website, kept as one of the person's own body rows for that day
+ * (web_body; the hip since 20261128_horizon_body_targets.sql). Only the figures given are written: a day that
+ * already holds a waist keeps it when a hip is added.
+ */
+export async function keepBodyDay(sb: SupabaseClient, row: { user_id: string; person_id: string; measured_on: string; weight_kg?: number | null; waist_cm?: number | null; hip_cm?: number | null }): Promise<string | null> {
+  const figures: Record<string, number> = {};
+  for (const k of ["weight_kg", "waist_cm", "hip_cm"] as const) { const v = row[k]; if (v != null && Number.isFinite(Number(v)) && Number(v) > 0) figures[k] = Number(v); }
+  if (!Object.keys(figures).length) return "No figure to keep.";
+  const { error } = await sb.from("web_body").upsert({ user_id: row.user_id, person_id: row.person_id, measured_on: row.measured_on, source: "typed", ...figures }, { onConflict: "person_id,measured_on" });
+  return error ? error.message : null;
+}
+/** Whether a write was refused because the horizon has started: the database's own words (the two start guards). */
+export const refusedAsStarted = (message: string | null | undefined): boolean =>
+  /keeps its aim and its dates|keeps the targets it started with|written once|last week/i.test(String(message ?? ""));
+/** What the page says then. */
+export const STARTED_WORDS = "This horizon has started. Its aim, its dates and its targets stay as they were set.";
 
 /** A question about the plan and the Guide's answer, as kept for the person to read again. */
 export type AskRow = { id: string; horizon_id: string; question: string; answer: string; rule: string | null; option: string | null; created_at: string };

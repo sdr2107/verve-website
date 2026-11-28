@@ -17,7 +17,7 @@
  *
  * Pure, no DOM, no fetch; tests/watch.test.mjs runs it under node. Not copied into the horizon function.
  */
-import { MARKERS, MARKER_BY_KEY, dayMonthLong, fmtValue, swingRead, targetKeyOf, type MarkerDef, type MarkerKey, type Reading } from "./derive.ts";
+import { MARKERS, MARKER_BY_KEY, dayMonthLong, fmtValue, swingRead, targetKeyOf, type MarkerDef, type MarkerKey, type Reading, OLDER_PICKERS_LEAVE_OUT } from "./derive.ts";
 import { WEEK_COUNTED, type Mode } from "../../data/programme.ts";
 
 /** The three ways a number is held on a programme horizon, as the picker names them. "hold" is at least, at most, or between two. */
@@ -98,7 +98,7 @@ export function addChoices(input: { taken: string[]; canFollow?: (marker: Marker
     const ways = waysFor(def.key, input);
     return ways.length ? [{ def, missing: !can(def.key), watchOnly: !ways.includes("reach") }] : [];
   };
-  const free = MARKERS.filter((m) => m.kind !== "blood" && targetKeyOf(m.key) === m.key && !taken.has(m.key));
+  const free = MARKERS.filter((m) => m.kind !== "blood" && targetKeyOf(m.key) === m.key && !taken.has(m.key) && !OLDER_PICKERS_LEAVE_OUT.has(m.key));
   const often = OFTEN_ADDED.flatMap((k) => { const def = free.find((m) => m.key === k); return def ? choice(def) : []; });
   const first = new Set(often.map((c) => c.def.key));
   const groups = GROUPS.map((g) => ({ key: g.key, label: g.label, items: free.filter((m) => g.of.includes(m.group) && !first.has(m.key)).flatMap(choice) })).filter((g) => g.items.length);

@@ -353,3 +353,56 @@ until there is a till.
 - any payment, balance or record that something was taken up. The sheet's "seen" lives in the browser only.
 
 No file the horizon function copies is changed.
+
+## The page in five steps: what is kept where (28 November 2026)
+
+Steps 2 and 3 of the plan the founder agreed on 28 November 2026 (a horizon aims at weight, waist and hip; nothing
+in a week is a number to reach). This section is storage and rules only. **No page calls any of it yet**: the
+page is step 4.
+
+**SQL, his to paste:** METTracker `supabase/migrations/20261128_horizon_body_targets.sql`. Until it is run,
+`bodyTargetsReady()` answers false and every read below answers empty. Nothing else on the site depends on it.
+
+| Thing | Where | Who reads it |
+|---|---|---|
+| The aim: `lose`, `build`, `maintain` | `horizons.aim` | owner, a coach with the grant, the function |
+| The three targets: start figure, its day, the number | `horizon_targets` rows on `weight`, `waist`, `hip` (`start_value`, `start_on`, `target_value`), as every target is kept | the same |
+| The figure at the end, and its day | `horizon_targets.end_value`, `end_on` | the same |
+| The four answers | `horizon_answers`, one row a horizon | **the owner only**: no policy for a coach, no privilege for the function's role |
+| A hip typed on the website | `web_body.hip_cm`, beside the waist of that day | as the person's other body rows |
+| A hip typed in the app | `lab_readings.hip_cm`, which `my_health_document` already hands over inside `app_labs` | the same |
+
+**Starting a horizon, in this order.** Writing the aim is what "Start" means, so it goes last:
+
+1. `startHorizon` (the function) with the weight and waist targets. The hip target goes with them once the function
+   has been given this site's catalogue again and deployed; until then the page adds it itself with `addTarget`.
+2. `saveAnswers` (an insert: written once) and `saveScreen`.
+3. `setAim`. From this moment the database refuses a signed-in person any change to the aim, the two dates, the
+   kind, the months, or any target (`horizons_start_guard`, `horizon_targets_start_guard`). A step that failed
+   before it can simply be tried again; nothing is locked until the aim is in.
+
+**After Start a person can still:** change the check-in switches, the email switch, the title and the time zone;
+delete the horizon (its targets and answers go with it); and, in the last week, write each target's figure at the
+end once (`saveEndFigure`). The function can still move the date (a pause).
+
+**A horizon set before this page has no aim, and nothing above touches it.** Its targets can be changed as they
+always could, the new fitness test card still moves its fitness target, and it has no answers row: the page shows
+its first two steps as not asked.
+
+**The rules (`bodyTargets.ts`, figures in `data/plan-rules.ts` `bodyTargets`):**
+- the lowest weight Verve will set is the start less 0.68 kg for each week of the horizon, and never under a
+  body-mass index of 18.5; with no height on file no lower weight is set at all;
+- an aim asks one thing of each figure: `lose` needs a lower weight and leaves waist and hip to the person; `build`
+  leaves all three to the person; `maintain` holds all three where they started;
+- the word at the end is Closer, Reached or Past your target; Held for a figure that was to stay within 3% of its
+  start; and no word at all for a figure that ended further from its target than it began.
+
+**Known before the page is built:**
+- The horizon function refuses a marker its own copy of the catalogue does not hold. `hip` is in this site's
+  catalogue from today and in the function's copy only after the next `tools/sync-horizon-web.sh` and a deploy.
+  A horizon with a hip target must not exist before that deploy: the function's Monday round reads every target
+  through its own copy.
+- `web_body.weight_kg` is written by imports and is not read as a weight anywhere on the site (weight comes from
+  the app's `weights`). A weight typed in the Assessment step is the target's `start_value`; whether it also
+  becomes a body reading is the page's to decide.
+- The three screening answers (`horizon_screens`) can still be changed after Start. They were not part of the lock.
