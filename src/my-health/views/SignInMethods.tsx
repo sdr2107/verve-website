@@ -14,10 +14,10 @@ import { useEffect, useState } from "preact/hooks";
 import { signal } from "@preact/signals";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
-  DOOR_NAME, EMAIL_KEPT_BY_LIST, EMAIL_NOT_CHECKED, MIN_PASSWORD, addedWords, doorsOf, emailPlan, listFromPlan, secondCodeWords, troubleWords,
+  DOOR_NAME, EMAIL_KEPT_BY_LIST, EMAIL_NOT_CHECKED, MIN_PASSWORD, addedWords, doorsOf, emailPlan, secondCodeWords, troubleWords,
   type Door, type LinkBack, type Trouble, type UserLike,
 } from "../signInMethods.ts";
-import { confirmEmailCode, emailIsNow, readAccount, resendEmailCode, sendEmailCode, setPassword, startProviderLink } from "../signInMethodsApi.ts";
+import { confirmEmailCode, emailChangeCheck, emailIsNow, readAccount, resendEmailCode, sendEmailCode, setPassword, startProviderLink } from "../signInMethodsApi.ts";
 
 /** What came back from Apple's or Google's page on this load; the page sets it once (my-health.astro boot). */
 export const linkBack = signal<LinkBack | null>(null);
@@ -102,11 +102,15 @@ function Block({ deps }: { deps: SignInDeps }) {
     if (!r.ok) { setBusy(false); say(door, r.trouble); }
   }
 
-  function openEmail() {
+  async function openEmail() {
+    if (busy) return;
     setLine(""); setCode(""); setPasswordText(""); setAgain("");
     if (plan.kind === "password") return setStep({ at: "password", email: plan.email });
     // The email itself would change: not for an account whose Pro or programme place is kept by that email.
-    const check = listFromPlan(deps.plan());
+    // A listed account goes on only when the server says its list rows are the person's own (emailChangeCheck).
+    setBusy(true);
+    const check = await emailChangeCheck(deps.supabase, deps.plan());
+    setBusy(false);
     if (check === "listed") return setLine(EMAIL_KEPT_BY_LIST);
     if (check === "unknown") return setLine(EMAIL_NOT_CHECKED);
     setStep({ at: "email" });
