@@ -87,6 +87,13 @@ export function previewLine(view: ViewAs): string | null {
  * team's view, where that control is. Null for any other account: nothing is drawn for a real member.
  */
 export type ViewStrip = { text: string; action: string; to: ViewAs };
+/**
+ * Whether the strip is drawn at all (29 November 2026, the founder: "The admin and member view tabs on the left side
+ * are enough - remove it from top of horizon page"). Off: the Admin view / Member view switch at the top of the left
+ * column (adminSwitch) does the same job, and leads back from the rarer previews too (they mark Member view, and
+ * Admin view is one press). viewStrip keeps its rule; true draws the strip again.
+ */
+export const VIEW_STRIP_SHOWN: boolean = false;
 export function viewStrip(view: ViewAs, team: boolean): ViewStrip | null {
   if (!team) return null;
   if (view === "team") return { text: TEAM_VIEW, action: SEE_MEMBER, to: "founding" };

@@ -13,7 +13,7 @@ import { REPORT_SECTION_KEYS } from "./derive/reportSections.ts";
 import type { HorizonFull } from "./horizon/api.ts";
 import { hasHorizon, isShownHorizon, maySetHorizon } from "./horizon/access.ts";
 import { readViewAs, seenFlags, viewAsFor, writeViewAs, type ViewAs } from "./horizon/preview.ts";
-import { guidePageShown, isFoundingMember, messagesTabShown, sharingShown } from "./horizon/member.ts";
+import { guidePageShown, horizonListShown, isFoundingMember, messagesTabShown, peopleShown, sharingShown } from "./horizon/member.ts";
 import { HORIZON_PUBLIC } from "../data/story.ts";
 
 export type PersonLite = { id: string; owner_id: string; account_id: string | null; name: string; born_year: number | null; mine: boolean; self: boolean; scopes: string[];
@@ -158,6 +158,10 @@ export const guideShown = computed(() => guidePageShown(seenFlagsNow.value));
 export const messagesShown = computed(() => messagesTabShown(seenFlagsNow.value));
 /** Whether Settings › Sharing and the sidebar's access entry are drawn (horizon/member.ts sharingShown): the same rule. */
 export const sharingOpen = computed(() => sharingShown(seenFlagsNow.value));
+/** Whether the list of horizons is drawn under the Horizon tab (horizon/member.ts horizonListShown): the same rule. */
+export const horizonListOn = computed(() => horizonListShown(seenFlagsNow.value));
+/** Whether the people menu, the My health / Clients switch and the share line are drawn (horizon/member.ts peopleShown): the same rule. */
+export const peopleOn = computed(() => peopleShown(seenFlagsNow.value));
 /**
  * The account's own person had a horizon to show on the last visit (../known.ts): the door opens on that until this
  * visit's read lands, so a person who keeps a horizon does not watch the tab appear a moment after the page.
