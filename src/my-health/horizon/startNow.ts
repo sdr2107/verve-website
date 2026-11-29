@@ -78,9 +78,9 @@ export async function runStart(a: { startedId: string | null; answersKept: boole
 export function stopWords(stop: StartStop, apiWords: (e: ApiError, detail: string) => string): string {
   switch (stop.stage) {
     case "start": return apiWords(stop.error, stop.detail);
-    case "answers": return `Your answers could not be kept, so the horizon has not started. Press Start again. (${stop.message})`;
-    case "screen": return `Your health answers could not be kept, so the horizon has not started. Press Start again. (${stop.message})`;
-    case "aim": return `The horizon could not be started. Press Start again. (${stop.message})`;
+    case "answers": return "Your answers could not be kept, so the horizon has not started. Press Start again.";
+    case "screen": return "Your health answers could not be kept, so the horizon has not started. Press Start again.";
+    case "aim": return "The horizon could not be started. Press Start again.";
   }
 }
 
