@@ -1,0 +1,38 @@
+---
+/**
+ * /company: the company's details in full (29 November 2026). The footer of every page carries the company's
+ * name and a link here (components/Footer.astro, data/site.ts FOOTER_COMPANY_IN_FULL). Everything comes from
+ * data/site.ts COMPANY, so a change of address is one line there.
+ */
+import Layout from "../layouts/Layout.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import Footer from "../components/Footer.astro";
+import { COMPANY } from "../data/site";
+---
+
+<Layout title="Company details · Verve" description={`Verve is made by ${COMPANY.name}. Its CIN, registered office and email.`} cardType="summary">
+  <SiteHeader />
+  <main class="mx-auto flex w-full max-w-[640px] flex-col gap-6 px-4 pb-24 pt-14 sm:px-6">
+    <h1 class="text-[34px] font-extrabold leading-[1.08] tracking-[-0.03em] text-text sm:text-[40px]">Company details</h1>
+    <p class="text-[15px] leading-relaxed text-text-secondary">Verve is made by {COMPANY.name}.</p>
+    <dl class="flex flex-col divide-y divide-border rounded-2xl border border-border bg-card" data-company>
+      <div class="flex flex-col gap-1 px-5 py-4 sm:flex-row sm:gap-6">
+        <dt class="w-44 shrink-0 text-[14px] text-text-secondary">Company</dt>
+        <dd class="text-[15px] text-text">{COMPANY.name}</dd>
+      </div>
+      <div class="flex flex-col gap-1 px-5 py-4 sm:flex-row sm:gap-6">
+        <dt class="w-44 shrink-0 text-[14px] text-text-secondary">CIN</dt>
+        <dd class="text-[15px] text-text">{COMPANY.cin}</dd>
+      </div>
+      <div class="flex flex-col gap-1 px-5 py-4 sm:flex-row sm:gap-6">
+        <dt class="w-44 shrink-0 text-[14px] text-text-secondary">Registered office</dt>
+        <dd class="text-[15px] text-text">{COMPANY.registeredOffice}</dd>
+      </div>
+      <div class="flex flex-col gap-1 px-5 py-4 sm:flex-row sm:gap-6">
+        <dt class="w-44 shrink-0 text-[14px] text-text-secondary">Email</dt>
+        <dd class="text-[15px] text-text"><a href={`mailto:${COMPANY.email}`} class="underline decoration-border underline-offset-2 hover:text-text-primary">{COMPANY.email}</a></dd>
+      </div>
+    </dl>
+  </main>
+  <Footer />
+</Layout>

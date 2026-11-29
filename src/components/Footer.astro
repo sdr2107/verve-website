@@ -16,6 +16,9 @@
  * Then the company: name, CIN and registered office, as the Companies Act
  * asks and as anyone verifying the site expects to find, with the privacy
  * policy and the terms beside it. All addresses come from data/site.ts.
+ * Since 29 November 2026 (the founder: a calmer footer) the line is the name and
+ * "Company details", which opens /company with the CIN, the registered office and
+ * the email; FOOTER_COMPANY_IN_FULL in data/site.ts brings the whole line back.
  *
  * Appearance (11 November 2026, canvas "Verve on the web, refined", board
  * 02): Light, Dark or System, on every page, for someone who is not signed
@@ -31,7 +34,7 @@ interface Props {
 }
 const { showScience = true } = Astro.props;
 
-import { FOOTER_LINKS, APP_SOCIAL, FOUNDER_SOCIAL, APP_STORE_URL, PLAY_STORE_URL, PRIVACY_URL, TERMS_URL, COMPANY } from "../data/site";
+import { FOOTER_LINKS, APP_SOCIAL, FOUNDER_SOCIAL, APP_STORE_URL, PLAY_STORE_URL, PRIVACY_URL, TERMS_URL, COMPANY, FOOTER_COMPANY_IN_FULL, COMPANY_PATH } from "../data/site";
 import SocialIcon from "./SocialIcon.astro";
 import StoreBadge from "./StoreBadge.astro";
 
@@ -92,8 +95,17 @@ const accounts = [
 
     <div class="flex flex-col gap-3 border-t border-border pt-5 text-[12px] leading-relaxed text-text-tertiary md:flex-row md:items-start md:justify-between md:gap-10">
       <p>
-        &copy; {new Date().getFullYear()} {COMPANY.name}, CIN {COMPANY.cin}. Registered office: {COMPANY.registeredOffice}.
-        {" "}<a href={`mailto:${COMPANY.email}`} class="whitespace-nowrap hover:text-text-primary">{COMPANY.email}</a>
+        {FOOTER_COMPANY_IN_FULL ? (
+          <>
+            &copy; {new Date().getFullYear()} {COMPANY.name}, CIN {COMPANY.cin}. Registered office: {COMPANY.registeredOffice}.
+            {" "}<a href={`mailto:${COMPANY.email}`} class="whitespace-nowrap hover:text-text-primary">{COMPANY.email}</a>
+          </>
+        ) : (
+          <>
+            &copy; {new Date().getFullYear()} {COMPANY.name} &middot;{" "}
+            <a href={COMPANY_PATH} class="whitespace-nowrap underline decoration-border underline-offset-2 hover:text-text-primary" data-footer-company>Company details</a>
+          </>
+        )}
       </p>
       <div class="flex shrink-0 flex-col gap-3 md:items-end">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
