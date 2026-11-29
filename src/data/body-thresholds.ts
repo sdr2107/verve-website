@@ -4,7 +4,8 @@
  * markers, central adiposity and remnant cholesterol. A module rather than a
  * JSON file so Node's test runner and the Astro build read it alike (the same
  * discipline step-thresholds.ts and lipid-ratios.ts keep). Copied 8 November
- * 2026; regenerate from the app's file when it changes. Do not edit by hand.
+ * 2026; the body-mass index block and the waist-to-height 0.6 line copied 29
+ * November 2026. Regenerate from the app's file when it changes. Do not edit by hand.
  */
 export default {
   "_source": "A verbatim subset of METTracker/data/met-thresholds.json (the app's one thresholds file), copied 8 November 2026 for the website's Body page. Regenerate from the app's file when it changes; never edit a number here by hand.",
@@ -90,6 +91,9 @@ export default {
       "unit": "",
       "elevated": 0.5,
       "source": "Ashwell M, Gunn P, Gibson S. Waist-to-height ratio is a better screening tool than waist circumference and BMI for adult cardiometabolic risk factors: systematic review and meta-analysis. Obes Rev 2012;13(3):275-86. Adopted by NICE guideline CG189 (2022 update): keep waist to less than half your height.",
+      "high": 0.6,
+      "highSource": "NICE guideline NG246, Overweight and obesity management (2025), and its quality standard QS212 (August 2025): waist-to-height 0.4 to 0.49 healthy central adiposity, 0.5 to 0.59 increased, 0.6 or more high. For adults with a BMI under 35, both sexes and all ethnicities.",
+      "highChecked": "2026-11-29",
       "note": "The primary ratio in Verve. It needs waist and height only, both of which the app already holds, so it appears the moment a waist is recorded. Same 0.50 boundary for both sexes and all ancestries — no ethnicity-specific version has been established."
     },
     "waistToHip": {
@@ -99,6 +103,18 @@ export default {
       "source": "WHO Expert Consultation. Waist Circumference and Waist-Hip Ratio: Report of a WHO Expert Consultation, Geneva, 8-11 December 2008. Substantially increased risk at >=0.90 in men and >=0.85 in women.",
       "note": "Needs a hip measurement, which no wearable supplies, so it is the optional upgrade rather than the default. No ethnicity-specific cutoffs exist."
     }
+  },
+  "bodyMassIndex": {
+    "_note": "Body-mass index, weight in kg over height in metres squared, drawn on Horizon's assessment beside the two ratios above (the founder, 29 November 2026). The international bands are kept as they are; the Asian action points are marked on the same scale and are not a second set of bands. BMI says nothing about where fat sits, which is why it is never shown without the waist ratios.",
+    "unit": "kg/m2",
+    "underweightBelow": 18.5,
+    "overweightFrom": 25,
+    "obeseFrom": 30,
+    "asianActionPoints": [23, 27.5, 32.5, 37.5],
+    "source": "WHO Expert Consultation. Appropriate body-mass index for Asian populations and its implications for policy and intervention strategies. Lancet 2004;363(9403):157-63. The consultation retained the WHO international cut-offs (18.5, 25, 30) and named 23, 27.5, 32.5 and 37.5 kg/m2 as public health action points for Asian populations.",
+    "pubmed": "https://pubmed.ncbi.nlm.nih.gov/14726171/",
+    "doi": "10.1016/S0140-6736(03)15268-3",
+    "checked": "2026-11-29"
   },
   "remnantCholesterol": {
     "_note": "Remnant cholesterol = total cholesterol - HDL - LDL, the three from one report; computed at read, never stored (lib/lipids.ts remnantCholesterol). The LDL's METHOD labels the figure and never changes the arithmetic: with a directly measured LDL it is a measurement of the cholesterol in triglyceride-rich particles; with a calculated LDL it is the share of triglycerides the lab's equation set aside for VLDL (triglycerides / 5 under Friedewald; Martin-Hopkins and Sampson change the divisor, so Verve never recomputes it). With no total cholesterol or no HDL there is no figure: nothing is estimated from triglycerides alone. A screening line, not a treatment target.",

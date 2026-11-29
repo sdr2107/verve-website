@@ -47,7 +47,9 @@ test("Next is the main button only once its step is complete, and Start the same
   const view = read("../src/my-health/views/FiveSteps.tsx");
   // Next: quiet and not pressable until the step is complete, with what is still needed said beside it
   assert.match(view, /const ready = stepComplete\(missing, from\);/);
-  assert.match(view, /disabled=\{!ready\} aria-disabled=\{!ready\} onClick=\{\(\) => \{ if \(ready\) setOpen\(to\); \}\} class=\{ready \? primary : quietNext\} data-five="next"/);
+  // (since 29 November 2026 Next also marks its step as gone on from: fiveSteps.ts stepStates `passed`, goNext)
+  assert.match(view, /disabled=\{!ready\} aria-disabled=\{!ready\} onClick=\{\(\) => \{ if \(ready\) goNext\(from, to\); \}\} class=\{ready \? primary : quietNext\} data-five="next"/);
+  assert.match(view, /setPassed\(\(p\) => \(\{ \.\.\.p, \[from\]: true \}\)\);\n\s+setOpen\(to\);/);
   assert.match(view, /\{ready \? null : <span class="text-\[13px\] text-text-2" data-five="next-waits">Complete this step to go on\.<\/span>\}/);
   assert.match(view, /\{next\("questions", "start", "Next: Initial assessment"\)\}/);
   assert.match(view, /\{next\("start", "target", "Next: Target"\)\}/);

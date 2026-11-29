@@ -115,6 +115,11 @@ test("a tab change leaves the page where it is: only a hidden page of 18 Novembe
   // the only scrolls to the top left in the pane are where a wholly different screen opens: a horizon just started, or the set-up for the next one
   // (four since 28 November 2026: a horizon just started on the page in five steps is the fourth)
   assert.equal((view.match(/window\.scrollTo\(\{ top: 0 \}\)/g) ?? []).length, 4);
-  // the five steps change in place too: a step or a tab pressed moves nothing
-  assert.doesNotMatch(read("../src/my-health/views/FiveSteps.tsx"), /scrollIntoView|scrollTo\(/);
+  // the five steps change in place too: a step or a tab pressed moves nothing. Since 29 November 2026 one press does
+  // move the page, and only when the row of five is out of sight above it: Next, at the foot of a long set-up step,
+  // brings the row back so the new step is read from its top (FiveSteps.tsx goNext)
+  const five = read("../src/my-health/views/FiveSteps.tsx");
+  assert.doesNotMatch(five, /scrollIntoView/);
+  assert.equal((five.match(/scrollTo\(/g) ?? []).length, 1);
+  assert.match(five, /const goNext = [^]*?if \(r && r\.top < 0\) \{ try \{ window\.scrollTo\(/);
 });

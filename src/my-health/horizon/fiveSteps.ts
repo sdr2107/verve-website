@@ -33,7 +33,7 @@
  */
 import { addDays } from "../derive/format.ts";
 import RULES from "../../data/plan-rules.ts";
-import { MARKER_BY_KEY, dayMonthLong, numberWord } from "./derive.ts";
+import { MARKER_BY_KEY, dayMonthLong, numberWord, weekdayDayMonth } from "./derive.ts";
 import { AIMS, BODY_KEYS, askOf, bodyDef, checkTarget, endRead, heldTarget, shown, weeksOf, weightRefusal, type Aim, type BodyKey, type EndWord } from "./bodyTargets.ts";
 import { screenOutcome, type ScreenAnswers, type ScreenOutcome } from "./guidePlan.ts";
 import { OBSTACLES, cleanAnswers, limitEffect, type Answers, type Limit } from "./questionnaire.ts";
@@ -67,10 +67,21 @@ export const finalOpen = (h: { ends_on: string }, today: string) => today >= fin
  * Where each step stands. `setup` is what the set-up's three steps hold so far (no horizon yet). For a horizon:
  * `aim` says whether it was set on this page, and `ends` how many of its three end figures are written.
  */
-export function stepStates(a: { horizon: HorizonDays | null; aim?: Aim | null; today: string; setup?: { questions: boolean; start: boolean; target: boolean }; ends?: number }): Record<StepKey, StepState> {
+export function stepStates(a: {
+  horizon: HorizonDays | null; aim?: Aim | null; today: string; setup?: { questions: boolean; start: boolean; target: boolean };
+  /**
+   * The set-up steps whose Next the person has pressed (the founder, 29 November 2026, after his first Start: "When i
+   * finish questions page the initial assessment is already green ticked"). A step is ticked only once it is complete
+   * AND its Next has been pressed: Verve may hold every figure of the assessment already, and it is still not done until
+   * the person has opened it and gone on. Absent: read as pressed, as the page was before (the tests of that page).
+   */
+  passed?: { questions: boolean; start: boolean }; ends?: number;
+}): Record<StepKey, StepState> {
   const h = a.horizon;
   if (!h) {
-    const s = a.setup ?? { questions: false, start: false, target: false };
+    const full = a.setup ?? { questions: false, start: false, target: false };
+    const p = a.passed ?? { questions: true, start: true };
+    const s = { questions: full.questions && p.questions, start: full.start && p.start, target: full.target };
     const order: ("questions" | "start" | "target")[] = ["questions", "start", "target"];
     // In order (the founder, 29 November 2026: "it has to be completed in order"): a step is done only when every
     // step before it is done too. A step whose fields happen to be full already (Verve has the person's figures, so
@@ -108,6 +119,18 @@ export function shownStep(states: Record<StepKey, StepState>, asked: StepKey, se
 /** Whether a set-up step is complete, so its Next (or, on Target, Start) is the main button. */
 export const stepComplete = (missing: Missing[], step: "questions" | "start" | "target"): boolean =>
   step === "target" ? !missing.length : !missing.some((m) => m.step === step);
+
+/**
+ * The one line over "This week" on the page (the founder, 29 November 2026: "Do we need this or we can remove it? 'A short
+ * first week, Sun 29 Nov. Week 1 begins on Monday 30 November. What you did so far, beside the same days of last
+ * week'"). In the short first week: "Week 1 starts on Monday 30 November." In a whole week: nothing, since every figure
+ * already says "than this time last week" and the week's number is in the head. A week set aside, the short last week and
+ * a horizon past its date keep the week's own line (./weekDone.ts). Monday's email keeps weekDone.ts's words as they are.
+ */
+export function pageWeekLine(week: { week: number | null; from: string; to: string; line: string | null }, startsOn: string): string | null {
+  if (week.week == null && week.from === startsOn && week.line) return `Week 1 starts on ${weekdayDayMonth(addDays(week.to, 1))}.`;
+  return week.line;
+}
 
 export function openStep(states: Record<StepKey, StepState>): StepKey {
   if (states.weeks === "ahead") return (STEPS.find((s) => states[s.key] === "current")?.key ?? "questions");

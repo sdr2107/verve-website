@@ -110,3 +110,16 @@ export const setupOpens = (a: { team: boolean; openCount: number }): boolean => 
  */
 export const newHorizonLink = (a: { settable: boolean; team: boolean; openCount: number }): boolean => a.settable && setupOpens(a);
 
+/**
+ * Whether a horizon's "Settings" link is drawn (the founder, 29 November 2026: "The settings page of the horizon at the
+ * bottom ... asks the user to email me - if thats the only thing there we can bring it out from the settings to the
+ * horizon card at the bottom"). For a member Settings held one thing, the Monday email's switch, which now sits at the
+ * foot of the Horizon card. The link stays for the team's Admin view (Delete is there), for an owner whose Start did
+ * not finish (the page tells them to delete it in Settings), and wherever Settings holds a week to pause (an older
+ * horizon, on an account the programme is on for). Off: hidden, not deleted; true brings it back for everyone.
+ */
+export const SETTINGS_LINK_FOR_MEMBERS: boolean = false;
+export type SettingsHolds = { team: boolean; unfinished: boolean; /** Settings offers a week to pause. */ pause?: boolean };
+export const settingsLinkShown = (a: SettingsHolds): boolean => SETTINGS_LINK_FOR_MEMBERS || a.team || a.unfinished || !!a.pause;
+/** Whether the Monday email's switch is drawn at the foot of the Horizon card: for the owner, wherever the Settings link that held it is not. */
+export const emailAtFoot = (a: SettingsHolds & { owner: boolean }): boolean => a.owner && !settingsLinkShown(a);
