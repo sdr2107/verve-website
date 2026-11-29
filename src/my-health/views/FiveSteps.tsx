@@ -61,7 +61,7 @@ import {
 } from "../horizon/api.ts";
 import { loadAsked } from "../horizon/fiveReady.ts";
 import { loadWeekly, saveWeekly } from "../accountApi.ts";
-import type { WeeklyState } from "../account.ts";
+import { WEEKLY_CHECKING, type WeeklyState } from "../account.ts";
 import { clearSetup } from "../horizon/setupCards.ts";
 import { bodyScales, hipSuggestion, type Figures, type Scale } from "../horizon/bodyScales.ts";
 import { clearWayIn } from "./Programme.tsx";
@@ -971,8 +971,10 @@ function EmailFoot({ email, waiting }: { email: { weekly: WeeklyState | null; bu
         <span class="text-[15px] font-medium text-text">Email me my week on Mondays</span>
         <span class="text-[12px] leading-snug text-text-2">{w?.state === "unavailable" ? "Not switched on for this account yet." : "One email a week. One click in any email turns it off."}</span>
       </span>
+      {/* until the setting is read, a word and no box: an empty box read as "off" (the founder, 29 November 2026) */}
       {w?.state === "unavailable" ? null
-        : <input type="checkbox" checked={w?.state === "on"} disabled={!w || email.busy || waiting} onChange={(e) => email.onWeekly((e.currentTarget as HTMLInputElement).checked)} class="h-5 w-5 shrink-0 accent-accent" />}
+        : !w ? <span class="shrink-0 text-[13px] text-text-2" data-five="email-checking">{WEEKLY_CHECKING}</span>
+        : <input type="checkbox" checked={w.state === "on"} disabled={email.busy || waiting} onChange={(e) => email.onWeekly((e.currentTarget as HTMLInputElement).checked)} class="h-5 w-5 shrink-0 accent-accent" />}
     </label>
   );
 }

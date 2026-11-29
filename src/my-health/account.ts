@@ -229,6 +229,8 @@ export type WeeklyState = { state: "on" | "off" | "unavailable"; timezone: strin
  * the figures of the last sync and names its day. Until then it waited for the app, to Wednesday.
  */
 export const WEEKLY_WHEN = "Every Monday morning, with the figures from the app's last sync.";
+/** Where the switch stands while the setting is still being read: a word, never an empty box (an empty box read as "off"). */
+export const WEEKLY_CHECKING = "Checking…";
 export const weeklyNote = (w: WeeklyState, today = new Date()): string =>
   w.state === "unavailable" ? "Not switched on for this account yet."
   : w.state === "on" ? (longDay(w.since ?? null, today) ? `On since ${longDay(w.since ?? null, today)}. ${WEEKLY_WHEN}` : `On. ${WEEKLY_WHEN}`)

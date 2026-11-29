@@ -90,7 +90,7 @@ test("the page opens on the kept copy, the server's answer replaces it, and noth
   assert.match(view, /if \(waiting && !person\) return calm;/);
   // what waits: Start, Settings' three controls, the new-test card, the zone write, and every older screen that writes
   assert.match(quick, /<button type="submit" disabled=\{busy \|\| waiting\} data-quick="start"/);
-  assert.match(simple, /disabled=\{!weekly \|\| weeklyBusy \|\| waiting\}/);
+  assert.match(simple, /disabled=\{weeklyBusy \|\| waiting\}/);   // while the setting is read there is no box at all: \"Checking…\" (29 November 2026)
   assert.match(simple, /disabled=\{!pause\.open \|\| waiting\}/);
   assert.match(simple, /disabled=\{deleting \|\| waiting\}/);
   assert.match(view, /if \(!simpleOn \|\| !owner \|\| !!h\.closed_at \|\| !programme \|\| !person \|\| waiting\) return null;/);
