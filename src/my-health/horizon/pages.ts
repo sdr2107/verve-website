@@ -44,6 +44,22 @@ export const HORIZON_OLD_PAGES: boolean = false;
  */
 export const HORIZON_FIVE_STEPS: boolean = true;
 
+/**
+ * Three things the Horizon page no longer shows (the founder, 29 November 2026: "From my horizon - we need to delete these
+ * lines: 'Your page · shared with …, coach · Access' and 'This plan covers activity. Eating is covered in the community'.
+ * Even messaging and sharing need to stay hidden on the website horizon - that feature wont be used for skool at least for
+ * now. Dont delete from codebase."). Each is hidden, for members and the team alike; set one to true to bring it back.
+ *
+ *   HORIZON_SHARE_LINE  the line under the greeting while the Horizon tab is open: who the page is shared with, and Access.
+ *                       The other tabs keep it.
+ *   HORIZON_EATING_LINE the sentence about eating under the page and under the set-up (data/community.ts).
+ *   HORIZON_MESSAGING   every way from a horizon to Messages or a coach: "Ask my coach in Messages", the week with a coach,
+ *                       "Send each check-in to my coach", and a set-up's "Ask my coach to write the plan".
+ */
+export const HORIZON_SHARE_LINE: boolean = false;
+export const HORIZON_EATING_LINE: boolean = false;
+export const HORIZON_MESSAGING: boolean = false;
+
 /** The three tabs a horizon opens on. */
 export const HORIZON_TABS = [["now", "This week"], ["past", "Past weeks"], ["plan", "Your plan"]] as const;
 /** The hidden pages (HORIZON_OLD_PAGES), in the order of their small menu. The third was "This week" until the tab took that name. */

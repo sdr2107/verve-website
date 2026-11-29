@@ -76,9 +76,10 @@ import { WhereLine } from "./Doors.tsx";
 import { doorsFor, storeOf, type Who } from "../horizon/doors.ts";
 import type { WatchedRow } from "../horizon/watch.ts";
 import { cardOfRoute, routeOfCard } from "../horizon/setupCards.ts";
-import { HORIZON_FIVE_STEPS, HORIZON_OLD_PAGES, HORIZON_PAGES, horizonRoute, isOldPage, isTab, routeOfPage, shownPage, type HorizonPage } from "../horizon/pages.ts";
+import { HORIZON_FIVE_STEPS, HORIZON_MESSAGING, HORIZON_OLD_PAGES, HORIZON_PAGES, horizonRoute, isOldPage, isTab, routeOfPage, shownPage, type HorizonPage } from "../horizon/pages.ts";
+import { TeamAnswers } from "./TeamAnswers.tsx";
 import { readKept, writeKept } from "../horizon/kept.ts";
-import { SETUP_MORE_CHOICES } from "../horizon/member.ts";
+import { SETUP_MORE_CHOICES, endOrAddShown, setupOpens } from "../horizon/member.ts";
 import { firstWeekLine, fitnessLine, headLine, pastWeeks, sessionRows, thisWeek } from "../horizon/simple.ts";
 import { SimpleHorizon, SimpleSettings } from "./SimpleHorizon.tsx";
 import { yourPlanOf } from "../horizon/yourPlan.ts";
@@ -455,7 +456,9 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
     // click on settings"). Only one of the hidden pages of 18 November, each a screen of its own, opens at its top.
     if (HORIZON_OLD_PAGES && isOldPage(pg)) { try { document.getElementById("horizonroot")?.scrollIntoView({ block: "start" }); } catch { /* the page stays where it is */ } }
   };
-  const showSetup = canSet && (setupCard > 0 || (!current && !open.length));
+  // a member sets one horizon and keeps it: the set-up opens beside an open one in the team's view only (../horizon/member.ts)
+  const setupHere = canSet && setupOpens({ team: isTeam.value, openCount: open.length });
+  const showSetup = setupHere && (setupCard > 0 || (!current && !open.length));
   // A horizon read to its date by the Guide keeps the page it always had. One set on the page in five steps is never
   // read by the Guide (the function leaves it alone), and stays on the five steps whatever its row says.
   const readToDate = !!current && isDone(current) && !(HORIZON_FIVE_STEPS && !!aimOf(current));
@@ -475,7 +478,7 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
         <button type="button" role="tab" aria-selected={!showSetup && current?.id === h.id} onClick={() => { route.value = h.id; history.replaceState(null, "", `#horizon-${h.id}`); }}
           class={`rounded-full border px-3 py-1 text-[12px] font-medium ${!showSetup && current?.id === h.id ? "border-accent-border bg-accent-fill text-accent-text" : "border-border text-text-3 hover:border-border-strong"}`}>{shortTitle(h.title)} · {dayMonth(h.ends_on)} · done</button>
       ))}
-      {canSet && <button type="button" role="tab" aria-selected={showSetup} onClick={() => { route.value = "new"; history.replaceState(null, "", "#horizon-new"); }} class={`rounded-full border px-3 py-1 text-[12px] font-medium ${showSetup ? "border-accent-border bg-accent-fill text-accent-text" : "border-border text-text-2 hover:border-border-strong"}`}>{open.length ? "Set another" : done.length ? "Set the next" : "Set a horizon"}</button>}
+      {setupHere && <button type="button" role="tab" aria-selected={showSetup} onClick={() => { route.value = "new"; history.replaceState(null, "", "#horizon-new"); }} class={`rounded-full border px-3 py-1 text-[12px] font-medium ${showSetup ? "border-accent-border bg-accent-fill text-accent-text" : "border-border text-text-2 hover:border-border-strong"}`}>{open.length ? "Set another" : done.length ? "Set the next" : "Set a horizon"}</button>}
     </div>
   ) : null;
 
@@ -527,8 +530,10 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
         : current
           ? <View deps={deps} h={current} person={person} today={today} owner={owner} nav={nav} busy={busy} setBusy={setBusy} onError={onApiError} setNotice={setNotice} reload={load} userId={userId} access={access} guideOn={guideOn} tester={tester} watchOn={watchOn}
               waiting={waiting} page={at.id === current.id ? at.page : "now"} goPage={(pg) => goPage(current.id, pg)}
-              navMany={navMany} onSetAnother={canSet ? () => { route.value = "new"; history.replaceState(null, "", "#horizon-new"); } : undefined} />
+              navMany={navMany} onSetAnother={canSet && endOrAddShown(isTeam.value) ? () => { route.value = "new"; history.replaceState(null, "", "#horizon-new"); } : undefined} />
           : <Card>{nav}<div class="text-[18px] font-semibold text-text">No horizon set.</div><Quiet>{canSet ? "A horizon is a date, the markers you want different by then, and the week that gets you there." : owner ? "There is no horizon here to read." : "Nothing to see here yet: this person has not set a horizon."}</Quiet></Card>}
+      {/* members' questionnaires: the team's view only, and nothing at all until the database answers (views/TeamAnswers.tsx) */}
+      {isTeam.value && accountTeam.value ? <TeamAnswers sb={deps.supabase} /> : null}
     </div>
   );
 }
@@ -967,7 +972,7 @@ function View({ deps, h, person, today, owner, nav, busy, setBusy, onError, setN
         pause={pause && !(HORIZON_FIVE_STEPS && aimOf(h)) ? { open: pause.left > 0 && pause.open, note: pause.left > 0 && !pause.open ? pauseWhyWords(pause.choices.find((c) => c.key === "this")?.why) || pause.words : pause.words } : null}
         pauseAsk={pause && pauseAsk ? <PauseAsk h={h} state={pause} pick={pauseAsk} setPick={setPauseAsk} busy={busy === "pause"} onPause={(c) => void setAside(c)} onCancel={() => setPauseAsk(null)} /> : null}
         onPause={() => { const c = pause ? pause.choices.find((x) => x.key === "this" && x.ok) ?? pause.choices.find((x) => x.ok) : null; if (c) setPauseAsk(c.key); }}
-        onDelete={() => void remove()} deleting={busy === "delete"} waiting={waiting} />
+        onDelete={endOrAddShown(isTeam.value) ? () => void remove() : undefined} deleting={busy === "delete"} waiting={waiting} />
     );
   }
   // ── the page in five steps (the founder, 28 November 2026; ../horizon/pages.ts HORIZON_FIVE_STEPS) ──
@@ -1143,7 +1148,7 @@ function View({ deps, h, person, today, owner, nav, busy, setBusy, onError, setN
           <H2>The plan{planRows.length && authorWords ? ` · ${authorWords}` : ""}{planRows.length && h.plan ? `, updated ${dayMonthLong(h.plan.updated_at.slice(0, 10))}` : ""}</H2>
           <div class="flex gap-3 text-[13px] font-semibold">
             {planRows.length > 0 && !editingPlan && !closed && <button type="button" onClick={() => setEditingPlan(true)} class="text-text-2 hover:text-text">{owner ? "Edit" : "Edit the plan"}</button>}
-            <button type="button" onClick={() => deps.goTab("messages")} class="text-accent-text">{owner ? "Ask my coach in Messages" : "Message them"}</button>
+            {HORIZON_MESSAGING ? <button type="button" onClick={() => deps.goTab("messages")} class="text-accent-text">{owner ? "Ask my coach in Messages" : "Message them"}</button> : null}
           </div>
         </div>
         {editingPlan
@@ -1168,7 +1173,7 @@ function View({ deps, h, person, today, owner, nav, busy, setBusy, onError, setN
       </Card> : null}
 
       {/* the week with a coach: only where a coach writes or edits the plan, or is the one looking (in the recording it stood on a horizon with no coach) */}
-      {on("week") && programme && (programme.writer !== "guide" || !owner)
+      {HORIZON_MESSAGING && on("week") && programme && (programme.writer !== "guide" || !owner)
         ? <CallCard sb={deps.supabase} h={h} targets={targets} person={person} today={today} owner={owner} closed={closed} tester={tester && isTeam.value} programme={programme} planRows={planRows} guideOn={guideOn} userId={userId} setNotice={setNotice}
             chartLine={chartLast ? chartLast.replace(/^./, (c) => c.toUpperCase()) : null}
             pause={pause} pausing={busy === "pause"} onSetAside={(c) => { if (confirm(`Set last week aside, ${c.words}?\n\n${pauseLines(h, c, pause!).join("\n")}`)) void setAside(c); }} />
@@ -1224,7 +1229,7 @@ function View({ deps, h, person, today, owner, nav, busy, setBusy, onError, setN
         <Card>
           <H2>{keptOnly ? "This horizon" : "Check-ins and who sees them"}</H2>
           {keptOnly ? null : <div class="flex flex-col">
-            {([["checkin_monday", "Monday morning check-in against the targets"], ["checkin_month", "A Guide read at each month's end"], ["send_to_coach", "Send each check-in to my coach"],
+            {([["checkin_monday", "Monday morning check-in against the targets"], ["checkin_month", "A Guide read at each month's end"], ...(HORIZON_MESSAGING ? [["send_to_coach", "Send each check-in to my coach"] as const] : []),
               // the email switch appears once the horizon's row carries it (the column arrives with the function that sends the email)
               ...("email_checkin" in h ? [["email_checkin", "Email me each check-in"] as const] : []),
               // the midweek note's switch appears once the row carries it, for test accounts (board 15)
@@ -1240,7 +1245,7 @@ function View({ deps, h, person, today, owner, nav, busy, setBusy, onError, setN
           <div class="flex flex-wrap items-center gap-3">
             {pause && !pauseAsk && pause.left > 0 ? <Button disabled={!pause.open} onClick={() => setPauseAsk((pause.choices.find((c) => c.key === "this" && c.ok) ?? pause.choices.find((c) => c.ok))!.key)}>Pause for a week</Button> : null}
             {pause && pause.used > 0 ? <span class="inline-flex min-h-10 items-center rounded-[10px] border border-dashed border-border-strong px-4 text-[13px] font-semibold text-text-3">Paused {pause.used === 1 ? "once" : pause.used === 2 ? "twice" : `${numberWord(pause.used)} times`} · {pause.taken.join(" and ")}</span> : null}
-            <Button disabled={busy === "delete"} onClick={() => void remove()}>Delete this horizon</Button>
+            {endOrAddShown(isTeam.value) ? <Button disabled={busy === "delete"} onClick={() => void remove()}>Delete this horizon</Button> : null}
           </div>
           {pause && pause.left > 0 && !pause.open ? <Quiet>{pauseWhyWords(pause.choices.find((c) => c.key === "this")?.why)}</Quiet> : null}
           <Quiet>{pause ? `${pause.words} ` : ""}Deleting removes the horizon for good and keeps your readings.{keptOnly ? "" : " Check-ins describe pace. They do not change the plan; your coach does, or you do."}</Quiet>
@@ -1380,7 +1385,7 @@ function FinalView({ deps, h, person, today, owner, canSet, nav, personId, hasOp
         ? <div><Button onClick={() => setLater(false)}>Set the next horizon</Button></div>
         : <Setup deps={deps} person={person} today={today} personId={personId} hasOthers={false} nav={null} prefill={prefill} onStarted={onStarted} onError={onError} onCancel={() => setLater(true)} access={access} guideOn={guideOn} />)}
 
-      {owner && (
+      {owner && endOrAddShown(isTeam.value) && (
         <div class="flex flex-wrap items-center gap-3">
           <Button onClick={() => void remove()}>Delete this horizon</Button>
           <Quiet>Deleting removes this horizon and its read for good. Your readings stay.</Quiet>
@@ -1653,7 +1658,7 @@ function Setup({ deps, person, today, personId, hasOthers, nav, prefill, draftMa
                 </div>
               </div>)
           : <div class="grid grid-cols-1 gap-2 md:grid-cols-2">
-              <Opt on={planChoice === "coach"} onPick={() => setPlanChoice("coach")} title="Ask my coach to write the plan" sub="Your coach sees the targets and the pace notes, writes the week in Messages, and can change it any time." />
+              {HORIZON_MESSAGING ? <Opt on={planChoice === "coach"} onPick={() => setPlanChoice("coach")} title="Ask my coach to write the plan" sub="Your coach sees the targets and the pace notes, writes the week in Messages, and can change it any time." /> : null}
               {guideOn
                 ? <Opt on={planChoice === "guide"} onPick={() => setPlanChoice("guide")} title="Let the Guide write the plan" sub="From your targets and your last eight weeks: the shape of a week, how it steps each week to the date, and how strength is laid out. Three questions come first, once the horizon is set." />
                 : <Opt on={planChoice === "guide"} onPick={() => setPlanChoice("guide")} title="Let the Guide draft one" sub="From your last eight weeks: how many sessions, how much in zone 2, strength, bedtime. You edit it before it starts." />}
@@ -1668,7 +1673,7 @@ function Setup({ deps, person, today, personId, hasOthers, nav, prefill, draftMa
 
       <Step n={4} title="Check-ins">
         <div class="flex flex-col">
-          {([["Monday morning check-in against the targets", monday, setMonday], ["A Guide read at each month's end", month, setMonth], ["Send each check-in to my coach", toCoach, setToCoach], ["Email me each check-in", email, setEmail]] as const).map(([label, on, set], i) => (
+          {([["Monday morning check-in against the targets", monday, setMonday], ["A Guide read at each month's end", month, setMonth], ...(HORIZON_MESSAGING ? [["Send each check-in to my coach", toCoach, setToCoach] as const] : []), ["Email me each check-in", email, setEmail]] as const).map(([label, on, set], i) => (
             <label class={`flex items-center justify-between gap-3 py-3 text-[15px] text-text ${i ? "border-t border-border" : ""}`} key={label}>
               <span>{label}</span>
               <input type="checkbox" checked={on} onChange={(e) => (set as (v: boolean) => void)((e.currentTarget as HTMLInputElement).checked)} class="h-5 w-5 accent-accent" />

@@ -73,8 +73,9 @@ test("a set-up: a step is done when it holds what it asks, and the first one tha
   const at = (setup) => stepStates({ horizon: null, today: TODAY, setup });
   assert.deepEqual(at({ questions: false, start: false, target: false }), { questions: "current", start: "ahead", target: "ahead", weeks: "ahead", final: "ahead" });
   assert.deepEqual(at({ questions: true, start: false, target: false }), { questions: "done", start: "current", target: "ahead", weeks: "ahead", final: "ahead" });
-  // filled in out of order: what is done is ticked wherever it sits
-  assert.deepEqual(at({ questions: false, start: true, target: false }), { questions: "current", start: "done", target: "ahead", weeks: "ahead", final: "ahead" });
+  // in order (29 November 2026): a step whose fields are full waits behind an unfinished one, and is not reached
+  assert.deepEqual(at({ questions: false, start: true, target: false }), { questions: "current", start: "ahead", target: "ahead", weeks: "ahead", final: "ahead" });
+  assert.deepEqual(at({ questions: false, start: true, target: true }), { questions: "current", start: "ahead", target: "ahead", weeks: "ahead", final: "ahead" });
   // all three ready: Start is pressed on Target, so that is the step in play
   assert.deepEqual(at({ questions: true, start: true, target: true }), { questions: "done", start: "done", target: "current", weeks: "ahead", final: "ahead" });
   assert.equal(openStep(at({ questions: true, start: false, target: false })), "start");
@@ -253,7 +254,7 @@ test("Start writes in WIRING.md's order: the horizon, the answers and the health
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
   // a write that fails stops Start before the aim is written; pressing Start again picks up the same horizon
   assert.match(view, /let id = startedId;\s+if \(!id\) \{/);
-  assert.match(view, /disabled=\{busy \|\| waiting\} class=\{primary\} data-five="start-button"/);
+  assert.match(view, /disabled=\{busy \|\| waiting \|\| missing\.length > 0\} aria-disabled=\{busy \|\| waiting \|\| missing\.length > 0\}\s+class=\{missing\.length \? quietNext : primary\} data-five="start-button"/);
   // the hip goes to the function with the other two: the page adds no target of its own
   assert.doesNotMatch(view, /addTarget|updateTarget|removeTarget|updateHorizon|saveProgramme|saveGuidePlan/);
 });

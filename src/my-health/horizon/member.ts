@@ -46,3 +46,17 @@ export const FOUNDING_LONGEST_MONTHS = 3;
 export const lengthLocked = (months: number, founding: boolean): boolean => founding && months > FOUNDING_LONGEST_MONTHS;
 /** The one line under the locked lengths. No price and no link: there is no way to pay yet. */
 export const LENGTH_LOCKED_LINE = "Longer horizons open after your 12 weeks, with a subscription.";
+
+/**
+ * Whether a member may delete a horizon or set another beside it (the founder, 29 November 2026: "User should not be
+ * allowed to cancel this horizon or set another one - so we need to remove the set another and delete button").
+ * Off: a member is shown neither "Set another horizon" nor Delete. A member with no horizon open still reaches the
+ * set-up for one. The team's view keeps both, so a test horizon can be cleared and set again. This is the page only:
+ * the database and the horizon function still allow both to a signed-in account. Set to true to give members both back.
+ */
+export const MEMBER_MAY_END_OR_ADD: boolean = false;
+/** Whether "Set another" and Delete are shown: in the team's view, or to everyone while MEMBER_MAY_END_OR_ADD is on. */
+export const endOrAddShown = (team: boolean): boolean => team || MEMBER_MAY_END_OR_ADD;
+/** Whether the set-up may be opened beside the horizons there are: always with none open, else only where endOrAddShown. */
+export const setupOpens = (a: { team: boolean; openCount: number }): boolean => a.openCount === 0 || endOrAddShown(a.team);
+

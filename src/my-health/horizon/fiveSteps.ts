@@ -72,8 +72,15 @@ export function stepStates(a: { horizon: HorizonDays | null; aim?: Aim | null; t
   if (!h) {
     const s = a.setup ?? { questions: false, start: false, target: false };
     const order: ("questions" | "start" | "target")[] = ["questions", "start", "target"];
-    const first = order.find((k) => !s[k]) ?? "target";            // all three ready: Start is pressed on Target
-    const of = (k: "questions" | "start" | "target"): StepState => (k === first ? "current" : s[k] ? "done" : "ahead");
+    // In order (the founder, 29 November 2026: "it has to be completed in order"): a step is done only when every
+    // step before it is done too. A step whose fields happen to be full already (Verve has the person's figures, so
+    // the assessment is complete from the start) waits behind an unfinished one, and reads "not reached".
+    const firstAt = order.findIndex((k) => !s[k]);
+    const first = firstAt < 0 ? "target" : order[firstAt];          // all three ready: Start is pressed on Target
+    const of = (k: "questions" | "start" | "target"): StepState => {
+      const i = order.indexOf(k);
+      return k === first ? "current" : firstAt < 0 || i < firstAt ? "done" : "ahead";
+    };
     return { questions: of("questions"), start: of("start"), target: of("target"), weeks: "ahead", final: "ahead" };
   }
   const over = a.today > h.ends_on || !!h.closed_at;
@@ -83,6 +90,25 @@ export function stepStates(a: { horizon: HorizonDays | null; aim?: Aim | null; t
   return { questions: "done", start: "done", target: "done", weeks, final };
 }
 /** The step a page opens on: the Final step while it waits to be written, else the weeks; in a set-up, the first step still to do. */
+/**
+ * Whether a step may be opened (the founder, 29 November 2026: "user cannot skip the questioanrire and go directly to
+ * initial assessment - it has to be completed in order"). While a horizon is being set up, a step opens only once every
+ * step before it is complete: the step being worked on and the ones behind it. Going back to correct one stays open
+ * until Start. Once a horizon exists every step can be opened to read; Final says when it opens.
+ */
+export function mayOpen(states: Record<StepKey, StepState>, key: StepKey, settingUp: boolean): boolean {
+  if (!settingUp) return true;
+  return states[key] === "done" || states[key] === "current";
+}
+/** The step shown: the one asked for, or, where that may not be opened yet, the step being worked on. */
+export function shownStep(states: Record<StepKey, StepState>, asked: StepKey, settingUp: boolean): StepKey {
+  if (mayOpen(states, asked, settingUp)) return asked;
+  return STEPS.find((s) => states[s.key] === "current")?.key ?? "questions";
+}
+/** Whether a set-up step is complete, so its Next (or, on Target, Start) is the main button. */
+export const stepComplete = (missing: Missing[], step: "questions" | "start" | "target"): boolean =>
+  step === "target" ? !missing.length : !missing.some((m) => m.step === step);
+
 export function openStep(states: Record<StepKey, StepState>): StepKey {
   if (states.weeks === "ahead") return (STEPS.find((s) => states[s.key] === "current")?.key ?? "questions");
   return states.final === "current" ? "final" : "weeks";

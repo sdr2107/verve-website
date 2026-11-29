@@ -100,7 +100,7 @@ test("the page opens on the kept copy, the server's answer replaces it, and noth
   // the page in five steps writes in two places, and both wait: Start, and the figures at the end
   const five = read("../src/my-health/views/FiveSteps.tsx");
   assert.match(five, /if \(busy \|\| waiting\) return;\n\s+const targets = startTargets\(/);
-  assert.match(five, /disabled=\{busy \|\| waiting\} class=\{primary\} data-five="start-button"/);
+  assert.match(five, /disabled=\{busy \|\| waiting \|\| missing\.length > 0\} aria-disabled=\{busy \|\| waiting \|\| missing\.length > 0\}\s+class=\{missing\.length \? quietNext : primary\} data-five="start-button"/);
   assert.match(five, /if \(busy \|\| waiting \|\| !toWrite\.length\) return;/);
   assert.match(five, /disabled=\{busy \|\| waiting\} class=\{primary\} data-five="keep-ends"/);
   // and one quiet line says why, where a control is held
