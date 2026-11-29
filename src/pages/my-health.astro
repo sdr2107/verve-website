@@ -300,6 +300,10 @@ const plansLink = planDoor("See the plans", false);
         <!-- Everything here is in the markup from the first byte (board 9):
              a slot with nothing behind it yet is dimmed, never absent, so the
              sidebar you see at 0.0 s is the sidebar you see at 2.0 s. -->
+        <!-- Admin view / Member view: one switch, for one of Verve's own accounts only (29 November 2026, the founder:
+             "keep it easy to access in the left bar column"). It writes the same kept choice the strip does
+             (horizon/preview.ts adminSwitch, state.ts setViewAs). Never drawn for a member. -->
+        <div id="adminswitch" role="group" aria-label="Admin view or Member view" class="mb-3 hidden grid-cols-2 gap-1 rounded-[10px] border border-border bg-card p-1"></div>
         <div id="peoplewrap" class="min-h-[44px]" data-dim="1">
           <!-- two places on one sign-in: your own health, and your clients (only when someone shares with you) -->
           <div id="spaceswitch" class="mb-3"></div>
@@ -350,7 +354,7 @@ const plansLink = planDoor("See the plans", false);
             <button type="button" class="mh-sub" data-tab-for="body" data-section="other" data-report-section hidden><span>Other</span><span class="mh-count" data-count></span></button>
           </div>
           <button type="button" class="mh-tab" data-tab="reports"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span>Reports</span><span data-count class="mh-count"></span></button>
-          <h3 class="t-eyebrow mb-2 mt-5 hidden px-3 lg:block">People</h3>
+          <h3 id="peoplehead" class="t-eyebrow mb-2 mt-5 hidden px-3 lg:block">People</h3>
           <button type="button" class="mh-tab" data-tab="messages" id="messagestab" data-dim="1"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Messages</span><span data-count class="mh-count"></span></button>
           <!-- who can see this page: the entry opens the panel over the page -->
           <div id="accesswrap" data-dim="1">
@@ -1073,8 +1077,9 @@ const plansLink = planDoor("See the plans", false);
   import { effect } from "@preact/signals";
   import { mountTeamPage } from "../my-health/views/TesterPanel.tsx";
   import { mountOfferPage, loadOffer, forgetOffer } from "../my-health/views/Offer.tsx";
-  import { isTeam as isTeamSignal, testerState, accountTester, accountTeam, horizonDoor, horizonSettable, horizonRemembered, seenAs, setViewAs, guideShown } from "../my-health/state";
-  import { readViewAs, seenFlags, viewAsFor, viewStrip, type ViewAs } from "../my-health/horizon/preview.ts";
+  import { isTeam as isTeamSignal, testerState, accountTester, accountTeam, horizonDoor, horizonSettable, horizonRemembered, seenAs, setViewAs, guideShown, messagesShown as messagesTabOn, sharingOpen } from "../my-health/state";
+  import { readViewAs, seenFlags, viewAsFor, viewStrip, adminSwitch, type ViewAs } from "../my-health/horizon/preview.ts";
+  import { newHorizonLink } from "../my-health/horizon/member.ts";
   import { planDoor } from "../data/plan-door.ts";
   import { recall, remember, forget as forgetKnown, accessFlags } from "../my-health/known";
   import { derived as derivedSignal, doc as docSignal, person as personSignal, people as peopleSignal, firstName as firstNameSignal, myRole as myRoleSignal, section as sectionSignal, setSection as setSectionState, sectionFor, latestRead as latestReadSignal, readOf, activeTab as activeTabSignal, searchQuery as searchQuerySignal, depthLocked as depthLockedSignal, depthWorking as depthWorkingSignal, actions, openLabs, space as spaceSignal, isClient } from "../my-health/state";
@@ -1492,6 +1497,8 @@ const plansLink = planDoor("See the plans", false);
   function openAccess() {
     const p = person;
     if (!p?.id) return;
+    // who can see the page is not offered to a founding member, nor in the Member view (state.ts sharingOpen)
+    if (!sharingOpen.value) return;
     $("sharekick").textContent = p.self ? "Access · your page" : `Access · ${p.name || "their"}’s page`;
     $("sharetitle").textContent = p.self ? "Give access to your page" : `Give access to ${p.name || "their"}’s page`;
     msg("sharemsg", "");
@@ -2660,6 +2667,8 @@ const plansLink = planDoor("See the plans", false);
     if (t === "horizon" && !horizonDoor.value) t = "overview";
     // The Guide's page is not drawn for a founding member (state.ts guideShown; horizon/member.ts): any way in lands on the Overview
     if (t === "guide" && !guideShown.value) t = "overview";
+    // Messages is not drawn for a founding member, nor in the Member view (state.ts messagesShown, here messagesTabOn; horizon/member.ts): any way in lands on Horizon
+    if (t === "messages" && !messagesTabOn.value) t = horizonDoor.value ? "horizon" : "overview";
     // Everyone is a view of the account, not of a person: the greeting and
     // the person's own rows step aside, and no person is lit in the sidebar
     const switching = activeTab !== t;
@@ -4445,7 +4454,10 @@ const plansLink = planDoor("See the plans", false);
     history.replaceState(null, "", hash);
     $("tabbar").querySelectorAll<HTMLElement>("[data-horizon]").forEach((b) => b.setAttribute("aria-current", `#horizon-${b.dataset.horizon}` === hash ? "page" : "false"));
   }
+  /** The list last drawn under Horizon; null until the horizons are first read, so a change of view never draws a link early. */
+  let horizonListDrawn: { id: string; title: string; ends_on: string; done?: boolean }[] | null = null;
   function drawHorizonSubLinks(list: { id: string; title: string; ends_on: string; done?: boolean }[]) {
+    horizonListDrawn = list;
     const slot = $("tabbar").querySelector<HTMLElement>('[data-sub="horizon"]');
     if (!slot) return;
     if (horizonOff) { slot.innerHTML = ""; return; }
@@ -4454,7 +4466,8 @@ const plansLink = planDoor("See the plans", false);
     // a horizon read to its date stays in the list, marked done; the next one is set from its page
     const rows = list.map((h) => `<button type="button" class="mh-sub" data-tab-for="horizon" data-horizon="${escH(h.id)}">${escH(short(h.title))} · ${escH(when(h.ends_on))}${h.done ? " · done" : ""}</button>`);
     // a new horizon is offered only where one would be started (state.ts horizonSettable): never as a button that is refused
-    if (horizonSettable.value) rows.push(`<button type="button" class="mh-sub" data-tab-for="horizon" data-horizon="new">${list.some((h) => !h.done) ? "Set another" : list.length ? "Set the next" : "Set a horizon"}</button>`);
+    // and only by the page's own rule (horizon/member.ts newHorizonLink): a member with one under way is not offered another
+    if (newHorizonLink({ settable: horizonSettable.value, team: isTeamSignal.value, openCount: list.filter((h) => !h.done).length })) rows.push(`<button type="button" class="mh-sub" data-tab-for="horizon" data-horizon="new">${list.some((h) => !h.done) ? "Set another" : list.length ? "Set the next" : "Set a horizon"}</button>`);
     slot.innerHTML = rows.join("");
     slot.querySelectorAll<HTMLElement>("[data-horizon]").forEach((b) => b.addEventListener("click", () => openHorizon(`#horizon-${b.dataset.horizon}`)));
   }
@@ -4477,6 +4490,29 @@ const plansLink = planDoor("See the plans", false);
     $("readtab").classList.toggle("hidden", !on);
     $("guidepointer").classList.toggle("hidden", !on);
     if (!on && activeTab === "guide") quietly(() => setTab("overview"));
+  });
+  // Messages, the access entry and Settings › Sharing, for everyone but a founding member (29 November 2026, the founder:
+  // "messaging and sharing need to stay hidden"; horizon/member.ts MESSAGES_FOR_FOUNDING, SHARING_FOR_FOUNDING). The
+  // People heading goes with them when both are hidden. A switch of view moves the page off whatever has just gone.
+  effect(() => {
+    const msgs = messagesTabOn.value, share = sharingOpen.value;
+    $("messagestab").classList.toggle("hidden", !msgs);
+    $("accesswrap").classList.toggle("hidden", !share);
+    $("peoplehead").classList.toggle("lg:block", msgs || share);
+    $("settingsnav").querySelector<HTMLElement>('[data-settings="sharing"]')?.classList.toggle("hidden", !share);
+    if (!share) closeAccess();
+    if (!msgs && activeTab === "messages") quietly(() => setTab(horizonDoor.value ? "horizon" : "overview"));
+    if (!share && activeTab === "settings" && settingsSection === "sharing") quietly(() => openSettings("profile"));
+  });
+  // the left column's link to a new horizon follows the view: Admin view offers "Set another", Member view does not
+  effect(() => { void isTeamSignal.value; void horizonSettable.value; if (!horizonOff && horizonListDrawn) drawHorizonSubLinks(horizonListDrawn); });
+  // Admin view / Member view, at the top of the left column, for one of Verve's own accounts (horizon/preview.ts adminSwitch).
+  // It writes the same choice as the strip: the whole page follows at once, with no reload and no jump.
+  effect(() => {
+    const sw = adminSwitch(seenAs.value, accountTeam.value), el = $("adminswitch");
+    el.classList.toggle("hidden", !sw); el.classList.toggle("grid", !!sw);
+    el.innerHTML = sw ? sw.segments.map((g) => `<button type="button" data-view-to="${g.to}" aria-pressed="${g.on}" class="min-h-9 rounded-[8px] px-2 text-[13px] font-semibold ${g.on ? "bg-accent-fill text-accent-text" : "text-text-2 hover:text-text"}">${g.label}</button>`).join("") : "";
+    el.querySelectorAll<HTMLElement>("[data-view-to]").forEach((b) => b.addEventListener("click", () => { if (b.getAttribute("aria-pressed") !== "true") setViewAs(b.dataset.viewTo as ViewAs); }));
   });
   // Settings › Your offer: what goes with a horizon, for a test account, and only once the database has words for it
   mountOfferPage($("setofferroot"), { supabase: supabase as any });
@@ -4539,7 +4575,9 @@ const plansLink = planDoor("See the plans", false);
   }
   /** Settings, one section on the page: the link names it (Profile when it names none), the heading says it, the other five are not drawn. */
   function openSettings(sec = "") {
-    const want: SettingsSection = isSettingsSection(sec) ? sec : "profile";
+    const asked: SettingsSection = isSettingsSection(sec) ? sec : "profile";
+    // Settings › Sharing is not drawn for a founding member, nor in the Member view (state.ts sharingOpen)
+    const want: SettingsSection = asked === "sharing" && !sharingOpen.value ? "profile" : asked;
     if (activeTab !== "settings" || want !== settingsSection) step();
     settingsSection = want;
     setTab("settings");

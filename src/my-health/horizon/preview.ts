@@ -39,12 +39,15 @@ export const VIEW_AS: { key: ViewAs; label: string }[] = [
 export const VIEW_AS_HEAD = "See the site as";
 export const VIEW_AS_NOTE = "A preview of what the page shows. Your account stays the team's.";
 /** The way back, on every tab while a preview is on: Settings › For the team is hidden in a preview, as it is for a member. */
-export const PREVIEW_BACK = "Back to the team's view";
+export const PREVIEW_BACK = "Back to Admin view";
 /** The strip's words on the two everyday views, and the press that leads to the other. */
-export const MEMBER_VIEW = "You are seeing what a member sees";
-export const TEAM_VIEW = "You are seeing the team's view";
-export const SEE_TEAM = "See the team's view";
-export const SEE_MEMBER = "See what a member sees";
+/** 29 November 2026, the founder: "admin view" and "member view", the two words the team reads everywhere for the two views. */
+export const ADMIN_VIEW_WORDS = "Admin view";
+export const MEMBER_VIEW_WORDS = "Member view";
+export const MEMBER_VIEW = MEMBER_VIEW_WORDS;
+export const TEAM_VIEW = ADMIN_VIEW_WORDS;
+export const SEE_TEAM = `Switch to ${ADMIN_VIEW_WORDS}`;
+export const SEE_MEMBER = `Switch to ${MEMBER_VIEW_WORDS}`;
 export const VIEW_AS_KEY = "mh-view-as";
 
 /** What one of the team's accounts is shown when it has chosen nothing: the site as a founding member sees it. */
@@ -120,4 +123,23 @@ export function seenAccess(real: HorizonAccess | null, view: ViewAs): HorizonAcc
   if (view === "team") return real;
   if (view === "after") return { pro: false, free: { available: false, until: null, running: false }, asks: { limit: 0, left: 0 } };
   return real ? { ...real, pro: true } : null;
+}
+
+/**
+ * The switch at the top of My health's left column, for one of the team's accounts only (29 November 2026, the founder:
+ * "for me as an admin - create a simple tab method by which i can click or toggle to check between admin view ... and
+ * member view - keep it easy to access in the left bar column"). Two segments, Admin view and Member view: Admin view is
+ * the team's view ("team"), Member view is what a founding member sees ("founding"). It reads and writes the SAME kept
+ * choice the strip does (VIEW_AS_KEY, through state.ts setViewAs), so the two can never disagree. While one of the rarer
+ * previews is on (the last week, after the 12 weeks), Member view is the one marked: it is a member's page that shows.
+ * Null for any other account: a member never sees it.
+ */
+export type AdminSwitch = { segments: { label: string; to: ViewAs; on: boolean }[] };
+export function adminSwitch(view: ViewAs, team: boolean): AdminSwitch | null {
+  if (!team) return null;
+  const admin = view === "team";
+  return { segments: [
+    { label: ADMIN_VIEW_WORDS, to: "team", on: admin },
+    { label: MEMBER_VIEW_WORDS, to: "founding", on: !admin },
+  ] };
 }

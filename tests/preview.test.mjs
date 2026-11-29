@@ -32,7 +32,7 @@ test("the control: four choices in the founder's order, and its words", () => {
   assert.deepEqual(VIEW_AS.map((v) => v.key), ["team", "founding", "founding_last_week", "after"]);
   assert.equal(VIEW_AS_HEAD, "See the site as");
   assert.equal(VIEW_AS_NOTE, "A preview of what the page shows. Your account stays the team's.");
-  assert.equal(PREVIEW_BACK, "Back to the team's view");
+  assert.equal(PREVIEW_BACK, "Back to Admin view");
 });
 
 test("Team: the page as the server says it, nothing touched", () => {
@@ -53,7 +53,7 @@ test("Founding member: the programme, nothing that is the team's, and a last day
   assert.equal(s.lastWeek, null, "not in the last week: no sentence");
   assert.match(planRows(s.plan, NOW).renews.note, /Given by Verve to its founding members, until 21 January 2027\./);
   assert.equal(s.access.pro, true);
-  assert.equal(previewLine("founding"), "You are seeing what a member sees");
+  assert.equal(previewLine("founding"), "Member view");
 });
 
 test("Founding member, last week: the same person inside the last seven days, reading the one sentence", () => {
@@ -120,12 +120,13 @@ test("the choice is kept in this browser only, and a browser that keeps nothing 
 test("the strip: only for the team's account, it says which view is on and leads to the other in one press", () => {
   // a real member, an ordinary account: no strip, whatever view were forced
   for (const view of ["team", "founding", "founding_last_week", "after"]) assert.equal(viewStrip(view, false), null, view);
-  assert.deepEqual(viewStrip("founding", true), { text: "You are seeing what a member sees", action: "See the team's view", to: "team" });
-  assert.deepEqual(viewStrip("team", true), { text: "You are seeing the team's view", action: "See what a member sees", to: "founding" });
+  assert.deepEqual(viewStrip("founding", true), { text: "Member view", action: "Switch to Admin view", to: "team" });
+  assert.deepEqual(viewStrip("team", true), { text: "Admin view", action: "Switch to Member view", to: "founding" });
   // the two rarer previews keep their own line and lead to the team's view, where their control is
   assert.deepEqual(viewStrip("founding_last_week", true), { text: "Previewing as a founding member in the last week", action: PREVIEW_BACK, to: "team" });
   assert.deepEqual(viewStrip("after", true), { text: "Previewing as a member after the 12 weeks", action: PREVIEW_BACK, to: "team" });
-  assert.deepEqual([MEMBER_VIEW, TEAM_VIEW, SEE_TEAM, SEE_MEMBER], ["You are seeing what a member sees", "You are seeing the team's view", "See the team's view", "See what a member sees"]);
+  // 29 November 2026, the founder: "admin view" and "member view"
+  assert.deepEqual([MEMBER_VIEW, TEAM_VIEW, SEE_TEAM, SEE_MEMBER], ["Member view", "Admin view", "Switch to Admin view", "Switch to Member view"]);
   // pressing it twice comes back to where it started
   assert.equal(viewStrip(viewStrip("founding", true).to, true).to, "founding");
   // the default view draws the page as a founding member's: the programme on, nothing that is the team's

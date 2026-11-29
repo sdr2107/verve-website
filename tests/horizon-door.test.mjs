@@ -82,7 +82,8 @@ test("inside My health the tab is not drawn until the page knows the account has
   assert.match(page, /function openHorizon\(hash: string\) \{\s*if \(!horizonDoor\.value\) return;/);
   assert.match(page, /if \(!on && activeTab === "horizon"\) \{ quietly\(\(\) => setTab\("overview"\)\); return; \}/, "the door closing under someone on the tab");
   // "Set a horizon" in the sidebar only where one would be started
-  assert.match(page, /if \(horizonSettable\.value\) rows\.push\(`<button type="button" class="mh-sub" data-tab-for="horizon" data-horizon="new">/);
+  // 29 November 2026: and only by the page's own rule, so a member with one under way is not offered another (tests/admin-view.test.mjs)
+  assert.match(page, /if \(newHorizonLink\(\{ settable: horizonSettable\.value, .*?\}\)\) rows\.push\(`<button type="button" class="mh-sub" data-tab-for="horizon" data-horizon="new">/);
   // the door is one computed answer, from the one rule
   const state = read("../src/my-health/state.ts");
   assert.match(state, /export const horizonDoor = computed\(\(\) => hasHorizon\(\{\s*open: HORIZON_PUBLIC,\s*programme: isTester\.value,/);
