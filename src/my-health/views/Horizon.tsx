@@ -79,7 +79,7 @@ import { cardOfRoute, routeOfCard } from "../horizon/setupCards.ts";
 import { HORIZON_FIVE_STEPS, HORIZON_MESSAGING, HORIZON_OLD_PAGES, HORIZON_PAGES, horizonRoute, isOldPage, isTab, routeOfPage, shownPage, type HorizonPage } from "../horizon/pages.ts";
 import { TeamAnswers } from "./TeamAnswers.tsx";
 import { readKept, writeKept } from "../horizon/kept.ts";
-import { SETUP_MORE_CHOICES, deleteShown, endOrAddShown, setupOpens } from "../horizon/member.ts";
+import { SETUP_MORE_CHOICES, deleteShown, emailAtFoot, endOrAddShown, settingsLinkShown, setupOpens } from "../horizon/member.ts";
 import { firstWeekLine, fitnessLine, headLine, pastWeeks, sessionRows, thisWeek } from "../horizon/simple.ts";
 import { SimpleHorizon, SimpleSettings } from "./SimpleHorizon.tsx";
 import { yourPlanOf } from "../horizon/yourPlan.ts";
@@ -616,7 +616,11 @@ function View({ deps, h, person, today, owner, nav, busy, setBusy, onError, setN
   // Settings: the account's own Monday email ("Your week"), read when the page is opened
   const [weekly, setWeekly] = useState<WeeklyState | null>(null);
   const [weeklyBusy, setWeeklyBusy] = useState(false);
-  const wantsWeekly = simpleOn && seen === "settings";
+  // What Settings holds for this horizon (horizon/member.ts): a member's held the email alone, which is drawn at the foot
+  // of the page in its place (the founder, 29 November 2026), so the email is read there too.
+  const holds = { team: isTeam.value, unfinished: owner && unfinishedStart(h), pause: !!pause && !(HORIZON_FIVE_STEPS && aimOf(h)) };
+  const footEmail = HORIZON_FIVE_STEPS && simpleOn && isTab(seen) && emailAtFoot({ ...holds, owner });
+  const wantsWeekly = simpleOn && (seen === "settings" || footEmail);
   useEffect(() => {
     if (!wantsWeekly) return;
     let live = true;
@@ -983,7 +987,8 @@ function View({ deps, h, person, today, owner, nav, busy, setBusy, onError, setN
     return (
       <FiveHorizon sb={deps.supabase} h={h} person={person} today={today} owner={owner} self={selfPlan} userId={userId} tab={seen} goTab={(t) => goPage(t)}
         heart={selfPlan ? heart : null} reload={reload} setNotice={setNotice} kept={keptOnly ? HORIZON_KEPT : null} nothing={NOTHING_ARRIVED} nav={navMany} waiting={waiting}
-        onSettings={owner ? () => goPage("settings") : undefined} onSetAnother={owner ? onSetAnother : undefined} />
+        onSettings={owner && settingsLinkShown(holds) ? () => goPage("settings") : undefined} onSetAnother={owner ? onSetAnother : undefined}
+        email={footEmail ? { weekly, busy: weeklyBusy, onWeekly: (on) => void setWeeklyEmail(on) } : null} />
     );
   }
   if (simpleOn && isTab(seen)) {

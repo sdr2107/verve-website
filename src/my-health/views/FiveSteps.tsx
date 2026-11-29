@@ -23,20 +23,26 @@
  * Nothing on this page is worked out here. The steps and what Start needs are horizon/fiveSteps.ts; a week is
  * horizon/weekDone.ts; the activities named are horizon/ways.ts; the limit on a weight target and the word at the
  * end are horizon/bodyTargets.ts. Figures are the site's two figure styles (t-figure, t-figure-row) and no other.
+ *
+ * AFTER THE FIRST START (the founder, 29 November 2026). The page does not move when a step or a tab is pressed (BELOW);
+ * a set-up step is ticked once it is complete AND its Next was pressed (fiveSteps.ts stepStates `passed`); three body
+ * scales sit on Initial assessment, Target and Final (horizon/bodyScales.ts); the hip field on Target is filled with
+ * the lowest hip that keeps the waist-to-hip ratio from rising, and says so (bodyScales.ts hipSuggestion); "This week"
+ * has one line in the short first week and none in a whole one; the Monday email's switch sits at the foot for a member.
  */
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PersonData } from "../derive/person.ts";
 import COMMUNITY, { eatingLinkOf } from "../../data/community.ts";
 import { HORIZON_EATING_LINE } from "../horizon/pages.ts";
-import { dayMonthLong, daysWords, horizonFitness, latestOf, weekdayDayMonth, type Reading } from "../horizon/derive.ts";
+import { dayMonthLong, horizonFitness, latestOf, weekdayDayMonth, type Reading } from "../horizon/derive.ts";
 import { AIMS, BODY_KEYS, aimOf, askOf, bodyDef, lowestWeight, type Aim, type BodyKey } from "../horizon/bodyTargets.ts";
 import { LIMITS, OBSTACLE_MAX, QUESTIONS, TEXT_MAX, type Answers, type Limit } from "../horizon/questionnaire.ts";
 import { SCREEN_QUESTIONS, screenOutcome, type ScreenAnswers } from "../horizon/guidePlan.ts";
 import {
   NOT_ASKED, SCREEN_HELP, STATE_WORDS, STEPS, UNFINISHED_WORDS, WEEKS, answersOfDraft, bodyRows, effortLines, effortOnly, emptyDraft, endsWritten, fieldOf, finalOpen, finalWaits, lockedWords, missingOf, openStep, outcomeOf,
-  setupDone, shownStep, mayOpen, stepComplete, startOf, startPayload, startTargets, stepOf, stepStates, targetProblem, twelveWeeksFrom, typedNumber, unfinishedStart,
+  pageWeekLine, setupDone, shownStep, mayOpen, stepComplete, startOf, startPayload, startTargets, stepOf, stepStates, targetOf, targetProblem, twelveWeeksFrom, typedNumber, unfinishedStart,
   type BodyRow, type Draft, type KnownFigures, type StepKey, type StepState,
 } from "../horizon/fiveSteps.ts";
 import { DONE_KEYS_NARROW, NOTHING_YET, pastDone, weekDone, type DoneKey, type DoneRow, type PastDoneWeek } from "../horizon/weekDone.ts";
@@ -52,6 +58,7 @@ import { loadAsked } from "../horizon/fiveReady.ts";
 import { loadWeekly, saveWeekly } from "../accountApi.ts";
 import type { WeeklyState } from "../account.ts";
 import { clearSetup } from "../horizon/setupCards.ts";
+import { bodyScales, hipSuggestion, type Figures, type Scale } from "../horizon/bodyScales.ts";
 import { clearWayIn } from "./Programme.tsx";
 
 const browserZone = (): string | null => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch { return null; } };
@@ -67,6 +74,65 @@ const figureInput = "t-figure-row min-h-10 w-[104px] rounded-[10px] border borde
 const textInput = "w-full rounded-[10px] border border-border bg-alt px-3 py-2 text-[15px] leading-relaxed text-text outline-none focus:border-accent-border";
 const choice = (on: boolean) => `min-h-10 rounded-[10px] border px-3 text-left text-[14px] ${on ? "border-accent-border bg-accent-fill font-semibold text-accent-text" : "border-border bg-alt font-medium text-text hover:border-border-strong"}`;
 const head3 = "m-0 text-[15px] font-semibold text-text";
+
+/**
+ * The open step and all that follows it, in a box at least one screen tall, plus the height of a step's head and the
+ * tabs of the weeks (the founder, 29 November 2026: "no jumping"). WHY THE PAGE MOVED: the steps, and the tabs of the
+ * weeks, hold different amounts. Scrolled down to the row of five, pressing a step that holds less made the page
+ * SHORTER than where the screen stood, so the browser pulled the whole page down to fill the screen again and the row
+ * slid under the finger (measured: the row moved 28 px on the stand-in page; on a real page, by however much shorter the
+ * step is). With this box there is always a screen of page below the row and below the tabs, so nothing needs pulling:
+ * the screen stays exactly where it was, and after a short step the space is empty page.
+ */
+const BELOW = "flex min-h-[calc(100vh+8rem)] flex-col gap-4";
+
+// ── three body scales: BMI, waist to height, waist to hip (horizon/bodyScales.ts) ──
+
+const TONE_FILL: Record<"good" | "caution" | "concern", string> = { good: "bg-good/35", caution: "bg-caution/35", concern: "bg-concern/35" };
+const across = (s: Scale, v: number) => `${(Math.min(1, Math.max(0, (v - s.min) / (s.max - s.min))) * 100).toFixed(1)}%`;
+/** Today or the start, drawn as a ring beside a second mark; the target or the end, drawn filled. */
+function ScaleDot({ ring }: { ring: boolean }) {
+  return <span class={`inline-block h-3 w-3 shrink-0 rounded-full border-2 ${ring ? "border-text bg-card" : "border-card bg-text"}`} aria-hidden="true" />;
+}
+function ScaleRow({ s }: { s: Scale }) {
+  const [figure, words] = s.line.split(" · ");
+  const two = s.marks.length > 1;
+  return (
+    <div class="flex flex-col gap-1.5" data-scale={s.key}>
+      <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <span class="text-[15px] font-medium text-text">{s.name}</span>
+        <span class="flex flex-wrap items-baseline justify-end gap-x-1.5 text-right"><span class="t-figure-row text-text">{figure}</span>{words ? <span class="text-[13px] text-text-2">{words}</span> : null}</span>
+      </div>
+      <span class="relative mt-1 block h-[6px] w-full rounded-full bg-alt" aria-hidden="true">
+        {s.bands.map((b, i) => (
+          <span key={i} class={`absolute top-0 h-full ${TONE_FILL[b.tone]} ${i === 0 ? "rounded-l-full" : ""} ${i === s.bands.length - 1 ? "rounded-r-full" : ""}`}
+            style={{ left: across(s, b.from), width: `${(((Math.min(b.to, s.max) - Math.max(b.from, s.min)) / (s.max - s.min)) * 100).toFixed(1)}%` }} />
+        ))}
+        {s.marks.map((m) => <span key={m.kind} class={`absolute top-[-3px] h-3 w-3 -translate-x-1/2 rounded-full border-2 ${two && m.kind === "start" ? "border-text bg-card" : "border-card bg-text"}`} style={{ left: across(s, m.value) }} data-mark={m.kind} />)}
+      </span>
+      <span class="relative block h-4 text-[11px] leading-4 text-text-2" aria-hidden="true">
+        {s.ticks.map((t) => <span key={t.label} class="absolute top-0 -translate-x-1/2 whitespace-nowrap" style={{ left: across(s, t.value) }}>{t.label}</span>)}
+      </span>
+      <p class="m-0 text-[12px] leading-snug text-text-2">{s.note}</p>
+    </div>
+  );
+}
+/** The scales a step can draw, under a title; with two marks, a key to them. Nothing where no scale can be drawn. */
+function Scales({ list, title, first, then, noHeight = false }: { list: Scale[]; title: string; /** The ring's word, and the filled mark's. */ first: string; then: string; noHeight?: boolean }) {
+  if (!list.length) return null;
+  const two = list.some((s) => s.marks.length > 1);
+  return (
+    <div class="flex flex-col gap-4 border-t border-border pt-4" data-five="scales">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <span class={head3}>{title}</span>
+        {two ? <span class="flex items-center gap-3 text-[12px] text-text-2" data-five="scale-key"><span class="flex items-center gap-1.5"><ScaleDot ring />{first}</span><span class="flex items-center gap-1.5"><ScaleDot ring={false} />{then}</span></span> : null}
+      </div>
+      {list.map((s) => <ScaleRow key={s.key} s={s} />)}
+      {noHeight ? <p class={small} data-five="no-height">Your BMI and waist to height need your height. Add it in the Verve app, under Settings, then Profile.</p> : null}
+    </div>
+  );
+}
+const heightOf = (person: PersonData | null): number | null => (person?.profile?.height_cm != null && Number(person.profile.height_cm) > 0 ? Number(person.profile.height_cm) : null);
 
 // ── the row of five ──
 
@@ -174,16 +240,31 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
     return { weight: of("weight"), waist: of("waist"), hip: of("hip") };
   }, [person, today]);
   // the draft as the rules read it: an untouched start field holds Verve's own figure
-  const eff = useMemo<Draft>(() => {
+  const base = useMemo<Draft>(() => {
     const figures = { ...draft.figures };
     for (const k of BODY_KEYS) if (!touched[k]) figures[k] = known[k] ? fieldOf(k, known[k]!.value) : "";
     return { ...draft, figures };
   }, [draft, touched, known]);
-  const heightCm = person?.profile?.height_cm != null && Number(person.profile.height_cm) > 0 ? Number(person.profile.height_cm) : null;
+  /** The targets the person has typed in; an untouched hip target holds the suggestion below. */
+  const [touchedTargets, setTouchedTargets] = useState<Partial<Record<BodyKey, boolean>>>({});
+  const sex = person?.profile?.sex ?? null;
+  // The hip on Target (the founder, 29 November 2026): a hip that falls further than the waist raises the waist-to-hip
+  // ratio. The lowest hip that keeps it from rising, from the waist target and the start's own ratio, fills the field
+  // until the person types a figure of their own, and is said under it. A suggestion: nothing is refused.
+  const hip = useMemo(() => {
+    if (!draft.aim || askOf(draft.aim, "hip") === "hold") return null;
+    return hipSuggestion({ waist0: startOf("waist", base, known, today)?.value, hip0: startOf("hip", base, known, today)?.value,
+      waistTarget: typedNumber(draft.targets.waist), hipTarget: touchedTargets.hip ? typedNumber(draft.targets.hip) : null, sex });
+  }, [base, known, today, draft.aim, draft.targets.waist, draft.targets.hip, touchedTargets.hip, sex]);
+  const eff = useMemo<Draft>(() => (!touchedTargets.hip && hip ? { ...base, targets: { ...base.targets, hip: String(hip.floor) } } : base), [base, hip, touchedTargets.hip]);
+  const heightCm = heightOf(person);
   const fitness = person ? latestOf("mets", person, today) : null;
   const missing = useMemo(() => missingOf(eff, { known, heightCm, today }), [eff, known, heightCm, today]);
-  const states = stepStates({ horizon: null, today, setup: setupDone(missing) });
+  /** The set-up steps whose Next has been pressed: a step is ticked only once it is complete and gone on from. */
+  const [passed, setPassed] = useState({ questions: false, start: false });
+  const states = stepStates({ horizon: null, today, setup: setupDone(missing), passed });
   const [asked, setOpen] = useState<StepKey>("questions");
+  const rowRef = useRef<HTMLDivElement>(null);
   // in order: a step ahead of the one being worked on is not opened, whatever was pressed before a field was emptied
   const open = shownStep(states, asked, true);
   const [busy, setBusy] = useState(false);
@@ -240,11 +321,25 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
     setBusy(false);
   }
 
+  /**
+   * Next, at the foot of a step: the step is now ticked, and the next one opens. Pressed at the foot of a long step, the
+   * row of five is above the screen; the page is brought back to the row, so the new step is read from its top. This is
+   * the one press that moves the page, and only when the row is out of sight.
+   */
+  const goNext = (from: "questions" | "start", to: StepKey) => {
+    setPassed((p) => ({ ...p, [from]: true }));
+    setOpen(to);
+    // after the new step is drawn (a timer, not a frame: a frame waits while the tab is in the background)
+    setTimeout(() => {
+      const r = rowRef.current?.getBoundingClientRect();
+      if (r && r.top < 0) { try { window.scrollTo({ top: window.scrollY + r.top - 16 }); } catch { /* the page stays where it is */ } }
+    }, 0);
+  };
   const next = (from: "questions" | "start", to: StepKey, words: string) => {
     const ready = stepComplete(missing, from);
     return (
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4">
-        <button type="button" disabled={!ready} aria-disabled={!ready} onClick={() => { if (ready) setOpen(to); }} class={ready ? primary : quietNext} data-five="next" data-ready={ready ? "yes" : "no"}>{words}</button>
+        <button type="button" disabled={!ready} aria-disabled={!ready} onClick={() => { if (ready) goNext(from, to); }} class={ready ? primary : quietNext} data-five="next" data-ready={ready ? "yes" : "no"}>{words}</button>
         {ready ? null : <span class="text-[13px] text-text-2" data-five="next-waits">Complete this step to go on.</span>}
       </div>
     );
@@ -257,8 +352,9 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
         <h1 class="m-0 text-[20px] font-semibold text-text">Your {WEEKS} weeks</h1>
         <p class={small}>Three steps to set it up. Nothing is kept until you press Start.</p>
       </div>
-      <StepsRow states={states} open={open} onOpen={setOpen} settingUp />
+      <div ref={rowRef}><StepsRow states={states} open={open} onOpen={setOpen} settingUp /></div>
 
+      <div class={BELOW} data-five="below">
       {open === "questions" ? (
         <Panel step="questions" state={states.questions}>
           <p class={small} data-five="who-reads">{WHO_READS}</p>
@@ -334,6 +430,7 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
             })}
           </ul>
           <FactRows rows={profileRows(person, fitness)} />
+          <Scales list={bodyScales({ start: figuresOf((k) => starts[k]?.value), heightCm, sex })} title="Where you are today" first="Today" then="" noHeight={!heightCm} />
           {stepMissing("start").length ? <Needed list={stepMissing("start").map((m) => m.words)} /> : null}
           {next("start", "target", "Next: Target")}
         </Panel>
@@ -365,18 +462,20 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
                     {held
                       ? <span class="flex items-baseline gap-2 text-right" data-five-held><span class="text-[13px] text-text-2">Held at</span><span class="t-figure-row text-text">{s ? fieldOf(k, s.value) : ""}</span><span class="w-6 text-[13px] text-text-2">{s ? def.unit : ""}</span></span>
                       : <span class="flex items-baseline gap-2">
-                          <input id={`five-target-${k}`} type="text" inputMode="decimal" autocomplete="off" disabled={locked || !s} value={draft.targets[k]} aria-label={`${def.label} target`}
-                            onInput={(e) => set({ targets: { ...draft.targets, [k]: (e.currentTarget as HTMLInputElement).value } })} class={figureInput} />
+                          <input id={`five-target-${k}`} type="text" inputMode="decimal" autocomplete="off" disabled={locked || !s} value={eff.targets[k]} aria-label={`${def.label} target`}
+                            onInput={(e) => { const v = (e.currentTarget as HTMLInputElement).value; setTouchedTargets((t) => ({ ...t, [k]: true })); set({ targets: { ...draft.targets, [k]: v } }); }} class={figureInput} />
                           <span class="w-6 text-[13px] text-text-2">{def.unit}</span>
                         </span>}
                     {problem ? <span class="col-span-2 text-[13px] leading-snug text-text" data-five="refusal">{problem}</span>
                       : limit?.ok && askOf(draft.aim!, k) === "lower" ? <span class="col-span-2 text-[12px] leading-snug text-text-2" data-five="limit">The lowest Verve will set is <span class="t-figure-row text-text-2">{limit.lowest.toFixed(1)}</span> kg.</span>
+                      : k === "hip" && hip ? <span class="col-span-2 flex flex-col gap-1" data-five="hip-lines">{hip.words.map((w) => <span key={w} class={`text-[12px] leading-snug ${hip.raises && w === hip.words[0] ? "text-text" : "text-text-2"}`} data-five-hip={hip.raises && w === hip.words[0] ? "raises" : w.startsWith("Your waist") ? "waist" : "floor"}>{w}</span>)}</span>
                       : k !== "weight" && !held ? <span class="col-span-2 text-[12px] leading-snug text-text-2">Your own figure.</span> : null}
                   </li>
                 );
               })}
             </ul>
           ) : null}
+          {draft.aim ? <Scales list={bodyScales({ start: figuresOf((k) => starts[k]?.value), then: figuresOf((k) => targetOf(k, eff, starts[k]?.value ?? null)), thenKind: "target", heightCm, sex })} title="Today and your targets" first="Today" then="Target" noHeight={!heightCm} /> : null}
           <p class={small} data-five="dates">Starts today, {dayMonthLong(days.starts_on)}. Week 1 begins on {weekdayDayMonth(days.firstMonday)}, and week {WEEKS} ends on {weekdayDayMonth(days.ends_on)}.</p>
           <p class={small}>This is not medical advice.</p>
           {offersEmail ? (
@@ -420,9 +519,13 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
 
       <EatingLine />
       {hasOthers ? <div class="flex flex-wrap items-center gap-x-5 gap-y-1"><button type="button" onClick={() => { clearSetup(); onCancel(); }} class={quietLink} data-five-link="cancel">Cancel</button></div> : null}
+      </div>
     </div>
   );
 }
+
+/** Weight, waist and hip as the scales read them, from one figure each. */
+const figuresOf = (f: (k: BodyKey) => number | null | undefined): Figures => ({ weight: f("weight") ?? null, waist: f("waist") ?? null, hip: f("hip") ?? null });
 
 /**
  * Who reads the questionnaire (the founder, 29 November 2026: "we should have access to the questionanire of the user in
@@ -547,7 +650,7 @@ function BodyTable({ rows, end }: { rows: BodyRow[]; end: boolean }) {
   );
 }
 
-export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, goTab, heart, reload, setNotice, kept, nothing, nav, onSettings, onSetAnother, waiting = false }: {
+export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, goTab, heart, reload, setNotice, kept, nothing, nav, onSettings, onSetAnother, email = null, waiting = false }: {
   sb: SupabaseClient; h: HorizonFull; person: PersonData | null; today: string;
   /** The reader owns the horizon; and is the person it is for, not only someone who looks after them. */ owner: boolean; self: boolean;
   userId: () => Promise<string | null>;
@@ -558,6 +661,11 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
   /** What "This week" says before anything has arrived. */ nothing: string;
   /** The person's horizons as chips, when they have more than one. */ nav?: ComponentChildren;
   onSettings?: () => void; onSetAnother?: () => void;
+  /**
+   * The Monday email's switch at the foot of the page, where Settings is not drawn (horizon/member.ts emailAtFoot):
+   * the account's own state (null while it is read) and the way to change it. Null: no switch here.
+   */
+  email?: { weekly: WeeklyState | null; busy: boolean; onWeekly: (on: boolean) => void } | null;
   /** The page is still on the copy this browser kept: nothing that writes may be pressed. */ waiting?: boolean;
 }) {
   const aim = aimOf(h);
@@ -596,8 +704,12 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
   const ways = useMemo<Ways | null>(() => (asked && owner ? waysFor({ mets: fitness?.value ?? null, limit: answers?.limits ?? null, outcome, read }) : null), [asked, owner, fitness?.value, answers?.limits, outcome, read]);
   const week = useMemo(() => (person && open === "weeks" ? weekDone({ horizon: h, person, today }) : null), [person, h, today, open]);
   const past = useMemo(() => (person && open === "weeks" && tab === "past" ? pastDone({ horizon: h, person, today }) : []), [person, h, today, open, tab]);
+  const weekLine = week ? pageWeekLine(week, h.starts_on) : null;
   const [openWeek, setOpenWeek] = useState<number | null>(null);
   const body = bodyRows(h.targets, aim);
+  // the three figures as kept, for the scales: where each started, its target, and its end once written
+  const kept3 = (f: "start_value" | "target_value" | "end_value") => figuresOf((k) => { const v = h.targets.find((t) => t.marker === k)?.[f]; return v == null ? null : Number(v); });
+  const heightCm = heightOf(person), sex = person?.profile?.sex ?? null;
 
   // ── the Final step: each figure typed now, written once ──
   const [ends, setEnds] = useState<Partial<Record<BodyKey, string>>>({});
@@ -631,6 +743,7 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
       </div>
       <StepsRow states={states} open={open} onOpen={setPicked} />
 
+      <div class={BELOW} data-five="below">
       {open === "questions" ? (
         <Panel step="questions" state={states.questions}>
           {!aim ? <p class={small} data-five="not-asked">{NOT_ASKED}</p>
@@ -640,17 +753,17 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
             : (
               <>
                 <p class={small}>As you answered when you started. {WHO_READS_AFTER}</p>
-                <dl class="m-0 flex flex-col gap-3" data-five="answers">
-                  <div class="flex flex-col gap-0.5"><dt class="text-[13px] text-text-2">{QUESTIONS.health_now}</dt><dd class="m-0 text-[15px] leading-relaxed text-text">{answers.health_now ?? "Left empty"}</dd></div>
-                  <div class="flex flex-col gap-0.5"><dt class="text-[13px] text-text-2">{QUESTIONS.health_wanted}</dt><dd class="m-0 text-[15px] leading-relaxed text-text">{answers.health_wanted ?? "Left empty"}</dd></div>
-                  <div class="flex flex-col gap-0.5"><dt class="text-[13px] text-text-2">{QUESTIONS.obstacles}</dt>
-                    <dd class="m-0 text-[15px] leading-relaxed text-text">{answers.obstacles.length ? <ol class="m-0 list-decimal pl-5">{answers.obstacles.map((o) => <li key={o}>{o}</li>)}</ol> : "Left empty"}</dd></div>
-                  <div class="flex flex-col gap-0.5"><dt class="text-[13px] text-text-2">{QUESTIONS.limits}</dt><dd class="m-0 text-[15px] leading-relaxed text-text">{LIMITS.find((l) => l.key === answers.limits)?.label ?? ""}</dd></div>
+                <dl class="m-0 flex flex-col gap-4" data-five="answers">
+                  <div class="flex flex-col gap-1"><dt class={head3}>{QUESTIONS.health_now}</dt><dd class={ANSWER}>{answers.health_now ?? "Left empty"}</dd></div>
+                  <div class="flex flex-col gap-1"><dt class={head3}>{QUESTIONS.health_wanted}</dt><dd class={ANSWER}>{answers.health_wanted ?? "Left empty"}</dd></div>
+                  <div class="flex flex-col gap-1"><dt class={head3}>{QUESTIONS.obstacles}</dt>
+                    <dd class={ANSWER}>{answers.obstacles.length ? <ol class="m-0 list-decimal pl-5">{answers.obstacles.map((o) => <li key={o}>{o}</li>)}</ol> : "Left empty"}</dd></div>
+                  <div class="flex flex-col gap-1"><dt class={head3}>{QUESTIONS.limits}</dt><dd class={ANSWER}>{LIMITS.find((l) => l.key === answers.limits)?.label ?? ""}</dd></div>
                 </dl>
                 {screen ? (
                   <ul class="m-0 flex list-none flex-col divide-y divide-border border-t border-border p-0" data-five="screen">
                     {SCREEN_QUESTIONS.map((q) => (
-                      <li key={q.key} class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-2.5"><span class="text-[14px] leading-snug text-text-2">{q.text}</span><span class="text-[15px] font-medium text-text">{yesNo(screen[q.key])}</span></li>
+                      <li key={q.key} class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-2.5"><span class="text-[15px] font-semibold leading-snug text-text">{q.text}</span><span class="text-[14px] text-text-2">{yesNo(screen[q.key])}</span></li>
                     ))}
                   </ul>
                 ) : null}
@@ -674,6 +787,7 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
                 ))}
               </ul>
               <FactRows rows={profileRows(person, fitness)} />
+              <Scales list={bodyScales({ start: kept3("start_value"), heightCm, sex })} title="Where you started" first="Start" then="" noHeight={!heightCm} />
             </>
           )}
         </Panel>
@@ -685,6 +799,7 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
             <>
               <div class="flex flex-col gap-1"><span class="text-[13px] text-text-2">Your aim</span><span class="text-[17px] font-semibold text-text" data-five="aim">{AIMS.find((a) => a.key === aim)?.title}</span></div>
               <BodyTable rows={body} end={false} />
+              <Scales list={bodyScales({ start: kept3("start_value"), then: kept3("target_value"), thenKind: "target", heightCm, sex })} title="Where you started and your targets" first="Start" then="Target" noHeight={!heightCm} />
               <p class={small} data-five="locked">{lockedWords(h)}</p>
               <p class={small}>This is not medical advice.</p>
             </>
@@ -720,14 +835,12 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
             <div class="flex flex-col gap-4" data-five="now">
               {week ? (
                 <>
-                  <p class={small} data-five="week-days">{week.line ?? `Week ${week.week} of ${week.weeks}, ${daysWords(week.from, week.to)}.`}</p>
-                  <p class={small} data-five="week-how">{week.whole ? `What ${owner ? "you did" : "was done"}, beside the week before.` : `What ${owner ? "you did" : "was done"} so far, beside the same days of last week.`}</p>
+                  {/* one line in the short first week, and none in a whole one (the founder, 29 November 2026): each figure says what it is beside */}
+                  {weekLine ? <p class={small} data-five="week-days">{weekLine}</p> : null}
                   {!week.arrived ? <p class={small} data-five="nothing">{nothing}</p> : null}
+                  {/* "Ways to do your zone 2" is under Your plan, and no longer here (the founder, 29 November 2026) */}
                   <ul class="m-0 flex list-none flex-col divide-y divide-border p-0" data-five="done">
-                    {week.rows.flatMap((r) => [
-                      <Done r={r} key={r.key} />,
-                      ...(r.key === "zone2" && ways ? [<li class="py-3" key="ways"><WaysBlock ways={ways} lines={effort} /></li>] : []),
-                    ])}
+                    {week.rows.map((r) => <Done r={r} key={r.key} />)}
                   </ul>
                   <div class="flex flex-col gap-2 border-t border-border pt-4">
                     <span class={head3}>{owner ? "Your sessions this week" : "Sessions this week"}</span>
@@ -789,6 +902,7 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
               <>
                 <p class={small}>Measure again, and type each figure. Each is kept once and cannot be changed.</p>
                 <BodyTable rows={body} end={true} />
+                <Scales list={bodyScales({ start: kept3("start_value"), then: kept3("end_value"), thenKind: "end", heightCm, sex })} title={body.some((r) => r.end) ? "Where you started and where you ended" : "Where you started"} first="Start" then="End" noHeight={!heightCm} />
                 {owner && body.some((r) => !r.end) ? (
                   <>
                     <ul class="m-0 flex list-none flex-col divide-y divide-border border-t border-border p-0" data-five="ends">
@@ -819,13 +933,37 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
       ) : null}
 
       <EatingLine />
+      {email ? <EmailFoot email={email} waiting={waiting} /> : null}
       {onSettings || onSetAnother ? (
         <div class="flex flex-wrap items-center gap-x-5 gap-y-1" data-five="links">
           {onSettings ? <button type="button" onClick={onSettings} class={linkClass} data-five-link="settings">Settings</button> : null}
           {onSetAnother ? <button type="button" onClick={onSetAnother} class={quietLink} data-five-link="another">Set another horizon</button> : null}
         </div>
       ) : null}
+      </div>
     </div>
+  );
+}
+
+/** An answer of the finished questionnaire: smaller and lighter than its question. */
+const ANSWER = "m-0 text-[14px] leading-relaxed text-text-2";
+
+/**
+ * "Email me my week on Mondays", at the foot of the page (the founder, 29 November 2026: "if thats the only thing there
+ * we can bring it out from the settings to the horizon card at the bottom"). The same switch and words as Settings
+ * (views/SimpleHorizon.tsx SimpleSettings), saved the same way.
+ */
+function EmailFoot({ email, waiting }: { email: { weekly: WeeklyState | null; busy: boolean; onWeekly: (on: boolean) => void }; waiting: boolean }) {
+  const w = email.weekly;
+  return (
+    <label class={`flex items-center justify-between gap-4 rounded-[16px] border border-border bg-card px-5 py-3.5 ${w?.state === "unavailable" ? "" : "cursor-pointer"}`} data-five="email-foot" data-state={w?.state ?? "reading"}>
+      <span class="flex min-w-0 flex-col">
+        <span class="text-[15px] font-medium text-text">Email me my week on Mondays</span>
+        <span class="text-[12px] leading-snug text-text-2">{w?.state === "unavailable" ? "Not switched on for this account yet." : "One email a week. One click in any email turns it off."}</span>
+      </span>
+      {w?.state === "unavailable" ? null
+        : <input type="checkbox" checked={w?.state === "on"} disabled={!w || email.busy || waiting} onChange={(e) => email.onWeekly((e.currentTarget as HTMLInputElement).checked)} class="h-5 w-5 shrink-0 accent-accent" />}
+    </label>
   );
 }
 
