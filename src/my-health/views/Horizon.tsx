@@ -80,6 +80,7 @@ import { HORIZON_FIVE_STEPS, HORIZON_MESSAGING, HORIZON_OLD_PAGES, HORIZON_PAGES
 import { TeamAnswers } from "./TeamAnswers.tsx";
 import { readKept, writeKept } from "../horizon/kept.ts";
 import { SETUP_MORE_CHOICES, deleteShown, endOrAddShown, setupOpens } from "../horizon/member.ts";
+import { withStarted } from "../horizon/startNow.ts";
 import { firstWeekLine, fitnessLine, headLine, pastWeeks, sessionRows, thisWeek } from "../horizon/simple.ts";
 import { SimpleHorizon, SimpleSettings } from "./SimpleHorizon.tsx";
 import { yourPlanOf } from "../horizon/yourPlan.ts";
@@ -330,7 +331,8 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
   // read. Before this the list stood empty while it was being read, and the old set-up was drawn for some seconds
   // before the cards replaced it (the founder's recording, 18 November 2026).
   const loadedFor = useRef<string | null>(null);
-  async function load() {
+  /** `again`: a read that never joins one that left before a write (after Start, ../horizon/startNow.ts). */
+  async function load(again = false) {
     if (!personId) { loadedFor.current = null; setList(null); horizonsSignal.value = []; return; }
     // another person's page: nothing of the last person's is left on the signal while theirs is read, so no door, card or
     // line of this page is drawn from someone else's horizons for those seconds
@@ -349,7 +351,7 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
       // and set with them, so the page is drawn once. They used to arrive a moment later, and the page drew itself
       // twice: the plain set-up, then the programme's; the horizon, then its cards (the founder, 17 November 2026).
       const uid = (await userId()) ?? undefined;
-      const [hs, asked, guide, watch, askedTeam, five] = await Promise.all([listHorizons(deps.supabase, personId, true), testerAnswer(deps.supabase, uid), guidePlanReady(deps.supabase), watchedReady(deps.supabase), teamAnswer(deps.supabase, uid),
+      const [hs, asked, guide, watch, askedTeam, five] = await Promise.all([listHorizons(deps.supabase, personId, true, again), testerAnswer(deps.supabase, uid), guidePlanReady(deps.supabase), watchedReady(deps.supabase), teamAnswer(deps.supabase, uid),
         HORIZON_FIVE_STEPS ? fiveStepsReady(deps.supabase) : Promise.resolve(false)]);
       setFiveReady(five);
       // an answer sets the account's own flags; "could not be asked" leaves what the page already knows (the last visit's
@@ -504,7 +506,13 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
           the set-up after a horizon read to its date among them; with it back, a founding member's is still always the short one */}
       {fiveSetup && fiveReady === true
         ? <FiveSetup sb={deps.supabase} person={person} today={today} personId={personId} hasOthers={open.length > 0 || done.length > 0} userId={userId} onNote={setNotice} waiting={waiting}
-            onStarted={async (id) => { setPro("yes"); await load(); route.value = id; history.replaceState(null, "", `#horizon-${id}`); try { window.scrollTo({ top: 0 }); } catch { /* the page stays where it is */ } }}
+            onStarted={async (id, started) => {
+              setPro("yes");
+              // the horizon as Start drew it, at once, and not to be written on until the read behind it lands (../horizon/startNow.ts)
+              if (started) { const next = withStarted(list, started); keptShown.current = true; setWaiting(true); setList(next); horizonsSignal.value = next; tellHorizons(next); }
+              route.value = id; history.replaceState(null, "", `#horizon-${id}`); try { window.scrollTo({ top: 0 }); } catch { /* the page stays where it is */ }
+              if (started) void load(true); else await load(true);
+            }}
             onError={onApiError} onCancel={() => { route.value = ""; history.replaceState(null, "", "#horizon"); }} />
         : fiveSetup && fiveReady == null
         ? calm   /* which set-up to draw is not known until the server has answered: neither is drawn and then swapped */

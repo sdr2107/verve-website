@@ -141,8 +141,12 @@ export function planAnswer(sb: SupabaseClient, again = false): Promise<{ ok: boo
 
 // ── reads ──
 
-/** A person's horizons, open ones unless asked, with their targets, plan and check-ins (newest first). */
-export function listHorizons(sb: SupabaseClient, personId: string, includeClosed = false): Promise<HorizonFull[]> {
+/**
+ * A person's horizons, open ones unless asked, with their targets, plan and check-ins (newest first). `again` is for
+ * a caller that has just written one (Start, ./startNow.ts): it never joins a read that left before the write.
+ */
+export function listHorizons(sb: SupabaseClient, personId: string, includeClosed = false, again = false): Promise<HorizonFull[]> {
+  if (again) return anew(going, `horizons:${personId}:${includeClosed ? "all" : "open"}`, () => readHorizons(sb, personId, includeClosed));
   // the Horizon view (all of them) and Settings (the open ones) both ask as the page starts: while the fuller read is
   // out, the open ones are taken from it; two asks for the same thing share one read. Nothing is kept once it lands.
   if (!includeClosed) {
