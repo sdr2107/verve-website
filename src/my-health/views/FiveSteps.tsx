@@ -2,7 +2,7 @@
  * The Horizon page in five steps (the founder, 28 November 2026; horizon/fiveSteps.ts, horizon/pages.ts
  * HORIZON_FIVE_STEPS):
  *
- *   Questionnaire · Initial assessment · Target · Weeks 1 to 12 · Final assessment
+ *   Questionnaire · Initial assessment · Set target · Weeks 1 to 12 · Final assessment
  *
  * One row of five. A finished step is green with a tick, the one in play is marked, one not reached is a plain
  * circle; the pressed one opens below, under its full name. At a phone's width the row is the same five as a mark
@@ -28,7 +28,12 @@
  * a set-up step is ticked once it is complete AND its Next was pressed (fiveSteps.ts stepStates `passed`); three body
  * scales sit on Initial assessment, Target and Final (horizon/bodyScales.ts); the hip field on Target is filled with
  * the lowest hip that keeps the waist-to-hip ratio from rising, and says so (bodyScales.ts hipSuggestion); "This week"
- * has one line in the short first week and none in a whole one; the Monday email's switch sits at the foot for a member.
+ * has one line in the short first week and none in a whole one; the Monday email's switch sits under the three tabs of
+ * the weeks for a member, and nowhere else (not under Final).
+ *
+ * THE WEEK IT IS SET IN (the founder, 29 November 2026). "This week" of a horizon set mid-week shows the whole
+ * calendar week from its Monday, sessions before Start too, and says the twelve weeks begin the Monday after
+ * (horizon/weekDone.ts keepWeekLine).
  */
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
@@ -433,7 +438,7 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
           <FactRows rows={profileRows(person, fitness)} />
           <Scales list={bodyScales({ start: figuresOf((k) => starts[k]?.value), heightCm, sex })} title="Where you are today" first="Today" then="" noHeight={!heightCm} />
           {SETUP_TODO_LIST && stepMissing("start").length ? <Needed list={stepMissing("start").map((m) => m.words)} /> : null}
-          {next("start", "target", "Next: Target")}
+          {next("start", "target", "Next: Set target")}
         </Panel>
       ) : null}
 
@@ -892,6 +897,11 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
               {ways ? <WaysBlock ways={ways} lines={effort} /> : null}
             </div>
           ) : null}
+
+          {/* "Email me my week on Mondays" sits under the three tabs, the same whichever is open, and only here: not
+              under Final (the founder, 29 November 2026: "keep email me my monday under all three tabs as static even
+              if i switch between this week, past week or your plan" and "remove from final assessment") */}
+          {email ? <EmailFoot email={email} waiting={waiting} /> : null}
         </Panel>
       ) : null}
 
@@ -934,7 +944,6 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
       ) : null}
 
       <EatingLine />
-      {email ? <EmailFoot email={email} waiting={waiting} /> : null}
       {onSettings || onSetAnother ? (
         <div class="flex flex-wrap items-center gap-x-5 gap-y-1" data-five="links">
           {onSettings ? <button type="button" onClick={onSettings} class={linkClass} data-five-link="settings">Settings</button> : null}

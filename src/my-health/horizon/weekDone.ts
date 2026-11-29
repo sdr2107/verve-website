@@ -22,6 +22,14 @@
  * A figure that has not arrived is left out, never shown as a nought: the row says "Nothing yet" and carries no
  * comparison.
  *
+ * THE WEEK A HORIZON IS SET IN IS SHOWN WHOLE (the founder, 29 November 2026, setting his own on a Sunday: "even if i
+ * start the horizon on sunday and the week starts getting counted from monday - can you show me what i have
+ * accumulated this week so far ... All sessions of this week must appear ... Then we tell them their assessment will
+ * start from coming monday - they get to keep this week"). The short first week, the days from Start to Sunday, is
+ * read as its whole calendar week from Monday, days before Start too, by the same whole-week reader as every other
+ * week, so it is the app's own week row. It still has no number, and its line says the twelve weeks begin on the
+ * Monday after. Monday's email reads it the same way (weekEnded).
+ *
  * MONDAY'S EMAIL says a week of such a horizon with this file too (weekEnded, below): the horizon function copies it
  * (METTracker tools/sync-horizon-web.sh), so a week in the email is the week on the page, counted once.
  *
@@ -42,6 +50,9 @@ export const DONE_KEYS_NARROW: DoneKey[] = ["steps", "zone2", "strength"];
 export const DONE_LABEL: Record<DoneKey, string> = { steps: "Steps", zone1: "Zone 1", zone2: "Zone 2", strength: "Strength", dose: "Weekly dose" };
 export const DONE_UNIT: Record<DoneKey, string> = { steps: "a day", zone1: "min", zone2: "min", strength: "sessions", dose: "MET-min" };
 export const NOTHING_YET = "Nothing yet";
+/** The line of the week a horizon is set in: "This week, Mon 23 to Sun 29 Nov, is yours to keep. ..." */
+export const keepWeekLine = (monday: string, sunday: string, tense: "is" | "was" = "is") =>
+  `This week, ${daysWords(monday, sunday)}, ${tense} yours to keep: ${tense === "is" ? "it shows" : "it showed"} all you did from Monday, before you pressed Start too. Your twelve weeks begin on ${weekdayDayMonth(addDays(sunday, 1))}.`;
 export const NOTHING_ON_FILE = "Nothing on file";
 
 const num = (x: unknown): number | null => (x != null && x !== "" && Number.isFinite(Number(x)) ? Number(x) : null);
@@ -132,24 +143,28 @@ export function weekDone(a: { horizon: HorizonLike; person: Person; today: strin
   if (!span) return null;
   const { weeks, short, paused } = weekOf(h, today);
   const over = today > span.to;                                   // the horizon is past its date: its last week, finished
+  // the week a horizon is set in is read whole, from its Monday (see the head of this file)
+  const first = short === "first" && !over;
+  const from = first ? addDays(span.to, -6) : span.from;
+  const days = first ? 7 : span.days;
   const last = over || today >= span.to ? span.to : today;
   const upto = addDays(last, 1);
-  const whole = last === span.to && span.days === 7;
-  const here = today >= span.from && arrived(person, span.from, upto);
-  const now = here ? doneBetween(person, span.from, span.days === 7 ? addDays(span.from, 7) : upto, span.days === 7) : null;
+  const whole = last === span.to && days === 7;
+  const here = today >= span.from && arrived(person, from, upto);
+  const now = here ? doneBetween(person, from, days === 7 ? addDays(from, 7) : upto, days === 7) : null;
   // the line under each figure: the same stretch, a week earlier, counted as this one is
-  const stretchNow = here ? (whole ? now : doneBetween(person, span.from, upto, false)) : null;
-  const stretchBefore = here ? doneBetween(person, addDays(span.from, -7), addDays(upto, -7), whole) : null;
+  const stretchNow = here ? (whole ? now : doneBetween(person, from, upto, false)) : null;
+  const stretchBefore = here ? doneBetween(person, addDays(from, -7), addDays(upto, -7), whole) : null;
   const rows = DONE_KEYS.map((key) => {
     const r = rowOf(key, now, null, whole);
     return r.figure ? { ...r, compare: compareWords(key, valueOf(stretchNow, key), valueOf(stretchBefore, key), whole) } : r;
   });
   const line = over ? `These twelve weeks ended on ${dayMonthLong(h.ends_on)}. This was the last of them.`
     : paused ? "This week is set aside."
-    : short === "first" ? `A short first week, ${daysWords(span.from, span.to)}. Week 1 begins on ${weekdayDayMonth(addDays(span.to, 1))}.`
+    : first ? keepWeekLine(from, span.to)
     : short === "last" ? `The short last week, ${daysWords(span.from, span.to)}.`
     : null;
-  return { from: span.from, to: span.to, week: span.week, weeks, arrived: here, whole, rows, line };
+  return { from, to: span.to, week: span.week, weeks, arrived: here, whole, rows, line };
 }
 
 export type PastCell = { key: DoneKey; label: string; /** "6,900", "64", "2"; null when the figure is not on file. */ text: string | null; /** Beside it: the minutes of the week's strength sessions ("50 min"). */ extra: string | null };
@@ -193,7 +208,7 @@ export const THAN_SAME_DAYS = "the same days the week before";
 export const FINAL_OPEN = "The Final step is open on your page.";
 
 export type EndedWeek = DoneWeek & {
-  /** "first": the days before week 1. "last": a last week that stops before Sunday. Null for a week from Monday to Sunday. */ short: "first" | "last" | null;
+  /** "first": the week the horizon was set in, before week 1, read whole from its Monday. "last": a last week that stops before Sunday. Null for a numbered week. */ short: "first" | "last" | null;
   /** The horizon's last day is in this stretch: its weeks are over. */ last: boolean;
   /** The week that begins the day after this stretch is the horizon's last. */ lastBegins: boolean;
 };
@@ -201,8 +216,9 @@ export type EndedWeek = DoneWeek & {
 /**
  * The stretch of a horizon that lies in one calendar week (its Monday is `weekStart`), finished: the same rows the
  * page drew for it, each beside the week before. Null when the horizon has no day in that week (not yet set, or its
- * weeks already over). A whole week is read as the page reads a past week; a short first week is counted from its
- * own days and set beside the same days a week earlier.
+ * weeks already over). A whole week is read as the page reads a past week. The week a horizon was set in is read
+ * whole too, from its Monday, as the page showed it (see the head of this file); a short LAST week is counted from
+ * its own days and set beside the same days a week earlier.
  */
 export function weekEnded(a: { horizon: HorizonLike; person: Person; weekStart: string }): EndedWeek | null {
   const { horizon: h, person, weekStart } = a;
@@ -211,18 +227,20 @@ export function weekEnded(a: { horizon: HorizonLike; person: Person; weekStart: 
   const i = spans.findIndex((s) => s.from >= weekStart && s.to <= weekEnd);
   if (i < 0) return null;
   const span = spans[i];
-  const whole = span.days === 7;
+  const short = span.days === 7 ? null : i === 0 ? "first" : "last";
+  // the week a horizon was set in: the whole calendar week, from its Monday
+  const from = short === "first" ? weekStart : span.from;
+  const whole = span.days === 7 || short === "first";
   const upto = addDays(span.to, 1);
-  const now = doneBetween(person, span.from, upto, whole);
-  const before = doneBetween(person, addDays(span.from, -7), addDays(upto, -7), whole);
+  const now = doneBetween(person, from, upto, whole);
+  const before = doneBetween(person, addDays(from, -7), addDays(upto, -7), whole);
   const rows = DONE_KEYS.map((key) => rowOf(key, now, before, whole, whole ? undefined : THAN_SAME_DAYS));
   const last = i === spans.length - 1;
-  const short = whole ? null : i === 0 ? "first" : "last";
-  const line = short === "first" ? `A short first week, ${daysWords(span.from, span.to)}. Week 1 begins on ${weekdayDayMonth(upto)}.`
+  const line = short === "first" ? keepWeekLine(from, span.to, "was")
     : short === "last" ? `The short last week, ${daysWords(span.from, span.to)}.`
     : last ? `These twelve weeks ended on ${dayMonthLong(h.ends_on)}. This was the last of them.`
     : null;
-  return { from: span.from, to: span.to, week: span.week, weeks: weekOf(h, span.to).weeks, arrived: now != null, whole, rows, line, short, last, lastBegins: i === spans.length - 2 };
+  return { from, to: span.to, week: span.week, weeks: weekOf(h, span.to).weeks, arrived: now != null, whole, rows, line, short, last, lastBegins: i === spans.length - 2 };
 }
 
 type BodyTarget = { marker: string; start_value?: number | string | null; end_value?: number | string | null };
