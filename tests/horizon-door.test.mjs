@@ -93,8 +93,10 @@ test("the pane itself holds nothing for an account without Horizon, and offers a
   const view = read("../src/my-health/views/Horizon.tsx");
   assert.match(view, /if \(!horizonDoor\.value\) return null;/);
   assert.match(view, /const canSet = maySetHorizon\(\{ open: HORIZON_PUBLIC, programme: tester, owner \}\);/);
-  assert.match(view, /const showSetup = canSet && \(/);
-  assert.match(view, /\{canSet && <button type="button" role="tab" aria-selected=\{showSetup\}/);
+  // a member sets one horizon and keeps it: beside an open one the set-up opens in the team's view only (29 November 2026)
+  assert.match(view, /const setupHere = canSet && setupOpens\(\{ team: isTeam\.value, openCount: open\.length \}\);/);
+  assert.match(view, /const showSetup = setupHere && \(/);
+  assert.match(view, /\{setupHere && <button type="button" role="tab" aria-selected=\{showSetup\}/);
   // a horizon read to its date offers the next one only where one may be set: the short set-up while "More choices"
   // is hidden (27 November 2026), and the prefilled form of 10 November behind the same switch
   assert.match(view, /\{canSet && !SETUP_MORE_CHOICES\n\s+\? <div><Button onClick=\{\(\) => \{ route\.value = "new"; history\.pushState\(null, "", "#horizon-new"\);/);

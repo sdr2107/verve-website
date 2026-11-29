@@ -270,7 +270,7 @@ export function SimpleSettings({ title, head, onBack, weekly, weeklyBusy, onWeek
   /** A pause, where the horizon can still be paused: whether one can be asked for today, and one small line (what is left, or why not). Null where no pause is offered. */
   pause: { open: boolean; note: string } | null;
   /** The existing ask, drawn under the line once "Pause" is pressed. */ pauseAsk: ComponentChildren; onPause: () => void;
-  onDelete: () => void; deleting: boolean;
+  /** Delete, where it is offered: in the team's view (../horizon/member.ts endOrAddShown). Absent: the row is not drawn. */ onDelete?: () => void; deleting: boolean;
   /** The page is still on the copy this browser kept today (horizon/kept.ts): the three controls wait for the server's own answer, and one line says so. */ waiting?: boolean;
 }) {
   const row = "flex items-center justify-between gap-4 py-3.5";
@@ -303,13 +303,15 @@ export function SimpleSettings({ title, head, onBack, weekly, weeklyBusy, onWeek
             {pauseAsk ? <div class="pb-4">{pauseAsk}</div> : null}
           </div>
         ) : null}
-        <div class={row} data-setting="delete">
-          <span class="flex min-w-0 flex-col">
-            <span class="text-[15px] font-medium text-text">Delete this horizon</span>
-            <span class="text-[13px] leading-snug text-text-2">Your readings stay.</span>
-          </span>
-          <button type="button" disabled={deleting || waiting} onClick={onDelete} class={press}>Delete</button>
-        </div>
+        {onDelete ? (
+          <div class={row} data-setting="delete">
+            <span class="flex min-w-0 flex-col">
+              <span class="text-[15px] font-medium text-text">Delete this horizon</span>
+              <span class="text-[13px] leading-snug text-text-2">Your readings stay.</span>
+            </span>
+            <button type="button" disabled={deleting || waiting} onClick={onDelete} class={press}>Delete</button>
+          </div>
+        ) : null}
       </div>
       {waiting ? <p class="m-0 text-[13px] text-text-2" data-settings="waiting">Checking for changes…</p> : null}
     </section>

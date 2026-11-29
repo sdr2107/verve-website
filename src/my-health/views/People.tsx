@@ -10,6 +10,7 @@ import { useEffect, useState } from "preact/hooks";
 import { people, person, activeTab, firstName, actions, space, isClient, doc, myRole, type PersonLite } from "../state.ts";
 import { scopeList } from "../derive/scopes.ts";
 import { ownerLine, viewerLine, careLine, roleChip } from "../derive/pageline.ts";
+import { HORIZON_SHARE_LINE } from "../horizon/pages.ts";
 
 const PeopleIcon = () => (
   <span class="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-ink/8 text-text-secondary"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><circle cx="17" cy="9" r="2.5" /><path d="M15.5 14.5a5 5 0 0 1 6 5" /></svg></span>
@@ -90,6 +91,8 @@ export function PersonHead() {
   if (!p) return null;
   const line = "t-eyebrow";
   if (p.self) {
+    // not while the Horizon tab is open: no sharing on the Horizon page (../horizon/pages.ts HORIZON_SHARE_LINE)
+    if (!HORIZON_SHARE_LINE && activeTab.value === "horizon") return null;
     // the document in hand has to be this person's before its shares are read
     const own = d && (d.person?.id ?? "") === p.id ? ownerLine(d.sharing ?? [], d.sharing_pros ?? []) : null;
     if (!own) return null;

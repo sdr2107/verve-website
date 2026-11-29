@@ -29,13 +29,14 @@ import type { ComponentChildren } from "preact";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PersonData } from "../derive/person.ts";
 import COMMUNITY, { eatingLinkOf } from "../../data/community.ts";
+import { HORIZON_EATING_LINE } from "../horizon/pages.ts";
 import { dayMonthLong, daysWords, horizonFitness, latestOf, weekdayDayMonth, type Reading } from "../horizon/derive.ts";
 import { AIMS, BODY_KEYS, aimOf, askOf, bodyDef, lowestWeight, type Aim, type BodyKey } from "../horizon/bodyTargets.ts";
 import { LIMITS, OBSTACLE_MAX, QUESTIONS, TEXT_MAX, type Answers, type Limit } from "../horizon/questionnaire.ts";
 import { SCREEN_QUESTIONS, screenOutcome, type ScreenAnswers } from "../horizon/guidePlan.ts";
 import {
   NOT_ASKED, SCREEN_HELP, STATE_WORDS, STEPS, UNFINISHED_WORDS, WEEKS, answersOfDraft, bodyRows, effortLines, effortOnly, emptyDraft, endsWritten, fieldOf, finalOpen, finalWaits, lockedWords, missingOf, openStep, outcomeOf,
-  setupDone, startOf, startPayload, startTargets, stepOf, stepStates, targetProblem, twelveWeeksFrom, typedNumber, unfinishedStart,
+  setupDone, shownStep, mayOpen, stepComplete, startOf, startPayload, startTargets, stepOf, stepStates, targetProblem, twelveWeeksFrom, typedNumber, unfinishedStart,
   type BodyRow, type Draft, type KnownFigures, type StepKey, type StepState,
 } from "../horizon/fiveSteps.ts";
 import { DONE_KEYS_NARROW, NOTHING_YET, pastDone, weekDone, type DoneKey, type DoneRow, type PastDoneWeek } from "../horizon/weekDone.ts";
@@ -60,6 +61,8 @@ const small = "m-0 text-[13px] leading-snug text-text-2";
 const linkClass = "min-h-9 text-[13px] font-semibold text-accent-text hover:text-text";
 const quietLink = "min-h-9 text-[13px] font-medium text-text-2 hover:text-text";
 const primary = "inline-flex min-h-11 items-center justify-center rounded-[10px] bg-accent px-6 text-[15px] font-semibold text-canvas disabled:opacity-50";
+/** A set-up step's Next (or Start) before the step is complete: there, quiet, and not yet pressable. */
+const quietNext = "inline-flex min-h-11 items-center justify-center rounded-[10px] border border-border bg-alt px-6 text-[15px] font-semibold text-text-2 cursor-not-allowed";
 const figureInput = "t-figure-row min-h-10 w-[104px] rounded-[10px] border border-border bg-alt px-3 text-right text-text outline-none focus:border-accent-border disabled:opacity-50";
 const textInput = "w-full rounded-[10px] border border-border bg-alt px-3 py-2 text-[15px] leading-relaxed text-text outline-none focus:border-accent-border";
 const choice = (on: boolean) => `min-h-10 rounded-[10px] border px-3 text-left text-[14px] ${on ? "border-accent-border bg-accent-fill font-semibold text-accent-text" : "border-border bg-alt font-medium text-text hover:border-border-strong"}`;
@@ -79,14 +82,14 @@ function Mark({ state }: { state: StepState }) {
 }
 
 /** The five steps in one row: a mark over a word at a phone's width, a mark over the full name from there up. */
-export function StepsRow({ states, open, onOpen }: { states: Record<StepKey, StepState>; open: StepKey; onOpen: (k: StepKey) => void }) {
+export function StepsRow({ states, open, onOpen, settingUp = false }: { states: Record<StepKey, StepState>; open: StepKey; onOpen: (k: StepKey) => void; /** A horizon being set up: a step ahead of the one being worked on cannot be pressed. */ settingUp?: boolean }) {
   return (
     <div class="grid w-full grid-cols-5 gap-0.5 rounded-[16px] border border-border bg-card p-1 sm:gap-1 sm:p-1.5" role="tablist" aria-label="The five steps" data-five="steps">
       {STEPS.map((s) => {
-        const st = states[s.key], on = open === s.key;
+        const st = states[s.key], on = open === s.key, may = mayOpen(states, s.key, settingUp);
         return (
-          <button type="button" role="tab" aria-selected={on} key={s.key} onClick={() => onOpen(s.key)} data-step={s.key} data-state={st}
-            class={`flex min-w-0 flex-col items-center gap-1.5 rounded-[12px] border px-0 py-2.5 text-center sm:px-0.5 ${on ? "border-accent-border bg-accent-fill" : "border-transparent hover:border-border"}`}>
+          <button type="button" role="tab" aria-selected={on} key={s.key} disabled={!may} aria-disabled={!may} onClick={() => { if (may) onOpen(s.key); }} data-step={s.key} data-state={st} data-may={may ? "yes" : "no"}
+            class={`flex min-w-0 flex-col items-center gap-1.5 rounded-[12px] border px-0 py-2.5 text-center sm:px-0.5 ${on ? "border-accent-border bg-accent-fill" : may ? "border-transparent hover:border-border" : "cursor-default border-transparent"}`}>
             <Mark state={st} />
             <span class={`block w-full truncate text-[11px] font-semibold leading-tight tracking-tight sm:hidden ${on ? "text-accent-text" : st === "done" ? "text-good" : "text-text-2"}`}>{s.short}</span>
             <span class={`hidden w-full px-1 text-[13px] font-semibold leading-tight sm:block ${on ? "text-accent-text" : st === "done" ? "text-good" : "text-text-2"}`}>{s.title}</span>
@@ -113,6 +116,7 @@ function Panel({ step, state, children }: { step: StepKey; state: StepState; chi
 
 /** The one sentence about eating, with the one fixed link when it has been set (data/community.ts). */
 function EatingLine() {
+  if (!HORIZON_EATING_LINE) return null;   // hidden on the Horizon page (horizon/pages.ts HORIZON_EATING_LINE)
   const link = eatingLinkOf();
   return (
     <p class={small} data-five="eating">
@@ -179,7 +183,9 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
   const fitness = person ? latestOf("mets", person, today) : null;
   const missing = useMemo(() => missingOf(eff, { known, heightCm, today }), [eff, known, heightCm, today]);
   const states = stepStates({ horizon: null, today, setup: setupDone(missing) });
-  const [open, setOpen] = useState<StepKey>("questions");
+  const [asked, setOpen] = useState<StepKey>("questions");
+  // in order: a step ahead of the one being worked on is not opened, whatever was pressed before a field was emptied
+  const open = shownStep(states, asked, true);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   /** A horizon the function has started and Start has not finished: pressing Start again picks up where it stopped. */
@@ -234,11 +240,15 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
     setBusy(false);
   }
 
-  const next = (to: StepKey, words: string) => (
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4">
-      <button type="button" onClick={() => setOpen(to)} class={primary} data-five="next">{words}</button>
-    </div>
-  );
+  const next = (from: "questions" | "start", to: StepKey, words: string) => {
+    const ready = stepComplete(missing, from);
+    return (
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4">
+        <button type="button" disabled={!ready} aria-disabled={!ready} onClick={() => { if (ready) setOpen(to); }} class={ready ? primary : quietNext} data-five="next" data-ready={ready ? "yes" : "no"}>{words}</button>
+        {ready ? null : <span class="text-[13px] text-text-2" data-five="next-waits">Complete this step to go on.</span>}
+      </div>
+    );
+  };
   const stepMissing = (s: "questions" | "start") => missing.filter((m) => m.step === s);
 
   return (
@@ -247,11 +257,11 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
         <h1 class="m-0 text-[20px] font-semibold text-text">Your {WEEKS} weeks</h1>
         <p class={small}>Three steps to set it up. Nothing is kept until you press Start.</p>
       </div>
-      <StepsRow states={states} open={open} onOpen={setOpen} />
+      <StepsRow states={states} open={open} onOpen={setOpen} settingUp />
 
       {open === "questions" ? (
         <Panel step="questions" state={states.questions}>
-          <p class={small}>In your own words. Only you can read your answers.</p>
+          <p class={small} data-five="who-reads">{WHO_READS}</p>
           <label class="flex flex-col gap-1.5">
             <span class={head3}>{QUESTIONS.health_now}</span>
             <textarea rows={3} maxLength={TEXT_MAX} disabled={locked} value={draft.health_now} onInput={(e) => set({ health_now: (e.currentTarget as HTMLTextAreaElement).value })} class={textInput} data-five-answer="health_now" />
@@ -297,7 +307,7 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
             {lines.map((l) => <p key={l} class={small} data-five="effort-line">{l}</p>)}
           </div>
           {stepMissing("questions").length ? <Needed list={stepMissing("questions").map((m) => m.words)} /> : null}
-          {next("start", "Next: Initial assessment")}
+          {next("questions", "start", "Next: Initial assessment")}
         </Panel>
       ) : null}
 
@@ -325,7 +335,7 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
           </ul>
           <FactRows rows={profileRows(person, fitness)} />
           {stepMissing("start").length ? <Needed list={stepMissing("start").map((m) => m.words)} /> : null}
-          {next("target", "Next: Target")}
+          {next("start", "target", "Next: Target")}
         </Panel>
       ) : null}
 
@@ -392,14 +402,14 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
                 </ul>
               </div>
             ) : (
-              <>
-                <p class={small} data-five="start-warning">Once you press Start, your answers, your aim and your targets cannot be changed.</p>
-                <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <button type="button" onClick={() => void start()} disabled={busy || waiting} class={primary} data-five="start-button" data-waiting={waiting ? "yes" : "no"}>{busy ? "Starting…" : "Start"}</button>
-                  {waiting && !problem ? <span class="text-[13px] text-text-2">Checking your horizons…</span> : null}
-                </div>
-              </>
+              <p class={small} data-five="start-warning">Once you press Start, your answers, your aim and your targets cannot be changed.</p>
             )}
+            {/* Start ends the Target step as Next ends the two before it: the main button once nothing is missing */}
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <button type="button" onClick={() => { if (!missing.length) void start(); }} disabled={busy || waiting || missing.length > 0} aria-disabled={busy || waiting || missing.length > 0}
+                class={missing.length ? quietNext : primary} data-five="start-button" data-ready={missing.length ? "no" : "yes"} data-waiting={waiting ? "yes" : "no"}>{busy ? "Starting…" : "Start"}</button>
+              {waiting && !problem && !missing.length ? <span class="text-[13px] text-text-2">Checking your horizons…</span> : null}
+            </div>
             {problem ? <p class="m-0 text-[13px] leading-snug text-text" data-five="problem">{problem}</p> : null}
           </div>
         </Panel>
@@ -413,6 +423,14 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
     </div>
   );
 }
+
+/**
+ * Who reads the questionnaire (the founder, 29 November 2026: "we should have access to the questionanire of the user in
+ * horizon"). Said before the person types, and beside the answers once kept. The team reads them through one function
+ * the database keeps for team accounts (METTracker supabase/migrations/20261129_team_reads_horizon_answers.sql).
+ */
+export const WHO_READS = "In your own words. Your answers are read by you and by the Verve team that runs the programme, and by nobody else.";
+export const WHO_READS_AFTER = "Read by you and by the Verve team that runs the programme, and by nobody else.";
 
 /** What an aim asks of the three figures, in one line. */
 const AIM_LINE: Record<Aim, string> = {
@@ -621,7 +639,7 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
             : !answers ? <p class={small} data-five="unread">Your answers could not be read just now. Open the page again to try once more.</p>
             : (
               <>
-                <p class={small}>As you answered when you started. Only you can read these.</p>
+                <p class={small}>As you answered when you started. {WHO_READS_AFTER}</p>
                 <dl class="m-0 flex flex-col gap-3" data-five="answers">
                   <div class="flex flex-col gap-0.5"><dt class="text-[13px] text-text-2">{QUESTIONS.health_now}</dt><dd class="m-0 text-[15px] leading-relaxed text-text">{answers.health_now ?? "Left empty"}</dd></div>
                   <div class="flex flex-col gap-0.5"><dt class="text-[13px] text-text-2">{QUESTIONS.health_wanted}</dt><dd class="m-0 text-[15px] leading-relaxed text-text">{answers.health_wanted ?? "Left empty"}</dd></div>
