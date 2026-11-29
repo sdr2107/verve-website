@@ -1,0 +1,814 @@
+/**
+ * The Horizon page in five steps (the founder, 28 November 2026; horizon/fiveSteps.ts, horizon/pages.ts
+ * HORIZON_FIVE_STEPS):
+ *
+ *   Questionnaire · Initial assessment · Target · Weeks 1 to 12 · Final assessment
+ *
+ * One row of five. A finished step is green with a tick, the one in play is marked, one not reached is a plain
+ * circle; the pressed one opens below, under its full name. At a phone's width the row is the same five as a mark
+ * over one word, and nothing scrolls sideways.
+ *
+ * TWO VIEWS, ONE ROW.
+ *   FiveSetup     no horizon yet: the first three steps are filled in, in any order, and Start is on the third.
+ *                 Nothing is kept until Start. Start writes in WIRING.md's order: the horizon and its three targets
+ *                 (the function), the answers and the three health questions, then the aim, last, which locks it.
+ *   FiveHorizon   a horizon: its first three steps as they were set, in words and not to be changed; its weeks as
+ *                 what was done beside the person's own last week (horizon/weekDone.ts), with no number to reach;
+ *                 its Final step, written once in its last week. A horizon set before this page opens here too:
+ *                 its first two steps and its last say they were never asked.
+ *
+ * Weight, waist and hip are not headlines here (the founder: "do not want the weight, waist and hip as
+ * headlines"): they appear inside the Target step and the Final step, and nowhere above them.
+ *
+ * Nothing on this page is worked out here. The steps and what Start needs are horizon/fiveSteps.ts; a week is
+ * horizon/weekDone.ts; the activities named are horizon/ways.ts; the limit on a weight target and the word at the
+ * end are horizon/bodyTargets.ts. Figures are the site's two figure styles (t-figure, t-figure-row) and no other.
+ */
+import { useEffect, useMemo, useState } from "preact/hooks";
+import type { ComponentChildren } from "preact";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { PersonData } from "../derive/person.ts";
+import COMMUNITY, { eatingLinkOf } from "../../data/community.ts";
+import { dayMonthLong, daysWords, horizonFitness, latestOf, weekdayDayMonth, type Reading } from "../horizon/derive.ts";
+import { AIMS, BODY_KEYS, aimOf, askOf, bodyDef, lowestWeight, type Aim, type BodyKey } from "../horizon/bodyTargets.ts";
+import { LIMITS, OBSTACLE_MAX, QUESTIONS, TEXT_MAX, type Answers, type Limit } from "../horizon/questionnaire.ts";
+import { SCREEN_QUESTIONS, screenOutcome, type ScreenAnswers } from "../horizon/guidePlan.ts";
+import {
+  NOT_ASKED, SCREEN_HELP, STATE_WORDS, STEPS, UNFINISHED_WORDS, WEEKS, answersOfDraft, bodyRows, effortLines, effortOnly, emptyDraft, endsWritten, fieldOf, finalOpen, finalWaits, lockedWords, missingOf, openStep, outcomeOf,
+  setupDone, startOf, startPayload, startTargets, stepOf, stepStates, targetProblem, twelveWeeksFrom, typedNumber, unfinishedStart,
+  type BodyRow, type Draft, type KnownFigures, type StepKey, type StepState,
+} from "../horizon/fiveSteps.ts";
+import { DONE_KEYS_NARROW, NOTHING_YET, pastDone, weekDone, type DoneKey, type DoneRow, type PastDoneWeek } from "../horizon/weekDone.ts";
+import { waysFor, waysWords, type Ways } from "../horizon/ways.ts";
+import { NO_SESSIONS, headLine, sessionRows, type SessionRow } from "../horizon/simple.ts";
+import { STEADY_FEEL, heartSource, type Heart } from "../horizon/heartBand.ts";
+import { HORIZON_TABS, type HorizonTab } from "../horizon/pages.ts";
+import {
+  ERROR_WORDS, forgetAccess, keepBodyDay, saveAnswers, saveEndFigure, saveScreen, setAim, startHorizon,
+  type ApiError, type HorizonFull,
+} from "../horizon/api.ts";
+import { loadAsked } from "../horizon/fiveReady.ts";
+import { loadWeekly, saveWeekly } from "../accountApi.ts";
+import type { WeeklyState } from "../account.ts";
+import { clearSetup } from "../horizon/setupCards.ts";
+import { clearWayIn } from "./Programme.tsx";
+
+const browserZone = (): string | null => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch { return null; } };
+
+const card = "rounded-[16px] border border-border bg-card p-5";
+const small = "m-0 text-[13px] leading-snug text-text-2";
+const linkClass = "min-h-9 text-[13px] font-semibold text-accent-text hover:text-text";
+const quietLink = "min-h-9 text-[13px] font-medium text-text-2 hover:text-text";
+const primary = "inline-flex min-h-11 items-center justify-center rounded-[10px] bg-accent px-6 text-[15px] font-semibold text-canvas disabled:opacity-50";
+const figureInput = "t-figure-row min-h-10 w-[104px] rounded-[10px] border border-border bg-alt px-3 text-right text-text outline-none focus:border-accent-border disabled:opacity-50";
+const textInput = "w-full rounded-[10px] border border-border bg-alt px-3 py-2 text-[15px] leading-relaxed text-text outline-none focus:border-accent-border";
+const choice = (on: boolean) => `min-h-10 rounded-[10px] border px-3 text-left text-[14px] ${on ? "border-accent-border bg-accent-fill font-semibold text-accent-text" : "border-border bg-alt font-medium text-text hover:border-border-strong"}`;
+const head3 = "m-0 text-[15px] font-semibold text-text";
+
+// ── the row of five ──
+
+function Mark({ state }: { state: StepState }) {
+  if (state === "done") return (
+    <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-good text-canvas" aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+    </span>
+  );
+  if (state === "current") return <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 border-accent bg-card" aria-hidden="true"><span class="block h-2.5 w-2.5 rounded-full bg-accent" /></span>;
+  if (state === "not-asked") return <span class="block h-7 w-7 shrink-0 rounded-full border-2 border-dashed border-border-strong" aria-hidden="true" />;
+  return <span class="block h-7 w-7 shrink-0 rounded-full border-2 border-border-strong" aria-hidden="true" />;
+}
+
+/** The five steps in one row: a mark over a word at a phone's width, a mark over the full name from there up. */
+export function StepsRow({ states, open, onOpen }: { states: Record<StepKey, StepState>; open: StepKey; onOpen: (k: StepKey) => void }) {
+  return (
+    <div class="grid w-full grid-cols-5 gap-0.5 rounded-[16px] border border-border bg-card p-1 sm:gap-1 sm:p-1.5" role="tablist" aria-label="The five steps" data-five="steps">
+      {STEPS.map((s) => {
+        const st = states[s.key], on = open === s.key;
+        return (
+          <button type="button" role="tab" aria-selected={on} key={s.key} onClick={() => onOpen(s.key)} data-step={s.key} data-state={st}
+            class={`flex min-w-0 flex-col items-center gap-1.5 rounded-[12px] border px-0 py-2.5 text-center sm:px-0.5 ${on ? "border-accent-border bg-accent-fill" : "border-transparent hover:border-border"}`}>
+            <Mark state={st} />
+            <span class={`block w-full truncate text-[11px] font-semibold leading-tight tracking-tight sm:hidden ${on ? "text-accent-text" : st === "done" ? "text-good" : "text-text-2"}`}>{s.short}</span>
+            <span class={`hidden w-full px-1 text-[13px] font-semibold leading-tight sm:block ${on ? "text-accent-text" : st === "done" ? "text-good" : "text-text-2"}`}>{s.title}</span>
+            <span class="sr-only">{STATE_WORDS[st]}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The open step: its full name, a word for where it stands, and what it holds. */
+function Panel({ step, state, children }: { step: StepKey; state: StepState; children: ComponentChildren }) {
+  return (
+    <section class={`${card} flex flex-col gap-4`} role="tabpanel" data-five="panel" data-panel={step}>
+      <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 class="m-0 text-[18px] font-semibold text-text">{stepOf(step).title}</h2>
+        {state === "done" ? <span class="text-[13px] font-semibold text-good">Done</span> : state === "not-asked" ? <span class="text-[13px] text-text-2">Not asked</span> : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** The one sentence about eating, with the one fixed link when it has been set (data/community.ts). */
+function EatingLine() {
+  const link = eatingLinkOf();
+  return (
+    <p class={small} data-five="eating">
+      {COMMUNITY.eatingLine}{link ? <>: <a href={link} target="_blank" rel="noopener noreferrer" class="font-semibold text-accent-text hover:text-text">{COMMUNITY.eatingLinkWords}</a>.</> : "."}
+    </p>
+  );
+}
+
+const yesNo = (v: boolean | undefined) => (v === true ? "Yes" : v === false ? "No" : "Not answered");
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+type Fact = { label: string; /** A figure, in the site's row figure. */ figure?: string | null; /** Words: a unit after a figure, or the whole value where it is not a figure. */ words?: string | null; none: string };
+/** What Verve holds of a person for the assessment: age, gender and height from the app's profile, and the fitness test. */
+function profileRows(person: PersonData | null, fitness: Reading | null): Fact[] {
+  const p = person?.profile ?? null;
+  const age = p?.age != null && Number(p.age) > 0 ? `${Math.round(Number(p.age))}` : null;
+  const sex = typeof p?.sex === "string" && p.sex.trim() ? cap(p.sex.trim().toLowerCase()) : null;
+  const height = p?.height_cm != null && Number(p.height_cm) > 0 ? `${Math.round(Number(p.height_cm))}` : null;
+  const app = "Not on your profile. Add it in the Verve app, under Settings, then Profile.";
+  return [
+    { label: "Age", figure: age, none: app },
+    { label: "Gender", words: sex, none: app },
+    { label: "Height", figure: height, words: height ? "cm" : null, none: app },
+    { label: "Fitness test", figure: fitness ? fitness.value.toFixed(1) : null, words: fitness ? `METs, on ${dayMonthLong(fitness.on)}` : null, none: "No test on file. You take one in the Verve app. It is not needed to start." },
+  ];
+}
+function FactRows({ rows }: { rows: Fact[] }) {
+  return (
+    <ul class="m-0 flex list-none flex-col divide-y divide-border p-0" data-five="facts">
+      {rows.map((r) => (
+        <li key={r.label} class="grid grid-cols-[104px_minmax(0,1fr)] items-baseline gap-x-4 py-2.5" data-fact={r.label}>
+          <span class="text-[14px] text-text-2">{r.label}</span>
+          {r.figure || r.words
+            ? <span class="flex flex-wrap items-baseline gap-x-1.5">{r.figure ? <span class="t-figure-row text-text">{r.figure}</span> : null}{r.words ? <span class={r.figure ? "text-[13px] text-text-2" : "text-[15px] font-medium text-text"}>{r.words}</span> : null}</span>
+            : <span class="text-[13px] leading-snug text-text-2">{r.none}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// ── the set-up: the first three steps, and Start ──
+
+export function FiveSetup({ sb, person, today, personId, userId, onStarted, onError, onCancel, hasOthers, onNote, waiting = false }: {
+  sb: SupabaseClient; person: PersonData | null; today: string; personId: string; userId: () => Promise<string | null>;
+  onStarted: (id: string) => Promise<void>; onError: (e: ApiError, retry: () => void) => boolean; onCancel: () => void; hasOthers: boolean;
+  onNote?: (words: string) => void;
+  /** The page is still on the copy this browser kept (horizon/kept.ts): Start waits for the server's own answer. */ waiting?: boolean;
+}) {
+  const [draft, setDraft] = useState<Draft>(emptyDraft);
+  /** The start figures the person has typed in; an untouched field shows Verve's own figure. */
+  const [touched, setTouched] = useState<Partial<Record<BodyKey, boolean>>>({});
+  const known = useMemo<KnownFigures>(() => {
+    const of = (k: BodyKey) => { const r = person ? latestOf(k, person, today) : null; return r && r.value > 0 ? { value: r.value, on: r.on } : null; };
+    return { weight: of("weight"), waist: of("waist"), hip: of("hip") };
+  }, [person, today]);
+  // the draft as the rules read it: an untouched start field holds Verve's own figure
+  const eff = useMemo<Draft>(() => {
+    const figures = { ...draft.figures };
+    for (const k of BODY_KEYS) if (!touched[k]) figures[k] = known[k] ? fieldOf(k, known[k]!.value) : "";
+    return { ...draft, figures };
+  }, [draft, touched, known]);
+  const heightCm = person?.profile?.height_cm != null && Number(person.profile.height_cm) > 0 ? Number(person.profile.height_cm) : null;
+  const fitness = person ? latestOf("mets", person, today) : null;
+  const missing = useMemo(() => missingOf(eff, { known, heightCm, today }), [eff, known, heightCm, today]);
+  const states = stepStates({ horizon: null, today, setup: setupDone(missing) });
+  const [open, setOpen] = useState<StepKey>("questions");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  /** A horizon the function has started and Start has not finished: pressing Start again picks up where it stopped. */
+  const [startedId, setStartedId] = useState<string | null>(null);
+  const [answersKept, setAnswersKept] = useState(false);
+  // "Your week", the Monday email: offered here only while it is off, and ticked until the person unticks it
+  const [weekly, setWeekly] = useState<WeeklyState | null>(null);
+  const [emailMe, setEmailMe] = useState(true);
+  useEffect(() => { let live = true; void userId().then((uid) => (uid ? loadWeekly(sb, uid) : null)).then((w) => { if (live) setWeekly(w); }).catch(() => { /* the line is not offered */ }); return () => { live = false; }; }, []);
+  const offersEmail = weekly?.state === "off";
+
+  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
+  const days = twelveWeeksFrom(today);
+  const starts = Object.fromEntries(BODY_KEYS.map((k) => [k, startOf(k, eff, known, today)])) as Record<BodyKey, ReturnType<typeof startOf>>;
+  const lines = effortLines(eff.screen, eff.limits);
+  const locked = !!startedId;      // the horizon exists: what it was started with is no longer typed over
+
+  async function start() {
+    if (busy || waiting) return;
+    const targets = startTargets(eff, known, today), answers = answersOfDraft(eff), aim = eff.aim;
+    if (!targets || !answers || !aim || !outcomeOf(eff.screen) || missing.length) return;
+    setBusy(true); setProblem("");
+    const stop = (words: string) => { setBusy(false); setProblem(words); };
+    const uid = await userId();
+    if (!uid) return stop("Sign in again to continue.");
+    // 1. the horizon and its three targets: the function's
+    let id = startedId;
+    if (!id) {
+      const res = await startHorizon(sb, startPayload({ personId, today, aim, targets, timezone: browserZone() }));
+      if (!res.ok) { setBusy(false); if (!onError(res.error, () => void start())) setProblem(res.detail ? `${ERROR_WORDS[res.error]} ${res.detail}` : ERROR_WORDS[res.error]); return; }
+      id = res.data.id; setStartedId(id);
+    }
+    // 2. the four answers, kept once, and the three health questions
+    if (!answersKept) {
+      const err = await saveAnswers(sb, id, uid, answers);
+      if (err && !/duplicate|unique/i.test(err)) return stop(`Your answers could not be kept, so the horizon has not started. Press Start again. (${err})`);
+      setAnswersKept(true);
+    }
+    const screenErr = await saveScreen(sb, id, uid, eff.screen as ScreenAnswers);
+    if (screenErr) return stop(`Your health answers could not be kept, so the horizon has not started. Press Start again. (${screenErr})`);
+    // 3. the aim, last: from here the database keeps the aim, the dates and the targets as they are
+    const aimErr = await setAim(sb, id, aim);
+    if (aimErr) return stop(`The horizon could not be started. Press Start again. (${aimErr})`);
+    // what follows can cost a line and never the start: the figures typed today as the person's own body rows, and the Monday email
+    const notes: string[] = [];
+    const typed = Object.fromEntries(BODY_KEYS.filter((k) => starts[k]?.typed).map((k) => [k === "weight" ? "weight_kg" : k === "waist" ? "waist_cm" : "hip_cm", starts[k]!.value])) as { weight_kg?: number; waist_cm?: number; hip_cm?: number };
+    if (Object.keys(typed).length) { const e = await keepBodyDay(sb, { user_id: uid, person_id: personId, measured_on: today, ...typed }); if (e) notes.push("the figures you typed were not added to your page. Your horizon has them."); }
+    if (offersEmail && emailMe) { const w = await saveWeekly(sb, uid, true, browserZone()); if (w.state !== "on") notes.push("the Monday email was not switched on. Settings has the switch."); }
+    forgetAccess(); clearWayIn(); clearSetup();
+    if (notes.length) onNote?.(`Your horizon has started. One part was not kept: ${notes[0]}`);
+    await onStarted(id);
+    setBusy(false);
+  }
+
+  const next = (to: StepKey, words: string) => (
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4">
+      <button type="button" onClick={() => setOpen(to)} class={primary} data-five="next">{words}</button>
+    </div>
+  );
+  const stepMissing = (s: "questions" | "start") => missing.filter((m) => m.step === s);
+
+  return (
+    <div class="flex max-w-[760px] flex-col gap-4" data-five="setup">
+      <div class="flex flex-col gap-1">
+        <h1 class="m-0 text-[20px] font-semibold text-text">Your {WEEKS} weeks</h1>
+        <p class={small}>Three steps to set it up. Nothing is kept until you press Start.</p>
+      </div>
+      <StepsRow states={states} open={open} onOpen={setOpen} />
+
+      {open === "questions" ? (
+        <Panel step="questions" state={states.questions}>
+          <p class={small}>In your own words. Only you can read your answers.</p>
+          <label class="flex flex-col gap-1.5">
+            <span class={head3}>{QUESTIONS.health_now}</span>
+            <textarea rows={3} maxLength={TEXT_MAX} disabled={locked} value={draft.health_now} onInput={(e) => set({ health_now: (e.currentTarget as HTMLTextAreaElement).value })} class={textInput} data-five-answer="health_now" />
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class={head3}>{QUESTIONS.health_wanted}</span>
+            <textarea rows={3} maxLength={TEXT_MAX} disabled={locked} value={draft.health_wanted} onInput={(e) => set({ health_wanted: (e.currentTarget as HTMLTextAreaElement).value })} class={textInput} data-five-answer="health_wanted" />
+          </label>
+          <div class="flex flex-col gap-1.5">
+            <span class={head3}>{QUESTIONS.obstacles}</span>
+            {draft.obstacles.map((o, i) => (
+              <label key={i} class="grid grid-cols-[20px_minmax(0,1fr)] items-center gap-x-2">
+                <span class="text-[13px] text-text-2">{i + 1}</span>
+                <input type="text" maxLength={OBSTACLE_MAX} disabled={locked} value={o} aria-label={`Obstacle ${i + 1}`}
+                  onInput={(e) => { const v = (e.currentTarget as HTMLInputElement).value; set({ obstacles: draft.obstacles.map((x, j) => (j === i ? v : x)) }); }} class={`${textInput} min-h-10`} data-five-answer={`obstacle-${i + 1}`} />
+              </label>
+            ))}
+          </div>
+          <div class="flex flex-col gap-2">
+            <span class={head3}>{QUESTIONS.limits}</span>
+            <div class="flex flex-col gap-2" role="radiogroup" aria-label={QUESTIONS.limits}>
+              {LIMITS.map((l) => (
+                <button type="button" key={l.key} role="radio" aria-checked={draft.limits === l.key} disabled={locked} onClick={() => set({ limits: l.key as Limit })} class={`${choice(draft.limits === l.key)} py-2`} data-five-limit={l.key}>{l.label}</button>
+              ))}
+            </div>
+          </div>
+          <div class="flex flex-col gap-1 border-t border-border pt-4">
+            <span class={head3}>Three questions about your health</span>
+            <ul class="m-0 flex list-none flex-col divide-y divide-border p-0">
+              {SCREEN_QUESTIONS.map((q) => (
+                <li key={q.key} class="grid grid-cols-1 items-center gap-x-4 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto]" data-five-screen={q.key}>
+                  <span class="text-[15px] leading-snug text-text">{q.text}</span>
+                  <span class="flex gap-2" role="radiogroup" aria-label={q.text}>
+                    {([["Yes", true], ["No", false]] as const).map(([word, v]) => (
+                      <button type="button" key={word} role="radio" aria-checked={draft.screen[q.key] === v} disabled={locked} onClick={() => set({ screen: { ...draft.screen, [q.key]: v } })}
+                        class={`${choice(draft.screen[q.key] === v)} min-w-[56px] text-center`} data-five-screen-answer={word.toLowerCase()}>{word}</button>
+                    ))}
+                  </span>
+                  {SCREEN_HELP[q.key] ? <span class="text-[12px] leading-snug text-text-2 sm:col-span-2">{SCREEN_HELP[q.key]}</span> : null}
+                </li>
+              ))}
+            </ul>
+            {lines.map((l) => <p key={l} class={small} data-five="effort-line">{l}</p>)}
+          </div>
+          {stepMissing("questions").length ? <Needed list={stepMissing("questions").map((m) => m.words)} /> : null}
+          {next("start", "Next: Initial assessment")}
+        </Panel>
+      ) : null}
+
+      {open === "start" ? (
+        <Panel step="start" state={states.start}>
+          <p class={small}>Where you start. Verve fills in what it already has. Type over a figure if today's is different.</p>
+          <ul class="m-0 flex list-none flex-col divide-y divide-border p-0" data-five="start-figures">
+            {BODY_KEYS.map((k) => {
+              const def = bodyDef(k), kn = known[k], value = touched[k] ? draft.figures[k] : kn ? fieldOf(k, kn.value) : "";
+              const s = starts[k];
+              return (
+                <li key={k} class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3" data-five-figure={k}>
+                  <label for={`five-start-${k}`} class="flex min-w-0 flex-col">
+                    <span class="text-[15px] font-medium text-text">{def.label}</span>
+                    <span class="text-[12px] leading-snug text-text-2">{s && !s.typed && kn ? `From your page, ${dayMonthLong(kn.on)}` : s?.typed ? "Typed today" : value.trim() ? "Type a figure, such as 88" : cap(def.how)}</span>
+                  </label>
+                  <span class="flex items-baseline gap-2">
+                    <input id={`five-start-${k}`} type="text" inputMode="decimal" autocomplete="off" disabled={locked} value={value}
+                      onInput={(e) => { const v = (e.currentTarget as HTMLInputElement).value; setTouched((t) => ({ ...t, [k]: true })); set({ figures: { ...draft.figures, [k]: v } }); }} class={figureInput} />
+                    <span class="w-6 text-[13px] text-text-2">{def.unit}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <FactRows rows={profileRows(person, fitness)} />
+          {stepMissing("start").length ? <Needed list={stepMissing("start").map((m) => m.words)} /> : null}
+          {next("target", "Next: Target")}
+        </Panel>
+      ) : null}
+
+      {open === "target" ? (
+        <Panel step="target" state={states.target}>
+          <div class="flex flex-col gap-2">
+            <span class={head3}>Your aim</span>
+            <div class="flex flex-col gap-2 sm:flex-row" role="radiogroup" aria-label="Your aim">
+              {AIMS.map((a) => (
+                <button type="button" key={a.key} role="radio" aria-checked={draft.aim === a.key} disabled={locked} onClick={() => set({ aim: a.key as Aim })} class={`${choice(draft.aim === a.key)} py-2 sm:flex-1`} data-five-aim={a.key}>{a.title}</button>
+              ))}
+            </div>
+            {draft.aim ? <p class={small} data-five="aim-line">{AIM_LINE[draft.aim]}</p> : <p class={small}>It says which way your three figures should move. It sets no weekly amount.</p>}
+          </div>
+          {draft.aim ? (
+            <ul class="m-0 flex list-none flex-col divide-y divide-border p-0" data-five="targets">
+              {BODY_KEYS.map((k) => {
+                const def = bodyDef(k), s = starts[k], held = askOf(draft.aim!, k) === "hold";
+                const problem = s ? targetProblem(k, eff, s.value, heightCm) : null;
+                const limit = k === "weight" && s && !held ? lowestWeight({ startKg: s.value, weeks: WEEKS, heightCm }) : null;
+                return (
+                  <li key={k} class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3" data-five-target={k}>
+                    <label for={`five-target-${k}`} class="flex min-w-0 flex-col">
+                      <span class="text-[15px] font-medium text-text">{def.label}</span>
+                      <span class="text-[12px] leading-snug text-text-2">{s ? <>Start <span class="t-figure-row text-text-2">{fieldOf(k, s.value)}</span> {def.unit}</> : `Add your ${def.label.toLowerCase()} in the step before`}</span>
+                    </label>
+                    {held
+                      ? <span class="flex items-baseline gap-2 text-right" data-five-held><span class="text-[13px] text-text-2">Held at</span><span class="t-figure-row text-text">{s ? fieldOf(k, s.value) : ""}</span><span class="w-6 text-[13px] text-text-2">{s ? def.unit : ""}</span></span>
+                      : <span class="flex items-baseline gap-2">
+                          <input id={`five-target-${k}`} type="text" inputMode="decimal" autocomplete="off" disabled={locked || !s} value={draft.targets[k]} aria-label={`${def.label} target`}
+                            onInput={(e) => set({ targets: { ...draft.targets, [k]: (e.currentTarget as HTMLInputElement).value } })} class={figureInput} />
+                          <span class="w-6 text-[13px] text-text-2">{def.unit}</span>
+                        </span>}
+                    {problem ? <span class="col-span-2 text-[13px] leading-snug text-text" data-five="refusal">{problem}</span>
+                      : limit?.ok && askOf(draft.aim!, k) === "lower" ? <span class="col-span-2 text-[12px] leading-snug text-text-2" data-five="limit">The lowest Verve will set is <span class="t-figure-row text-text-2">{limit.lowest.toFixed(1)}</span> kg.</span>
+                      : k !== "weight" && !held ? <span class="col-span-2 text-[12px] leading-snug text-text-2">Your own figure.</span> : null}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+          <p class={small} data-five="dates">Starts today, {dayMonthLong(days.starts_on)}. Week 1 begins on {weekdayDayMonth(days.firstMonday)}, and week {WEEKS} ends on {weekdayDayMonth(days.ends_on)}.</p>
+          <p class={small}>This is not medical advice.</p>
+          {offersEmail ? (
+            <label class="flex cursor-pointer items-start gap-3 border-t border-border pt-4" data-five="email">
+              <input type="checkbox" checked={emailMe} onChange={(e) => setEmailMe((e.currentTarget as HTMLInputElement).checked)} class="mt-0.5 h-5 w-5 shrink-0 accent-accent" />
+              <span class="flex min-w-0 flex-col">
+                <span class="text-[15px] font-medium text-text">Email me my week on Mondays</span>
+                <span class="text-[12px] leading-snug text-text-2">One email a week. One click in any email turns it off.</span>
+              </span>
+            </label>
+          ) : null}
+          <div class="flex flex-col gap-3 border-t border-border pt-4">
+            {missing.length ? (
+              <div class="flex flex-col gap-1.5" data-five="missing">
+                <span class="text-[14px] font-semibold text-text">Before you can start</span>
+                <ul class="m-0 flex list-none flex-col gap-1 p-0">
+                  {missing.map((m) => (
+                    <li key={`${m.step}-${m.words}`} class="flex flex-wrap items-baseline gap-x-2 text-[13px] leading-snug text-text-2">
+                      <span>{m.words}</span>
+                      {m.step !== "target" ? <button type="button" onClick={() => setOpen(m.step)} class="text-[13px] font-semibold text-accent-text hover:text-text">{stepOf(m.step).title}</button> : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <>
+                <p class={small} data-five="start-warning">Once you press Start, your answers, your aim and your targets cannot be changed.</p>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <button type="button" onClick={() => void start()} disabled={busy || waiting} class={primary} data-five="start-button" data-waiting={waiting ? "yes" : "no"}>{busy ? "Starting…" : "Start"}</button>
+                  {waiting && !problem ? <span class="text-[13px] text-text-2">Checking your horizons…</span> : null}
+                </div>
+              </>
+            )}
+            {problem ? <p class="m-0 text-[13px] leading-snug text-text" data-five="problem">{problem}</p> : null}
+          </div>
+        </Panel>
+      ) : null}
+
+      {open === "weeks" ? <Panel step="weeks" state={states.weeks}><p class={small} data-five="ahead">Your {WEEKS} weeks begin when you press Start. Each week shows what you did, beside your own week before.</p></Panel> : null}
+      {open === "final" ? <Panel step="final" state={states.final}><p class={small} data-five="ahead">In your last week you measure your weight, waist and hip again, and see where each ended.</p></Panel> : null}
+
+      <EatingLine />
+      {hasOthers ? <div class="flex flex-wrap items-center gap-x-5 gap-y-1"><button type="button" onClick={() => { clearSetup(); onCancel(); }} class={quietLink} data-five-link="cancel">Cancel</button></div> : null}
+    </div>
+  );
+}
+
+/** What an aim asks of the three figures, in one line. */
+const AIM_LINE: Record<Aim, string> = {
+  lose: "Your weight target is lower than where you start. Your waist and hip targets are your own.",
+  build: "All three targets are your own figures.",
+  maintain: "All three are held where they start.",
+};
+
+function Needed({ list }: { list: string[] }) {
+  return (
+    <div class="flex flex-col gap-1" data-five="needed">
+      <span class="text-[13px] font-semibold text-text">Still to fill in here</span>
+      <ul class="m-0 flex list-none flex-col gap-0.5 p-0">{list.map((w) => <li key={w} class="text-[13px] leading-snug text-text-2">{w}</li>)}</ul>
+    </div>
+  );
+}
+
+// ── a horizon: the five steps of one that exists ──
+
+/** A week's sessions: the day, the activity, its minutes, and what it counted as. */
+function Sessions({ rows, none }: { rows: SessionRow[]; none: string }) {
+  if (!rows.length) return <p class="m-0 text-[14px] text-text-2" data-five="no-sessions">{none}</p>;
+  return (
+    <ul class="m-0 flex list-none flex-col p-0" data-five="sessions">
+      {rows.map((s, i) => (
+        <li key={`${s.date}-${i}`} class={`grid grid-cols-[40px_minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 py-2 sm:grid-cols-[40px_minmax(0,1fr)_72px_150px] ${i ? "border-t border-border" : ""}`}>
+          <span class="text-[13px] text-text-2">{s.day}</span>
+          <span class="min-w-0 truncate text-[15px] text-text">{s.name}</span>
+          <span class="whitespace-nowrap text-right text-[14px] text-text">{s.minutes}</span>
+          <span class="col-span-2 col-start-2 text-[13px] text-text-2 sm:col-span-1 sm:col-start-auto sm:text-right">{s.counted}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One of the five: its name, what was done on one line, and under it the line beside last week. */
+function Done({ r }: { r: DoneRow }) {
+  return (
+    <li class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-3" data-done={r.key}>
+      <span class="text-[15px] font-medium text-text">{r.label}</span>
+      <span class="flex min-w-0 flex-col items-end text-right">
+        <span class="flex items-baseline gap-x-1.5 whitespace-nowrap">
+          {r.figure ? <span class="t-figure-row text-text">{r.figure}</span> : <span class="text-[13px] text-text-2">{NOTHING_YET}</span>}
+          {r.unit ? <span class="text-[13px] text-text-2">{r.unit}</span> : null}
+          {r.extra ? <span class="text-[13px] text-text-2">· {r.extra}</span> : null}
+        </span>
+        {r.compare ? <span class="text-[13px] leading-snug text-text-2" data-compare>{r.compare}</span> : null}
+      </span>
+    </li>
+  );
+}
+
+/** "Ways to do your zone 2": a few names for this person, where the band came from, and what decides on the day. */
+function WaysBlock({ ways, lines }: { ways: Ways; lines: string[] }) {
+  const w = waysWords(ways);
+  const notes = ways.state === "list" ? [...w.notes, ...lines] : w.notes;
+  return (
+    <div class="flex flex-col gap-2 rounded-[12px] border border-border bg-alt p-4" data-five="ways" data-ways={ways.state}>
+      <span class="text-[14px] font-semibold text-text">Ways to do your zone 2</span>
+      <p class={small}>{w.lead}</p>
+      {w.names.length ? <ul class="m-0 flex list-none flex-wrap gap-2 p-0" data-five="way-names">{w.names.map((n) => <li key={n} class="rounded-full border border-border bg-card px-3 py-1 text-[13px] font-medium text-text">{n}</li>)}</ul> : null}
+      {notes.map((n) => <p key={n} class={small}>{n}</p>)}
+    </div>
+  );
+}
+
+const PAST_SHORT: Record<DoneKey, string> = { steps: "Steps", zone1: "Zone 1", zone2: "Zone 2", strength: "Strength", dose: "Dose" };
+/** A finished week: its number and days and the five figures (three at a phone's width, all five once pressed). Pressing it opens its sessions. */
+function PastRow({ w, open, onToggle }: { w: PastDoneWeek; open: boolean; onToggle: () => void }) {
+  return (
+    <li data-week={w.week} class="border-t border-border first:border-t-0">
+      <button type="button" onClick={onToggle} aria-expanded={open} class="grid w-full grid-cols-1 gap-y-2 py-3 text-left sm:grid-cols-[132px_minmax(0,1fr)] sm:gap-x-4">
+        <span class="flex min-w-0 items-baseline justify-between gap-3 sm:flex-col sm:justify-start sm:gap-0">
+          <span class="text-[15px] font-medium text-text">Week {w.week}</span>
+          <span class="text-[12px] text-text-2">{w.dates}</span>
+        </span>
+        <span class="grid grid-cols-3 gap-x-3 gap-y-2 sm:grid-cols-5">
+          {w.cells.map((c) => (
+            <span key={c.key} data-cell={c.key} class={`min-w-0 flex-col ${DONE_KEYS_NARROW.includes(c.key) || open ? "flex" : "hidden sm:flex"}`}>
+              <span class="text-[12px] text-text-2">{PAST_SHORT[c.key]}</span>
+              {c.text ? <span class="flex flex-wrap items-baseline gap-x-1"><span class="t-figure-row text-text">{c.text}</span>{c.extra ? <span class="whitespace-nowrap text-[12px] text-text-2">{c.extra}</span> : null}</span>
+                : <span class="text-[13px] text-text-2">None</span>}
+            </span>
+          ))}
+        </span>
+      </button>
+      {open ? <div class="pb-3 sm:pl-[148px]" data-week-sessions><Sessions rows={w.sessions} none="No session was logged that week." /></div> : null}
+    </li>
+  );
+}
+
+/** The three figures of a horizon as a short table: where each started and its target; the end beside them once the Final step may show it. */
+function BodyTable({ rows, end }: { rows: BodyRow[]; end: boolean }) {
+  return (
+    <ul class="m-0 flex list-none flex-col divide-y divide-border p-0" data-five="body">
+      {rows.map((r) => (
+        <li key={r.key} class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 py-3" data-body={r.key}>
+          <span class="text-[15px] font-medium text-text">{r.label}</span>
+          <span class="flex flex-wrap items-baseline justify-end gap-x-2 text-right">
+            <span class="text-[13px] text-text-2">Start</span><span class="t-figure-row text-text">{r.start ?? "–"}</span>
+            <span class="text-[13px] text-text-2">{r.held ? "held at" : "target"}</span><span class="t-figure-row text-text">{r.target ?? "–"}</span>
+            <span class="text-[13px] text-text-2">{r.unit}</span>
+          </span>
+          {end && r.end ? (
+            <span class="col-span-2 flex flex-wrap items-baseline justify-end gap-x-2 text-right" data-body-end>
+              <span class="text-[13px] text-text-2">Ended at</span><span class="t-figure-row text-text">{r.end}</span><span class="text-[13px] text-text-2">{r.unit}{r.endOn ? `, on ${dayMonthLong(r.endOn)}` : ""}</span>
+              {r.word ? <span class="text-[13px] font-semibold text-good" data-word>{r.word}</span> : null}
+            </span>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, goTab, heart, reload, setNotice, kept, nothing, nav, onSettings, onSetAnother, waiting = false }: {
+  sb: SupabaseClient; h: HorizonFull; person: PersonData | null; today: string;
+  /** The reader owns the horizon; and is the person it is for, not only someone who looks after them. */ owner: boolean; self: boolean;
+  userId: () => Promise<string | null>;
+  /** The tab of "Weeks 1 to 12" in view, from the address, and the way to another. */ tab: HorizonTab; goTab: (t: HorizonTab) => void;
+  /** The zone 2 band in beats, from the person's own profile row (horizon/heartBand.ts): read by the page for the person the plan is for; null while it is being read, and for anyone else. */ heart: Heart | null;
+  reload: () => Promise<void>; setNotice: (s: string) => void;
+  /** The horizon is kept and no longer run: the one sentence that says so. */ kept: string | null;
+  /** What "This week" says before anything has arrived. */ nothing: string;
+  /** The person's horizons as chips, when they have more than one. */ nav?: ComponentChildren;
+  onSettings?: () => void; onSetAnother?: () => void;
+  /** The page is still on the copy this browser kept: nothing that writes may be pressed. */ waiting?: boolean;
+}) {
+  const aim = aimOf(h);
+  const states = stepStates({ horizon: h, aim, today, ends: endsWritten(h.targets) });
+  const [picked, setPicked] = useState<StepKey | null>(null);
+  useEffect(() => { setPicked(null); }, [h.id]);
+  // An address that names a tab of the weeks ("-past", "-plan") opens the weeks on it; any other opens the step in play.
+  const open = picked ?? (tab !== "now" ? "weeks" : openStep(states));
+
+  // The four answers and the three health questions: the person's alone, read once for the horizon. Until both have
+  // answered, and whenever a horizon that has them cannot be read, no activity is named (horizon/ways.ts).
+  const [answers, setAnswers] = useState<Answers | null>(null);
+  const [screen, setScreen] = useState<ScreenAnswers | null>(null);
+  const [asked, setAsked] = useState(false);
+  /** Both reads came back (horizon/fiveReady.ts loadAsked): "none on file" is then an answer, and not a read that failed. */
+  const [readOk, setReadOk] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setAsked(false); setReadOk(false); setAnswers(null); setScreen(null);
+    if (!owner) { setAsked(true); return; }
+    void loadAsked(sb, h.id).then((got) => {
+      if (!live) return;
+      setAnswers(got.answers); setScreen(got.screen); setReadOk(got.read); setAsked(true);
+    });
+    return () => { live = false; };
+  }, [h.id, owner]);
+  const fitness = person ? horizonFitness(person, h.targets, today) : null;
+  const outcome = screen ? screenOutcome(screen) : null;
+  const lines = effortLines(screen, answers?.limits ?? null);
+  // under the names of activities: what is said about effort, and not again what was left out
+  const effort = effortOnly(screen, answers?.limits ?? null);
+  // Nothing is named unless the answers were read. A horizon set on this page HAS both: without them in hand, nothing
+  // is named. One set before it may have none, and that is an answer only when the read itself came back.
+  const read = readOk && (!aim || (!!answers && !!screen));
+  // Named for the horizon's owner alone: the answers that rule a name out are theirs, and nobody else is given them.
+  const ways = useMemo<Ways | null>(() => (asked && owner ? waysFor({ mets: fitness?.value ?? null, limit: answers?.limits ?? null, outcome, read }) : null), [asked, owner, fitness?.value, answers?.limits, outcome, read]);
+  const week = useMemo(() => (person && open === "weeks" ? weekDone({ horizon: h, person, today }) : null), [person, h, today, open]);
+  const past = useMemo(() => (person && open === "weeks" && tab === "past" ? pastDone({ horizon: h, person, today }) : []), [person, h, today, open, tab]);
+  const [openWeek, setOpenWeek] = useState<number | null>(null);
+  const body = bodyRows(h.targets, aim);
+
+  // ── the Final step: each figure typed now, written once ──
+  const [ends, setEnds] = useState<Partial<Record<BodyKey, string>>>({});
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const toWrite = body.filter((r) => !r.end && r.id && typedNumber(ends[r.key]) != null);
+  async function keepEnds() {
+    if (busy || waiting || !toWrite.length) return;
+    setBusy(true); setProblem("");
+    for (const r of toWrite) {
+      const err = await saveEndFigure(sb, r.id!, typedNumber(ends[r.key])!, today);
+      if (err) { setBusy(false); setProblem(`${r.label} was not kept. ${err}`); await reload(); return; }
+    }
+    // the same figures as the person's own body rows for today; a failure costs the row, never the end
+    const uid = await userId();
+    const row = Object.fromEntries(toWrite.map((r) => [r.key === "weight" ? "weight_kg" : r.key === "waist" ? "waist_cm" : "hip_cm", typedNumber(ends[r.key])!])) as { weight_kg?: number; waist_cm?: number; hip_cm?: number };
+    if (uid) { const e = await keepBodyDay(sb, { user_id: uid, person_id: h.person_id, measured_on: today, ...row }); if (e) setNotice("Your figures are kept with your horizon. They were not added to your page."); }
+    setEnds({}); setBusy(false);
+    await reload();
+  }
+
+  const closed = !!h.closed_at;
+  return (
+    <div class="flex max-w-[760px] flex-col gap-4" data-five="horizon" data-aim={aim ?? "none"}>
+      {nav ?? null}
+      <div class="flex flex-col gap-1" data-five="head">
+        <h1 class="m-0 text-[20px] font-semibold text-text">{h.title}</h1>
+        <p class={small}>{headLine(h, today)}{closed ? " · stopped" : today > h.ends_on ? " · ended" : ""}</p>
+        {kept ? <p class={small} data-five="kept">{kept}</p> : null}
+        {owner && unfinishedStart(h) ? <p class="m-0 text-[13px] leading-snug text-text" data-five="unfinished">{UNFINISHED_WORDS}</p> : null}
+      </div>
+      <StepsRow states={states} open={open} onOpen={setPicked} />
+
+      {open === "questions" ? (
+        <Panel step="questions" state={states.questions}>
+          {!aim ? <p class={small} data-five="not-asked">{NOT_ASKED}</p>
+            : !owner ? <p class={small}>These answers are the person's own. They are not shown to anyone else.</p>
+            : !asked ? <div class="h-24 rounded-[12px] bg-alt" aria-busy="true" />
+            : !answers ? <p class={small} data-five="unread">Your answers could not be read just now. Open the page again to try once more.</p>
+            : (
+              <>
+                <p class={small}>As you answered when you started. Only you can read these.</p>
+                <dl class="m-0 flex flex-col gap-3" data-five="answers">
+                  <div class="flex flex-col gap-0.5"><dt class="text-[13px] text-text-2">{QUESTIONS.health_now}</dt><dd class="m-0 text-[15px] leading-relaxed text-text">{answers.health_now ?? "Left empty"}</dd></div>
+                  <div class="flex flex-col gap-0.5"><dt class="text-[13px] text-text-2">{QUESTIONS.health_wanted}</dt><dd class="m-0 text-[15px] leading-relaxed text-text">{answers.health_wanted ?? "Left empty"}</dd></div>
+                  <div class="flex flex-col gap-0.5"><dt class="text-[13px] text-text-2">{QUESTIONS.obstacles}</dt>
+                    <dd class="m-0 text-[15px] leading-relaxed text-text">{answers.obstacles.length ? <ol class="m-0 list-decimal pl-5">{answers.obstacles.map((o) => <li key={o}>{o}</li>)}</ol> : "Left empty"}</dd></div>
+                  <div class="flex flex-col gap-0.5"><dt class="text-[13px] text-text-2">{QUESTIONS.limits}</dt><dd class="m-0 text-[15px] leading-relaxed text-text">{LIMITS.find((l) => l.key === answers.limits)?.label ?? ""}</dd></div>
+                </dl>
+                {screen ? (
+                  <ul class="m-0 flex list-none flex-col divide-y divide-border border-t border-border p-0" data-five="screen">
+                    {SCREEN_QUESTIONS.map((q) => (
+                      <li key={q.key} class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-2.5"><span class="text-[14px] leading-snug text-text-2">{q.text}</span><span class="text-[15px] font-medium text-text">{yesNo(screen[q.key])}</span></li>
+                    ))}
+                  </ul>
+                ) : null}
+                {lines.map((l) => <p key={l} class={small} data-five="effort-line">{l}</p>)}
+              </>
+            )}
+        </Panel>
+      ) : null}
+
+      {open === "start" ? (
+        <Panel step="start" state={states.start}>
+          {!aim ? <p class={small} data-five="not-asked">{NOT_ASKED}</p> : (
+            <>
+              <p class={small}>Where you started, on {dayMonthLong(h.starts_on)}.</p>
+              <ul class="m-0 flex list-none flex-col divide-y divide-border p-0" data-five="start-figures">
+                {body.map((r) => (
+                  <li key={r.key} class="grid grid-cols-[104px_minmax(0,1fr)] items-baseline gap-x-4 py-2.5" data-body={r.key}>
+                    <span class="text-[14px] text-text-2">{r.label}</span>
+                    <span class="flex items-baseline gap-1.5"><span class="t-figure-row text-text">{r.start ?? "–"}</span><span class="text-[13px] text-text-2">{r.unit}</span></span>
+                  </li>
+                ))}
+              </ul>
+              <FactRows rows={profileRows(person, fitness)} />
+            </>
+          )}
+        </Panel>
+      ) : null}
+
+      {open === "target" ? (
+        <Panel step="target" state={states.target}>
+          {aim ? (
+            <>
+              <div class="flex flex-col gap-1"><span class="text-[13px] text-text-2">Your aim</span><span class="text-[17px] font-semibold text-text" data-five="aim">{AIMS.find((a) => a.key === aim)?.title}</span></div>
+              <BodyTable rows={body} end={false} />
+              <p class={small} data-five="locked">{lockedWords(h)}</p>
+              <p class={small}>This is not medical advice.</p>
+            </>
+          ) : (
+            <>
+              {unfinishedStart(h) ? <p class="m-0 text-[13px] leading-snug text-text" data-five="unfinished">{UNFINISHED_WORDS}</p>
+                : <p class={small} data-five="older-target">This horizon was set with its own targets, before Horizon aimed at weight, waist and hip. They are kept as they were set.</p>}
+              <ul class="m-0 flex list-none flex-col divide-y divide-border p-0" data-five="older-targets">
+                {h.targets.map((t) => (
+                  <li key={t.id} class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-2.5">
+                    <span class="text-[15px] font-medium text-text">{t.label}</span>
+                    <span class="flex flex-wrap items-baseline justify-end gap-x-1.5 text-right"><span class="text-[13px] text-text-2">target</span><span class="t-figure-row text-text">{Number(t.target_value).toLocaleString("en-GB")}</span><span class="text-[13px] text-text-2">{t.unit ?? ""}</span></span>
+                  </li>
+                ))}
+              </ul>
+              {!h.targets.length ? <p class={small}>It has no target on file.</p> : null}
+              <p class={small}>Its weeks show what was done, beside the week before.</p>
+            </>
+          )}
+        </Panel>
+      ) : null}
+
+      {open === "weeks" ? (
+        <Panel step="weeks" state={states.weeks}>
+          <div class="grid w-full grid-cols-3 gap-1 rounded-[12px] border border-border bg-alt p-1" role="tablist" aria-label="Your weeks" data-five="tabs">
+            {HORIZON_TABS.map(([key, label]) => (
+              <button type="button" role="tab" aria-selected={tab === key} key={key} onClick={() => goTab(key)} data-five-tab={key}
+                class={`min-h-10 rounded-[9px] px-1 text-[14px] font-semibold ${tab === key ? "bg-card text-text shadow-sm" : "text-text-2 hover:text-text"}`}>{label}</button>
+            ))}
+          </div>
+
+          {tab === "now" ? (
+            <div class="flex flex-col gap-4" data-five="now">
+              {week ? (
+                <>
+                  <p class={small} data-five="week-days">{week.line ?? `Week ${week.week} of ${week.weeks}, ${daysWords(week.from, week.to)}.`}</p>
+                  <p class={small} data-five="week-how">{week.whole ? `What ${owner ? "you did" : "was done"}, beside the week before.` : `What ${owner ? "you did" : "was done"} so far, beside the same days of last week.`}</p>
+                  {!week.arrived ? <p class={small} data-five="nothing">{nothing}</p> : null}
+                  <ul class="m-0 flex list-none flex-col divide-y divide-border p-0" data-five="done">
+                    {week.rows.flatMap((r) => [
+                      <Done r={r} key={r.key} />,
+                      ...(r.key === "zone2" && ways ? [<li class="py-3" key="ways"><WaysBlock ways={ways} lines={effort} /></li>] : []),
+                    ])}
+                  </ul>
+                  <div class="flex flex-col gap-2 border-t border-border pt-4">
+                    <span class={head3}>{owner ? "Your sessions this week" : "Sessions this week"}</span>
+                    <Sessions rows={person ? sessionRows(person, week.from, addDay(week.to)) : []} none={NO_SESSIONS} />
+                  </div>
+                </>
+              ) : <p class={small}>This week cannot be shown yet.</p>}
+            </div>
+          ) : null}
+
+          {tab === "past" ? (
+            <div class="flex flex-col gap-2" data-five="past">
+              {past.length ? (
+                <>
+                  <p class={small}>Each finished week, as {owner ? "you did it" : "it was done"}. <span class="sm:hidden">Press a week for all five figures and its sessions.</span><span class="hidden sm:inline">Press a week for its sessions.</span></p>
+                  <ul class="m-0 flex list-none flex-col p-0">{past.map((w) => <PastRow key={w.week} w={w} open={openWeek === w.week} onToggle={() => setOpenWeek(openWeek === w.week ? null : w.week)} />)}</ul>
+                </>
+              ) : <p class={small} data-five="no-past">No week is finished yet. Each one is listed here once it ends, Week 1 to Week {week?.weeks ?? WEEKS}.</p>}
+            </div>
+          ) : null}
+
+          {tab === "plan" ? (
+            <div class="flex flex-col gap-4" data-five="plan">
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="flex flex-col gap-1 rounded-[12px] border border-border p-4" data-plan="fitness">
+                  <span class="text-[13px] text-text-2">{self ? "Your" : "Their"} fitness</span>
+                  {fitness ? <span class="flex items-baseline gap-1.5"><span class="t-figure text-text">{fitness.value.toFixed(1)}</span><span class="text-[13px] text-text-2">METs</span></span> : <span class="text-[15px] font-medium text-text">No test on file</span>}
+                  <span class={small}>{fitness ? `From the fitness test of ${dayMonthLong(fitness.on)}. The retest is in the Verve app.` : "A fitness test is taken in the Verve app."}</span>
+                </div>
+                <div class="flex flex-col gap-1 rounded-[12px] border border-border p-4" data-plan="aim">
+                  <span class="text-[13px] text-text-2">{self ? "Your" : "Their"} aim</span>
+                  <span class="text-[17px] font-semibold leading-snug text-text">{aim ? AIMS.find((a) => a.key === aim)?.title : h.title}</span>
+                  <span class={small}>{aim ? AIM_LINE[aim] : "Set before Horizon had aims."}</span>
+                </div>
+              </div>
+              {ways && ways.state === "doctor" ? null : (
+                <div class="flex flex-col gap-1 rounded-[12px] border border-border p-4" data-plan="zone2">
+                  <span class="text-[13px] text-text-2">Zone 2, by heart rate</span>
+                  {!self ? <span class={small}>The range in beats is shown to the person the plan is for.</span>
+                    : heart?.kind === "beats" ? <span class="flex flex-wrap items-baseline gap-x-1.5"><span class="t-figure text-text">{heart.band.low} to {heart.band.high}</span><span class="text-[13px] text-text-2">beats a minute</span></span>
+                    : heart?.kind === "effort" ? <span class="text-[17px] font-semibold text-text">A steady effort</span>
+                    : heart ? <span class="text-[15px] font-medium text-text">No range in beats yet</span>
+                    : <span class="block h-7 w-40 rounded-[8px] bg-alt" aria-busy="true" />}
+                  <span class={small}>{STEADY_FEEL}</span>
+                  {self && heart && heartSource(heart) ? <span class={small}>{heartSource(heart)}</span> : null}
+                </div>
+              )}
+              {ways ? <WaysBlock ways={ways} lines={effort} /> : null}
+            </div>
+          ) : null}
+        </Panel>
+      ) : null}
+
+      {open === "final" ? (
+        <Panel step="final" state={states.final}>
+          {!aim ? <p class={small} data-five="not-asked">{NOT_ASKED}</p>
+            : !finalOpen(h, today) ? <p class={small} data-five="final-waits">{finalWaits(h)}</p>
+            : (
+              <>
+                <p class={small}>Measure again, and type each figure. Each is kept once and cannot be changed.</p>
+                <BodyTable rows={body} end={true} />
+                {owner && body.some((r) => !r.end) ? (
+                  <>
+                    <ul class="m-0 flex list-none flex-col divide-y divide-border border-t border-border p-0" data-five="ends">
+                      {body.filter((r) => !r.end).map((r) => (
+                        <li key={r.key} class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-3" data-five-end={r.key}>
+                          <label for={`five-end-${r.key}`} class="text-[15px] font-medium text-text">{r.label} today</label>
+                          <span class="flex items-baseline gap-2">
+                            <input id={`five-end-${r.key}`} type="text" inputMode="decimal" autocomplete="off" disabled={busy || waiting} value={ends[r.key] ?? ""}
+                              onInput={(e) => setEnds({ ...ends, [r.key]: (e.currentTarget as HTMLInputElement).value })} class={figureInput} />
+                            <span class="w-6 text-[13px] text-text-2">{r.unit}</span>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    {toWrite.length ? (
+                      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <button type="button" onClick={() => void keepEnds()} disabled={busy || waiting} class={primary} data-five="keep-ends">{busy ? "Keeping…" : toWrite.length === 1 ? "Keep this figure" : "Keep these figures"}</button>
+                        {waiting ? <span class="text-[13px] text-text-2">Checking your horizons…</span> : null}
+                      </div>
+                    ) : null}
+                  </>
+                ) : null}
+                {problem ? <p class="m-0 text-[13px] leading-snug text-text" data-five="problem">{problem}</p> : null}
+                <p class={small}>Your fitness retest is taken in the Verve app.</p>
+              </>
+            )}
+        </Panel>
+      ) : null}
+
+      <EatingLine />
+      {onSettings || onSetAnother ? (
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-1" data-five="links">
+          {onSettings ? <button type="button" onClick={onSettings} class={linkClass} data-five-link="settings">Settings</button> : null}
+          {onSetAnother ? <button type="button" onClick={onSetAnother} class={quietLink} data-five-link="another">Set another horizon</button> : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const addDay = (d: string) => { const x = new Date(d + "T00:00:00"); x.setDate(x.getDate() + 1); return x.toLocaleDateString("en-CA"); };

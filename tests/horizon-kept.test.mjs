@@ -95,7 +95,14 @@ test("the page opens on the kept copy, the server's answer replaces it, and noth
   assert.match(simple, /disabled=\{deleting \|\| waiting\}/);
   assert.match(view, /if \(!simpleOn \|\| !owner \|\| !!h\.closed_at \|\| !programme \|\| !person \|\| waiting\) return null;/);
   assert.match(view, /if \(!owner \|\| closed \|\| h\.timezone \|\| waiting\) return;/);
-  assert.match(view, /: waiting && \(showSetup \|\| \(!!current && isDone\(current\)\)\)\n\s+\? calm/);
+  // (a horizon read to its date by the Guide; one set on the page in five steps is not that page's: 28 November 2026)
+  assert.match(view, /: waiting && \(showSetup \|\| readToDate\)\n\s+\? calm/);
+  // the page in five steps writes in two places, and both wait: Start, and the figures at the end
+  const five = read("../src/my-health/views/FiveSteps.tsx");
+  assert.match(five, /if \(busy \|\| waiting\) return;\n\s+const targets = startTargets\(/);
+  assert.match(five, /disabled=\{busy \|\| waiting\} class=\{primary\} data-five="start-button"/);
+  assert.match(five, /if \(busy \|\| waiting \|\| !toWrite\.length\) return;/);
+  assert.match(five, /disabled=\{busy \|\| waiting\} class=\{primary\} data-five="keep-ends"/);
   // and one quiet line says why, where a control is held
   assert.ok(simple.includes("Checking for changes…") && quick.includes("Checking your horizons…"));
 });
@@ -106,5 +113,8 @@ test("a tab change leaves the page where it is: only a hidden page of 18 Novembe
   assert.match(view, /if \(HORIZON_OLD_PAGES && isOldPage\(pg\)\) \{ try \{ document\.getElementById\("horizonroot"\)\?\.scrollIntoView/);
   assert.doesNotMatch(simple, /scrollIntoView|scrollTo\(/);
   // the only scrolls to the top left in the pane are where a wholly different screen opens: a horizon just started, or the set-up for the next one
-  assert.equal((view.match(/window\.scrollTo\(\{ top: 0 \}\)/g) ?? []).length, 3);
+  // (four since 28 November 2026: a horizon just started on the page in five steps is the fourth)
+  assert.equal((view.match(/window\.scrollTo\(\{ top: 0 \}\)/g) ?? []).length, 4);
+  // the five steps change in place too: a step or a tab pressed moves nothing
+  assert.doesNotMatch(read("../src/my-health/views/FiveSteps.tsx"), /scrollIntoView|scrollTo\(/);
 });
