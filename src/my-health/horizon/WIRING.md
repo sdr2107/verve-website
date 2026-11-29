@@ -381,6 +381,12 @@ page is step 4.
    kind, the months, or any target (`horizons_start_guard`, `horizon_targets_start_guard`). A step that failed
    before it can simply be tried again; nothing is locked until the aim is in.
 
+Since 29 November 2026 the writes go through `startNow.ts runStart`: step 2's two writes are sent together, the aim
+waits for both, and the figures typed today and the Monday email are sent after the aim without being waited for.
+The page then draws the Weeks step at once from `startedHorizon` (what was asked for, with the aim) and reads the
+horizons again behind it with `listHorizons(…, again)`, which never joins a read that left before Start; until that
+read lands the page is not written on (the same `waiting` as the kept copy). Three waits where there were seven.
+
 **After Start a person can still:** change the check-in switches, the email switch, the title and the time zone;
 delete the horizon (its targets and answers go with it); and, in the last week, write each target's figure at the
 end once (`saveEndFigure`). The function can still move the date (a pause).

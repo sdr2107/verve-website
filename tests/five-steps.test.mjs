@@ -247,13 +247,19 @@ test("what Start hands the function: twelve weeks, the three body targets, no we
   assert.equal(answersOfDraft(full({ limits: null })), null);
 });
 
-test("Start writes in WIRING.md's order: the horizon, the answers and the health questions, then the aim, last", () => {
+test("Start writes in WIRING.md's order through ../horizon/startNow.ts: the horizon, the answers with the health questions, then the aim, last", () => {
   const view = read("../src/my-health/views/FiveSteps.tsx");
-  const at = (s) => { const i = view.indexOf(s); assert.ok(i > 0, s); return i; };
-  const order = [at("await startHorizon(sb, startPayload("), at("await saveAnswers(sb, id, uid, answers)"), at("await saveScreen(sb, id, uid,"), at("await setAim(sb, id, aim)"), at("await keepBodyDay(sb, { user_id: uid, person_id: personId"), at("await onStarted(id)")];
+  const now = read("../src/my-health/horizon/startNow.ts");
+  const at = (src, s) => { const i = src.indexOf(s); assert.ok(i > 0, s); return i; };
+  // the page hands the writes to runStart and draws the horizon it gets back
+  const order = [at(view, "const out = await runStart({ startedId, answersKept, writes: {"), at(view, "start: () => startHorizon(sb, payload)"), at(view, "answers: (id) => saveAnswers(sb, id, uid, answers)"),
+    at(view, "screen: (id) => saveScreen(sb, id, uid, eff.screen as ScreenAnswers)"), at(view, "aim: (id) => setAim(sb, id, aim)"), at(view, "await onStarted(out.id, startedHorizon({")];
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  // in runStart: the start, then the answers and the health answers together, then the aim alone, then what may cost a line
+  const steps = [at(now, "const res = await a.writes.start();"), at(now, "await Promise.all(["), at(now, "const aimErr = await a.writes.aim(id);"), at(now, "a.writes.afterwards ?? []")];
+  assert.deepEqual(steps, [...steps].sort((a, b) => a - b));
   // a write that fails stops Start before the aim is written; pressing Start again picks up the same horizon
-  assert.match(view, /let id = startedId;\s+if \(!id\) \{/);
+  assert.match(now, /let id = a\.startedId;\s+if \(!id\) \{/);
   assert.match(view, /disabled=\{busy \|\| waiting \|\| missing\.length > 0\} aria-disabled=\{busy \|\| waiting \|\| missing\.length > 0\}\s+class=\{missing\.length \? quietNext : primary\} data-five="start-button"/);
   // the hip goes to the function with the other two: the page adds no target of its own
   assert.doesNotMatch(view, /addTarget|updateTarget|removeTarget|updateHorizon|saveProgramme|saveGuidePlan/);

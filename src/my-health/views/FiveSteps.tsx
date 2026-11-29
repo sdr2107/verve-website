@@ -53,6 +53,7 @@ import { loadWeekly, saveWeekly } from "../accountApi.ts";
 import type { WeeklyState } from "../account.ts";
 import { clearSetup } from "../horizon/setupCards.ts";
 import { clearWayIn } from "./Programme.tsx";
+import { runStart, startedHorizon, stopWords } from "../horizon/startNow.ts";
 
 const browserZone = (): string | null => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch { return null; } };
 
@@ -162,7 +163,8 @@ function FactRows({ rows }: { rows: Fact[] }) {
 
 export function FiveSetup({ sb, person, today, personId, userId, onStarted, onError, onCancel, hasOthers, onNote, waiting = false }: {
   sb: SupabaseClient; person: PersonData | null; today: string; personId: string; userId: () => Promise<string | null>;
-  onStarted: (id: string) => Promise<void>; onError: (e: ApiError, retry: () => void) => boolean; onCancel: () => void; hasOthers: boolean;
+  /** Start has finished: the horizon's id, and the horizon as Start drew it, to show at once while the page reads it again (../horizon/startNow.ts). */
+  onStarted: (id: string, started?: HorizonFull) => Promise<void>; onError: (e: ApiError, retry: () => void) => boolean; onCancel: () => void; hasOthers: boolean;
   onNote?: (words: string) => void;
   /** The page is still on the copy this browser kept (horizon/kept.ts): Start waits for the server's own answer. */ waiting?: boolean;
 }) {
@@ -208,35 +210,34 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
     const targets = startTargets(eff, known, today), answers = answersOfDraft(eff), aim = eff.aim;
     if (!targets || !answers || !aim || !outcomeOf(eff.screen) || missing.length) return;
     setBusy(true); setProblem("");
-    const stop = (words: string) => { setBusy(false); setProblem(words); };
     const uid = await userId();
-    if (!uid) return stop("Sign in again to continue.");
-    // 1. the horizon and its three targets: the function's
-    let id = startedId;
-    if (!id) {
-      const res = await startHorizon(sb, startPayload({ personId, today, aim, targets, timezone: browserZone() }));
-      if (!res.ok) { setBusy(false); if (!onError(res.error, () => void start())) setProblem(res.detail ? `${ERROR_WORDS[res.error]} ${res.detail}` : ERROR_WORDS[res.error]); return; }
-      id = res.data.id; setStartedId(id);
-    }
-    // 2. the four answers, kept once, and the three health questions
-    if (!answersKept) {
-      const err = await saveAnswers(sb, id, uid, answers);
-      if (err && !/duplicate|unique/i.test(err)) return stop(`Your answers could not be kept, so the horizon has not started. Press Start again. (${err})`);
-      setAnswersKept(true);
-    }
-    const screenErr = await saveScreen(sb, id, uid, eff.screen as ScreenAnswers);
-    if (screenErr) return stop(`Your health answers could not be kept, so the horizon has not started. Press Start again. (${screenErr})`);
-    // 3. the aim, last: from here the database keeps the aim, the dates and the targets as they are
-    const aimErr = await setAim(sb, id, aim);
-    if (aimErr) return stop(`The horizon could not be started. Press Start again. (${aimErr})`);
-    // what follows can cost a line and never the start: the figures typed today as the person's own body rows, and the Monday email
-    const notes: string[] = [];
+    if (!uid) { setBusy(false); setProblem("Sign in again to continue."); return; }
+    // three waits, the aim alone and last, then the Weeks step drawn at once (../horizon/startNow.ts)
+    const payload = startPayload({ personId, today, aim, targets, timezone: browserZone() });
     const typed = Object.fromEntries(BODY_KEYS.filter((k) => starts[k]?.typed).map((k) => [k === "weight" ? "weight_kg" : k === "waist" ? "waist_cm" : "hip_cm", starts[k]!.value])) as { weight_kg?: number; waist_cm?: number; hip_cm?: number };
-    if (Object.keys(typed).length) { const e = await keepBodyDay(sb, { user_id: uid, person_id: personId, measured_on: today, ...typed }); if (e) notes.push("the figures you typed were not added to your page. Your horizon has them."); }
-    if (offersEmail && emailMe) { const w = await saveWeekly(sb, uid, true, browserZone()); if (w.state !== "on") notes.push("the Monday email was not switched on. Settings has the switch."); }
+    const afterwards: (() => Promise<string | null>)[] = [];
+    if (Object.keys(typed).length) afterwards.push(async () => ((await keepBodyDay(sb, { user_id: uid, person_id: personId, measured_on: today, ...typed })) ? "the figures you typed were not added to your page. Your horizon has them." : null));
+    if (offersEmail && emailMe) afterwards.push(async () => ((await saveWeekly(sb, uid, true, browserZone())).state !== "on" ? "the Monday email was not switched on. Settings has the switch." : null));
+    const out = await runStart({ startedId, answersKept, writes: {
+      start: () => startHorizon(sb, payload),
+      answers: (id) => saveAnswers(sb, id, uid, answers),
+      screen: (id) => saveScreen(sb, id, uid, eff.screen as ScreenAnswers),
+      aim: (id) => setAim(sb, id, aim),
+      afterwards,
+    } });
+    if (!out.ok) {
+      if (out.id) setStartedId(out.id);
+      setAnswersKept(out.answersKept);
+      setBusy(false);
+      const stop = out.stop;
+      if (stop.stage === "start" && onError(stop.error, () => void start())) return;
+      setProblem(stopWords(stop, (e, detail) => (detail ? `${ERROR_WORDS[e]} ${detail}` : ERROR_WORDS[e])));
+      return;
+    }
+    setStartedId(out.id); setAnswersKept(true);
     forgetAccess(); clearWayIn(); clearSetup();
-    if (notes.length) onNote?.(`Your horizon has started. One part was not kept: ${notes[0]}`);
-    await onStarted(id);
+    void out.notes.then((notes) => { if (notes.length) onNote?.(`Your horizon has started. One part was not kept: ${notes[0]}`); });
+    await onStarted(out.id, startedHorizon({ id: out.id, userId: uid, payload, aim }));
     setBusy(false);
   }
 
