@@ -62,7 +62,7 @@ test("a horizon can be started on the page only when the database and the functi
 
 test("five steps, in one order, each with a full name and one word for a phone", () => {
   assert.deepEqual(STEPS.map((s) => s.key), ["questions", "start", "target", "weeks", "final"]);
-  assert.deepEqual(STEPS.map((s) => s.title), ["Questionnaire", "Initial assessment", "Target", "Weeks 1 to 12", "Final assessment"]);
+  assert.deepEqual(STEPS.map((s) => s.title), ["Questionnaire", "Initial assessment", "Set target", "Weeks 1 to 12", "Final assessment"]);
   assert.deepEqual(STEPS.map((s) => s.short), ["Questions", "Start", "Target", "Weeks", "Final"]);
   for (const s of STEPS) assert.doesNotMatch(s.short, /\s/, "one word");
   assert.equal(WEEKS, 12);

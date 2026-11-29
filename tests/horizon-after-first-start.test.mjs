@@ -136,7 +136,7 @@ test("the hip on Target: the lowest hip that keeps the ratio from rising, said a
   assert.doesNotMatch(read("../src/my-health/horizon/fiveSteps.ts"), /hipSuggestion|bodyScales/, "Start's rules do not read the suggestion");
 });
 
-test("This week: one line in the short first week, none in a whole week; Monday's email keeps its words", () => {
+test("This week: one line in the week it is set in, none in a whole week; the email says that week in the same words, past", () => {
   const first = { week: null, from: "2026-11-29", to: "2026-11-29", line: "A short first week, Sun 29 Nov. Week 1 begins on Monday 30 November." };
   assert.equal(pageWeekLine(first, "2026-11-29"), "Week 1 starts on Monday 30 November.");
   assert.equal(pageWeekLine({ week: 3, from: "2026-12-14", to: "2026-12-20", line: null }, "2026-11-29"), null);
@@ -148,8 +148,10 @@ test("This week: one line in the short first week, none in a whole week; Monday'
   // "Ways to do your zone 2" is drawn under Your plan only
   assert.equal((view.match(/<WaysBlock /g) ?? []).length, 1);
   assert.match(view, /\{ways \? <WaysBlock ways=\{ways\} lines=\{effort\} \/> : null\}/);
-  // the email's words, unchanged
-  assert.match(read("../src/my-health/horizon/weekDone.ts"), /`A short first week, \$\{daysWords\(span\.from, span\.to\)\}\. Week 1 begins on \$\{weekdayDayMonth\(upto\)\}\.`/);
+  // the page and the email say the week it is set in with one sentence, the email in the past (29 November 2026)
+  const done = read("../src/my-health/horizon/weekDone.ts");
+  assert.match(done, /: first \? keepWeekLine\(from, span\.to\)/);
+  assert.match(done, /const line = short === "first" \? keepWeekLine\(from, span\.to, "was"\)/);
 });
 
 test("Settings is drawn for the team and where it holds more than the email; for a member the email sits at the foot", () => {
@@ -184,4 +186,16 @@ test("the finished questionnaire: each question larger and darker than its answe
   assert.equal((view.match(/<dd class=\{ANSWER\}>/g) ?? []).length, 4);
   assert.match(view, /const head3 = "m-0 text-\[15px\] font-semibold text-text";/);
   assert.match(view, /const ANSWER = "m-0 text-\[14px\] leading-relaxed text-text-2";/);
+});
+
+test("the Monday email's switch sits under the three tabs of the weeks, and not under Final (29 November 2026)", () => {
+  const view = read("../src/my-health/views/FiveSteps.tsx");
+  const weeks = view.slice(view.indexOf('<Panel step="weeks"'), view.indexOf('{open === "final" ? ('));
+  const final = view.slice(view.indexOf('{open === "final" ? ('), view.indexOf("<EatingLine />"));
+  const foot = view.slice(view.indexOf("<EatingLine />"), view.indexOf("<EatingLine />") + 400);
+  // inside the weeks panel, after the last tab's content, so it is the same whichever tab is open
+  assert.ok(weeks.indexOf('{email ? <EmailFoot email={email} waiting={waiting} /> : null}') > weeks.indexOf('{tab === "plan" ? ('));
+  assert.doesNotMatch(final, /EmailFoot/);
+  assert.doesNotMatch(foot, /EmailFoot/);
+  assert.equal((view.match(/<EmailFoot /g) ?? []).length, 1);
 });

@@ -8,6 +8,7 @@ import { derivePerson } from "../src/my-health/derive/person.ts";
 import { addDays } from "../src/my-health/derive/format.ts";
 import { doneOf } from "../src/my-health/horizon/guidePlan.ts";
 import { BODY_KEYS } from "../src/my-health/horizon/bodyTargets.ts";
+import { sessionRows } from "../src/my-health/horizon/simple.ts";
 import { endsWritten, twelveWeeksFrom } from "../src/my-health/horizon/fiveSteps.ts";
 import {
   DONE_KEYS, DONE_KEYS_EMAIL, DONE_KEYS_NARROW, DONE_LABEL, FINAL_OPEN, NOTHING_YET, START_KEYS, compareWords, doneBetween, figureWords, finalLine, finalWritten, pastDone, startLines, weekDone, weekEnded,
@@ -132,11 +133,28 @@ test("before anything has arrived the week says so, and every row is empty", () 
   for (const r of w.rows) assert.deepEqual([r.figure, r.compare], [null, null]);
 });
 
-test("the short first week has no number, and says when week 1 begins", () => {
-  const w = weekDone({ horizon: H, person: person({ sessions: [["2026-11-28", "Walk", "aerobic", 30, 20]] }), today: "2026-11-29" });
-  assert.deepEqual([w.from, w.to, w.week, w.weeks], ["2026-11-28", "2026-11-29", null, 12]);
-  assert.equal(w.line, "A short first week, Sat 28 to Sun 29 Nov. Week 1 begins on Monday 30 November.");
-  assert.equal(w.rows[2].figure, "20");
+test("the week a horizon is set in is shown whole, from its Monday, sessions before Start too, with no number", () => {
+  // set on Saturday 28 November; a walk on Monday 23 November, before Start, counts in this week (the founder, 29 November 2026)
+  const asha = person({ sessions: [["2026-11-23", "Walk", "aerobic", 30, 15], ["2026-11-28", "Walk", "aerobic", 30, 20]] });
+  const w = weekDone({ horizon: H, person: asha, today: "2026-11-29" });
+  assert.deepEqual([w.from, w.to, w.week, w.weeks, w.arrived], ["2026-11-23", "2026-11-29", null, 12, true]);
+  assert.equal(w.line, "This week, Mon 23 to Sun 29 Nov, is yours to keep: it shows all you did from Monday, before you pressed Start too. Your twelve weeks begin on Monday 30 November.");
+  assert.equal(w.rows[2].figure, "35", "zone 2 of both walks, the one before Start too");
+  assert.equal(sessionRows(asha, w.from, addDays(w.to, 1)).length, 2, "the page lists every session of the week");
+});
+
+test("the week a horizon is set in reads the app's own week row, as the app shows it", () => {
+  const asha = person({ sessions: [["2026-11-24", "Walk", "aerobic", 30, 15]], weeks: [{ week_start: "2026-11-23", source: "sync", synced_at: "2026-11-29T09:02:38Z", dose_met_min: 800, zone1_min: 26, zone2_min: 65, strength_sessions: 0, strength_min: 0, workouts: 1, met_hours: 13.3, minutes: 30 }] });
+  const w = weekDone({ horizon: H, person: asha, today: "2026-11-29" });
+  const of = (k) => w.rows.find((r) => r.key === k).figure;
+  assert.deepEqual([of("zone1"), of("dose")], ["26", "800"]);
+});
+
+test("a week with nothing in it is blank, and still says the twelve weeks begin on Monday", () => {
+  const w = weekDone({ horizon: H, person: person(), today: "2026-11-29" });
+  assert.equal(w.arrived, false);
+  for (const r of w.rows) assert.equal(r.figure, null);
+  assert.match(w.line, /Your twelve weeks begin on Monday 30 November\.$/);
 });
 
 test("past its date a horizon shows its last week, finished", () => {
@@ -192,16 +210,18 @@ test("Monday's email: nothing is asked of a finished week either", () => {
   for (const r of e.rows) assert.doesNotMatch([r.figure, r.unit, r.extra, r.compare].filter(Boolean).join(" "), /\bof\b|short|reach|asked|goal|target/i, r.key);
 });
 
-test("Monday's email: the short first week is its own days, beside the same days a week earlier, and says when week 1 begins", () => {
-  // set on Saturday 28 November: the stretch is Saturday and Sunday
+test("Monday's email: the week the horizon was set in is the whole week from its Monday, as the page showed it, beside the week before", () => {
+  // set on Saturday 28 November: the week is Monday 23 to Sunday 29 November, days before Start too
   const asha = person({ sessions: [["2026-11-28", "Walk", "aerobic", 30, 20], ["2026-11-21", "Walk", "aerobic", 20, 12]], days: [["2026-11-28", 7000, 20], ["2026-11-29", 5000, 10], ["2026-11-21", 6000, 20], ["2026-11-22", 4000, 20]] });
   const e = weekEnded({ horizon: H, person: asha, weekStart: "2026-11-23" });
-  assert.deepEqual([e.from, e.to, e.week, e.whole, e.short, e.last, e.lastBegins], ["2026-11-28", "2026-11-29", null, false, "first", false, false]);
-  assert.equal(e.line, "A short first week, Sat 28 to Sun 29 Nov. Week 1 begins on Monday 30 November.");
+  assert.deepEqual([e.from, e.to, e.week, e.whole, e.short, e.last, e.lastBegins], ["2026-11-23", "2026-11-29", null, true, "first", false, false]);
+  assert.equal(e.line, "This week, Mon 23 to Sun 29 Nov, was yours to keep: it showed all you did from Monday, before you pressed Start too. Your twelve weeks begin on Monday 30 November.");
+  const page = weekDone({ horizon: H, person: asha, today: "2026-11-29" });
+  assert.deepEqual(e.rows.map((r) => r.figure), page.rows.map((r) => r.figure), "the email's figures are the page's");
   assert.deepEqual(e.rows.filter((r) => r.figure).map(say).slice(0, 3), [
-    ["Steps", "6,000", "a day", null, "1,000 more than the same days the week before"],
-    ["Zone 1", "30", "min", null, "10 fewer than the same days the week before"],
-    ["Zone 2", "20", "min", null, "8 more than the same days the week before"],
+    ["Steps", "6,000", "a day", null, "1,000 more than last week"],
+    ["Zone 1", "30", "min", null, "10 fewer than last week"],
+    ["Zone 2", "20", "min", null, "8 more than last week"],
   ]);
 });
 
