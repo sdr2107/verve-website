@@ -2,10 +2,14 @@
  * questionnaire — the four questions a horizon starts with on the page in five steps (the founder, 28 November
  * 2026). Three are answered in the person's own words; the fourth is a choice of three.
  *
- * THESE ARE HEALTH ANSWERS, AND THE PERSON'S ALONE. A person may write a diagnosis, a medicine or a symptom in the
- * first three. They are kept in horizon_answers (METTracker supabase/migrations/20261128_horizon_body_targets.sql):
- * no coach or viewer can read that table, and the horizon function's role holds no privilege on it, so nothing here
- * can reach a model, an email or a check-in. Nothing in this file sends them anywhere either. They are written once,
+ * THESE ARE HEALTH ANSWERS. A person may write a diagnosis, a medicine or a symptom in the first three. They are
+ * kept in horizon_answers (METTracker supabase/migrations/20261128_horizon_body_targets.sql). Two may read them: the
+ * person, and since 29 November 2026 the Verve team that runs the programme (the founder: "we should have access to
+ * the questionanire of the user in horizon"), through horizon_answers_for_team(), which answers a team account only
+ * (BodyScale-Tracker team-reads-answers-paste.sql). The person is told so on the questionnaire before they type
+ * (FiveSteps.tsx). No coach or viewer can read that table, and the horizon function's role holds no privilege on it,
+ * so nothing here can reach a model, an email or a check-in. Nothing in this file sends them anywhere either. They
+ * are written once,
  * when the horizon starts, and are not changed after (the founder, 27 November: "let us not allow the member to
  * change anything").
  *
