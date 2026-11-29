@@ -40,6 +40,13 @@ export const HEADER_SIGN_OUT = false;
  * true brings the button back beside the account entry; nothing else changes.
  */
 export const HEADER_GET_APP = false;
+/**
+ * The header on My health: the mark and the name only. On since 29 November 2026, at the founder's word: "When i
+ * click on my health page - inside of it i still see how it works and science - let that stay on the main page -
+ * nothing on top of horizon page." How it works, Science and the account entry stay on every other page; the
+ * mark still leads home. false brings them back on My health; nothing else changes.
+ */
+export const MY_HEALTH_HEADER_PLAIN = true;
 export const X_URL = "https://x.com/RoplekarSudeep";
 export const SUBSTACK_URL =
   "https://substack.com/@roplekarsudeep?r=596iu&utm_campaign=profile&utm_medium=profile-page";

@@ -5,6 +5,7 @@ import SiteHeader from "../components/SiteHeader.astro";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../lib/supabase";
 import { STORY } from "../data/story";
 import { planDoor } from "../data/plan-door";
+import { MY_HEALTH_HEADER_PLAIN } from "../data/site";
 // "See the plans" under the explainer of what each plan keeps: drawn only while the Plans page is public
 const plansLink = planDoor("See the plans", false);
 ---
@@ -83,7 +84,7 @@ const plansLink = planDoor("See the plans", false);
       } catch (e) { /* no head start; the bundle fetches as before */ }
     })();
   </script>
-  <SiteHeader current="my-health">
+  <SiteHeader current="my-health" bare={MY_HEALTH_HEADER_PLAIN}>
     <!-- Signed in, Sign out takes the app button's place; the greeting is
          the page's heading, not a header ornament. Hidden until a session
          is found. -->

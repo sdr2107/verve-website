@@ -25,6 +25,11 @@
  * behind a menu icon: a hidden menu is the one place a first-time visitor
  * will not look for the science.
  *
+ * My health passes `bare` (data/site.ts MY_HEALTH_HEADER_PLAIN, since 29 November 2026, the founder's word:
+ * "let that stay on the main page - nothing on top of horizon page"): the bar then holds the mark and the name
+ * only, the way back to the main site. No places, no account entry (My health asks for it with ?.), on a
+ * desktop and on a phone. The "extra" slot stays, so HEADER_SIGN_OUT still works.
+ *
  * Deeper pages pass a breadcrumb, which follows the name on a desktop; a
  * link already in the breadcrumb is not repeated in the nav. A topic page
  * also passes `back`, and on a phone the row becomes a back link and the
@@ -49,9 +54,11 @@ interface Props {
   back?: { href: string; label: string };
   /** Phone only, beside the back link: "1 of 5". */
   position?: string;
+  /** The mark and the name only: no places and no account entry (My health, MY_HEALTH_HEADER_PLAIN). */
+  bare?: boolean;
 }
 
-const { current, crumb = [], back, position } = Astro.props;
+const { current, crumb = [], back, position, bare = false } = Astro.props;
 
 const inCrumb = new Set(crumb.map((c) => c.href));
 const links = NAV.filter((l) => !inCrumb.has(l.href));
@@ -96,7 +103,7 @@ const sessionKey = `sb-${SUPABASE_URL.replace("https://", "").split(".")[0]}-aut
       )}
 
       <div class="flex shrink-0 items-center gap-3 md:gap-7">
-        <nav class="hidden items-center gap-7 md:flex" aria-label="Site">
+        {!bare && (<nav class="hidden items-center gap-7 md:flex" aria-label="Site">
           {links.map((l) => (
             <a
               href={l.href}
@@ -107,8 +114,8 @@ const sessionKey = `sb-${SUPABASE_URL.replace("https://", "").split(".")[0]}-aut
               {l.label}
             </a>
           ))}
-        </nav>
-        <a
+        </nav>)}
+        {!bare && (<a
           href={ACCOUNT_PATH}
           data-nav="signin"
           data-account
@@ -117,7 +124,7 @@ const sessionKey = `sb-${SUPABASE_URL.replace("https://", "").split(".")[0]}-aut
             "vrv-nav-item gap-2 whitespace-nowrap text-[14.5px] font-medium text-text-primary transition-colors hover:text-accent-text",
             back && "max-md:hidden",
           ]}
-        ><span data-account-initial class="hidden h-7 w-7 items-center justify-center rounded-full bg-accent-fill font-mono text-[12px] font-semibold text-accent-text" aria-hidden="true"></span><span data-account-label>Sign in</span></a>
+        ><span data-account-initial class="hidden h-7 w-7 items-center justify-center rounded-full bg-accent-fill font-mono text-[12px] font-semibold text-accent-text" aria-hidden="true"></span><span data-account-label>Sign in</span></a>)}
         <slot name="extra" />
         {HEADER_GET_APP && (
           <a
@@ -139,7 +146,7 @@ const sessionKey = `sb-${SUPABASE_URL.replace("https://", "").split(".")[0]}-aut
       </div>
     </div>
 
-    {!back && (
+    {!back && !bare && (
       <nav class="flex flex-wrap items-center gap-x-6 gap-y-1 pb-2.5 md:hidden" aria-label="Site">
         {NAV.map((l) => (
           <a
