@@ -15,6 +15,10 @@ test("the function's answers, in the page's words", () => {
   assert.equal(mapError(403, { error: "horizon_members_only" }), "members_only");
   assert.equal(mapError(403, {}), "forbidden");
   assert.equal(ERROR_WORDS.members_only, "Horizon is not open to new members at the moment. Nothing was set.");
+  // a second horizon while one is open, for a member (29 November 2026): its own code, read before the status
+  assert.equal(mapError(409, { error: "horizon_already_open" }), "already_open");
+  assert.equal(mapError(409, {}), "horizon_closed");
+  assert.equal(ERROR_WORDS.already_open, "You already have a horizon under way. A new one can be set once it reaches its date. Nothing was set.");
 });
 
 test("a missing table means the backend is not there yet, not an error", () => {

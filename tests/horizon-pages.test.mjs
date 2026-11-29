@@ -104,7 +104,8 @@ test("Settings is three lines and nothing else, with the way back", () => {
   const view = read("../src/my-health/views/Horizon.tsx");
   assert.match(view, /setWeekly\(await saveWeekly\(deps\.supabase, uid, on, browserZone\(\)\)\);/);
   assert.match(view, /pauseAsk=\{pause && pauseAsk \? <PauseAsk /);
-  // Delete is drawn in the team's view only (29 November 2026: a member cannot delete their horizon)
-  assert.match(view, /onDelete=\{endOrAddShown\(isTeam\.value\) \? \(\) => void remove\(\) : undefined\}/);
+  // Delete is drawn in the team's view only (29 November 2026: a member cannot delete their horizon), and to the owner
+  // of a Start that did not finish, which the database lets them delete (horizon/member.ts deleteShown)
+  assert.match(view, /onDelete=\{deleteShown\(\{ team: isTeam\.value, unfinished: owner && unfinishedStart\(h\) \}\) \? \(\) => void remove\(\) : undefined\}/);
   assert.match(page, /\{onDelete \? \(\n\s+<div class=\{row\} data-setting="delete">/);
 });

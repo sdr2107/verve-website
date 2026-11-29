@@ -51,12 +51,20 @@ export const LENGTH_LOCKED_LINE = "Longer horizons open after your 12 weeks, wit
  * Whether a member may delete a horizon or set another beside it (the founder, 29 November 2026: "User should not be
  * allowed to cancel this horizon or set another one - so we need to remove the set another and delete button").
  * Off: a member is shown neither "Set another horizon" nor Delete. A member with no horizon open still reaches the
- * set-up for one. The team's view keeps both, so a test horizon can be cleared and set again. This is the page only:
- * the database and the horizon function still allow both to a signed-in account. Set to true to give members both back.
+ * set-up for one. The team's view keeps both, so a test horizon can be cleared and set again. Since 29 November 2026 the
+ * database and the horizon function hold the same rule for a member (the app repo's
+ * supabase/migrations/20261129_one_horizon_for_a_member.sql, supabase/functions/horizon/one.ts). Set to true to give
+ * members both back on the page; the database and the function would then still refuse them.
  */
 export const MEMBER_MAY_END_OR_ADD: boolean = false;
 /** Whether "Set another" and Delete are shown: in the team's view, or to everyone while MEMBER_MAY_END_OR_ADD is on. */
 export const endOrAddShown = (team: boolean): boolean => team || MEMBER_MAY_END_OR_ADD;
+/**
+ * Whether Delete is shown in a horizon's Settings: where endOrAddShown, and to its owner for a Start that did not finish
+ * (fiveSteps.ts unfinishedStart: a horizon with no aim, whose page says "Delete it in Settings, then set it again").
+ * Such a horizon never started, so the database lets its owner delete it, and with it gone the set-up opens again.
+ */
+export const deleteShown = (a: { team: boolean; unfinished: boolean }): boolean => endOrAddShown(a.team) || a.unfinished;
 /** Whether the set-up may be opened beside the horizons there are: always with none open, else only where endOrAddShown. */
 export const setupOpens = (a: { team: boolean; openCount: number }): boolean => a.openCount === 0 || endOrAddShown(a.team);
 

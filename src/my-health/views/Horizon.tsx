@@ -79,7 +79,7 @@ import { cardOfRoute, routeOfCard } from "../horizon/setupCards.ts";
 import { HORIZON_FIVE_STEPS, HORIZON_MESSAGING, HORIZON_OLD_PAGES, HORIZON_PAGES, horizonRoute, isOldPage, isTab, routeOfPage, shownPage, type HorizonPage } from "../horizon/pages.ts";
 import { TeamAnswers } from "./TeamAnswers.tsx";
 import { readKept, writeKept } from "../horizon/kept.ts";
-import { SETUP_MORE_CHOICES, endOrAddShown, setupOpens } from "../horizon/member.ts";
+import { SETUP_MORE_CHOICES, deleteShown, endOrAddShown, setupOpens } from "../horizon/member.ts";
 import { firstWeekLine, fitnessLine, headLine, pastWeeks, sessionRows, thisWeek } from "../horizon/simple.ts";
 import { SimpleHorizon, SimpleSettings } from "./SimpleHorizon.tsx";
 import { yourPlanOf } from "../horizon/yourPlan.ts";
@@ -91,6 +91,7 @@ import type { WeeklyState } from "../account.ts";
 import { QuickSetup } from "./QuickSetup.tsx";
 import { FiveHorizon, FiveSetup } from "./FiveSteps.tsx";
 import { aimOf } from "../horizon/bodyTargets.ts";
+import { unfinishedStart } from "../horizon/fiveSteps.ts";
 import { fiveStepsReady } from "../horizon/fiveReady.ts";
 import { loadSetup } from "../horizon/setupCards.ts";
 
@@ -972,7 +973,7 @@ function View({ deps, h, person, today, owner, nav, busy, setBusy, onError, setN
         pause={pause && !(HORIZON_FIVE_STEPS && aimOf(h)) ? { open: pause.left > 0 && pause.open, note: pause.left > 0 && !pause.open ? pauseWhyWords(pause.choices.find((c) => c.key === "this")?.why) || pause.words : pause.words } : null}
         pauseAsk={pause && pauseAsk ? <PauseAsk h={h} state={pause} pick={pauseAsk} setPick={setPauseAsk} busy={busy === "pause"} onPause={(c) => void setAside(c)} onCancel={() => setPauseAsk(null)} /> : null}
         onPause={() => { const c = pause ? pause.choices.find((x) => x.key === "this" && x.ok) ?? pause.choices.find((x) => x.ok) : null; if (c) setPauseAsk(c.key); }}
-        onDelete={endOrAddShown(isTeam.value) ? () => void remove() : undefined} deleting={busy === "delete"} waiting={waiting} />
+        onDelete={deleteShown({ team: isTeam.value, unfinished: owner && unfinishedStart(h) }) ? () => void remove() : undefined} deleting={busy === "delete"} waiting={waiting} />
     );
   }
   // ── the page in five steps (the founder, 28 November 2026; ../horizon/pages.ts HORIZON_FIVE_STEPS) ──
