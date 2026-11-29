@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { STEPS, stepStates, mayOpen, shownStep, stepComplete, emptyDraft, missingOf } from "../src/my-health/horizon/fiveSteps.ts";
-import { MEMBER_MAY_END_OR_ADD, endOrAddShown, setupOpens } from "../src/my-health/horizon/member.ts";
+import { MEMBER_MAY_END_OR_ADD, deleteShown, endOrAddShown, setupOpens } from "../src/my-health/horizon/member.ts";
 import { HORIZON_SHARE_LINE, HORIZON_EATING_LINE, HORIZON_MESSAGING } from "../src/my-health/horizon/pages.ts";
 import { TEAM_ANSWERS_FN, teamAnswerOf, loadTeamAnswers } from "../src/my-health/horizon/teamAnswers.ts";
 
@@ -67,7 +67,8 @@ test("a member cannot delete a horizon or set another beside it; the team's view
   assert.equal(setupOpens({ team: true, openCount: 1 }), true);
   const view = read("../src/my-health/views/Horizon.tsx");
   assert.match(view, /navMany=\{navMany\} onSetAnother=\{canSet && endOrAddShown\(isTeam\.value\) \?/);
-  assert.match(view, /onDelete=\{endOrAddShown\(isTeam\.value\) \? \(\) => void remove\(\) : undefined\}/);
+  // Delete: the team's view, and the owner of a Start that did not finish (29 November 2026, member.ts deleteShown)
+  assert.match(view, /onDelete=\{deleteShown\(\{ team: isTeam\.value, unfinished: owner && unfinishedStart\(h\) \}\) \? \(\) => void remove\(\) : undefined\}/);
   assert.match(view, /\{endOrAddShown\(isTeam\.value\) \? <Button disabled=\{busy === "delete"\} onClick=\{\(\) => void remove\(\)\}>Delete this horizon<\/Button> : null\}/);
   assert.match(view, /\{owner && endOrAddShown\(isTeam\.value\) && \(\n\s+<div class="flex flex-wrap items-center gap-3">\n\s+<Button onClick=\{\(\) => void remove\(\)\}>Delete this horizon<\/Button>/);
   // every Delete on the page is behind the rule
@@ -122,4 +123,10 @@ test("the team's list: one function, read in the team's view only, and nothing d
   const view = read("../src/my-health/views/Horizon.tsx");
   assert.match(view, /\{isTeam\.value && accountTeam\.value \? <TeamAnswers sb=\{deps\.supabase\} \/> : null\}/);
   assert.equal([...view.matchAll(/<TeamAnswers /g)].length, 1, "drawn in one place");
+});
+
+test("Delete: the team's view always; a member only for a Start that did not finish (29 November 2026)", () => {
+  assert.equal(deleteShown({ team: true, unfinished: false }), true);
+  assert.equal(deleteShown({ team: false, unfinished: false }), false, "a member's started horizon stays until its date");
+  assert.equal(deleteShown({ team: false, unfinished: true }), true, "a Start that did not finish can be deleted and set again");
 });

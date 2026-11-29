@@ -4,7 +4,7 @@
  * tests/horizon-errors.test.mjs can read it without a client.
  */
 export type ApiError = "pro_required" | "consent_required" | "allowance" | "week_limit" | "no_plan" | "forbidden" | "horizon_closed" | "not_open" | "not_switched_on" | "bad_request" | "offline" | "unknown"
-  | "pause_refused" | "pause_not_offered" | "pause_changed" | "members_only" | "length_locked";
+  | "pause_refused" | "pause_not_offered" | "pause_changed" | "members_only" | "length_locked" | "already_open";
 
 /** What a status and body from the function mean, in the page's words. */
 export function mapError(status: number, out: any): ApiError {
@@ -22,6 +22,9 @@ export function mapError(status: number, out: any): ApiError {
   // a founding member asked for a horizon longer than three months (the function's length.ts, 27 November 2026). The
   // set-up draws those lengths with a lock, so these words are for an old page left open.
   if (code === "horizon_length_locked") return "length_locked";
+  // a second horizon while one is open, asked for by a member (the function's one.ts, 29 November 2026). The page draws
+  // no "Set another" for a member, so these words are for an old page left open or an address typed by hand.
+  if (code === "horizon_already_open") return "already_open";
   if (status === 402 || code === "pro_required") return "pro_required";
   if (status === 412 || code === "consent_required") return "consent_required";
   if (status === 429) return "allowance";
@@ -52,6 +55,7 @@ export const ERROR_WORDS: Record<ApiError, string> = {
   pause_changed: "The horizon changed while this was being kept. Look again, then try once more.",
   members_only: "Horizon is not open to new members at the moment. Nothing was set.",
   length_locked: "Longer horizons open after your 12 weeks, with a subscription. Nothing was set.",
+  already_open: "You already have a horizon under way. A new one can be set once it reaches its date. Nothing was set.",
 };
 
 /** A PostgREST answer that says the table is not there: the Horizon SQL has not been run for this project yet. */
