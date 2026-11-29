@@ -22,10 +22,14 @@
  * A figure that has not arrived is left out, never shown as a nought: the row says "Nothing yet" and carries no
  * comparison.
  *
- * Pure, no DOM, no fetch; tests/week-done.test.mjs runs it under node. The horizon function does not copy this file.
+ * MONDAY'S EMAIL says a week of such a horizon with this file too (weekEnded, below): the horizon function copies it
+ * (METTracker tools/sync-horizon-web.sh), so a week in the email is the week on the page, counted once.
+ *
+ * Pure, no DOM, no fetch; tests/week-done.test.mjs runs it under node.
  */
 import { addDays, localDay } from "../derive/format.ts";
 import { appWeekRows, countedFigures, dayMonthLong, daysWords, dedupeSessions, horizonSpans, spanOf, weekOf, weekdayDayMonth, type HorizonLike, type Person } from "./derive.ts";
+import { BODY_KEYS, bodyDef, shown, type BodyKey } from "./bodyTargets.ts";
 import { doneOf } from "./guidePlan.ts";
 import { arrived } from "./midweek.ts";
 import { sessionRows, type SessionRow } from "./simple.ts";
@@ -85,9 +89,9 @@ const valueOf = (d: Done | null, key: DoneKey): number | null => (d ? (key === "
  * One line beside last week. Null when either side has nothing to say: a figure that has not arrived, or a nought
  * this week (the row then says "Nothing yet", and a "fewer" under that would be a verdict).
  */
-export function compareWords(key: DoneKey, now: number | null, before: number | null, whole: boolean): string | null {
+export function compareWords(key: DoneKey, now: number | null, before: number | null, whole: boolean, thanWhat?: string): string | null {
   if (now == null || before == null || !(now > 0)) return null;
-  const than = whole ? "last week" : "this time last week";
+  const than = thanWhat ?? (whole ? "last week" : "this time last week");
   const d = Math.round(now) - Math.round(before);
   if (d === 0) return `Same as ${than}`;
   return `${WRITE[key](Math.abs(d))} ${d > 0 ? "more" : "fewer"} than ${than}`;
@@ -109,12 +113,12 @@ export type DoneWeek = {
   /** One quiet line, where the week needs a word: a short first week, a week set aside, a horizon past its date. */ line: string | null;
 };
 
-function rowOf(key: DoneKey, now: Done | null, before: Done | null, whole: boolean): DoneRow {
+function rowOf(key: DoneKey, now: Done | null, before: Done | null, whole: boolean, thanWhat?: string): DoneRow {
   const v = valueOf(now, key);
   const has = v != null && v > 0;
   const unit = key === "strength" ? (v === 1 ? "session" : "sessions") : DONE_UNIT[key];
   return { key, label: DONE_LABEL[key], figure: has ? WRITE[key](v!) : null, unit: has ? unit : "", extra: key === "strength" && has && now!.strengthMin > 0 ? `${now!.strengthMin} min` : null,
-    compare: has ? compareWords(key, v, valueOf(before, key), whole) : null };
+    compare: has ? compareWords(key, v, valueOf(before, key), whole, thanWhat) : null };
 }
 
 /**
@@ -170,4 +174,95 @@ export function pastDone(a: { horizon: HorizonLike; person: Person; today: strin
     out.push({ from: s.from, to: s.to, week: s.week, dates: daysWords(s.from, s.to), cells, sessions: sessionRows(person, s.from, to) });
   }
   return out.reverse();
+}
+
+// ── a week that has ended, for Monday's email ────────────────────────────────────────────────────────────────────
+//
+// Monday's email is about the week that ended yesterday. For a horizon set in five steps its part B is that week as
+// the page showed it on Sunday: what was done, each figure beside the person's own week before (the founder, 28 and
+// 29 November 2026). The function asks this file and writes nothing of its own: no figure, no sentence.
+
+/**
+ * The four rows the email's part B says, in the page's order. The weekly dose is not one of them: the email already
+ * says it in part A ("do not show the weekly dose line - its covered in part A", the founder, 29 November 2026).
+ */
+export const DONE_KEYS_EMAIL: DoneKey[] = ["steps", "zone1", "zone2", "strength"];
+/** A finished stretch shorter than a week is set beside the same days a week earlier, and says so. */
+export const THAN_SAME_DAYS = "the same days the week before";
+/** The email's one line about the last step of the page. */
+export const FINAL_OPEN = "The Final step is open on your page.";
+
+export type EndedWeek = DoneWeek & {
+  /** "first": the days before week 1. "last": a last week that stops before Sunday. Null for a week from Monday to Sunday. */ short: "first" | "last" | null;
+  /** The horizon's last day is in this stretch: its weeks are over. */ last: boolean;
+  /** The week that begins the day after this stretch is the horizon's last. */ lastBegins: boolean;
+};
+
+/**
+ * The stretch of a horizon that lies in one calendar week (its Monday is `weekStart`), finished: the same rows the
+ * page drew for it, each beside the week before. Null when the horizon has no day in that week (not yet set, or its
+ * weeks already over). A whole week is read as the page reads a past week; a short first week is counted from its
+ * own days and set beside the same days a week earlier.
+ */
+export function weekEnded(a: { horizon: HorizonLike; person: Person; weekStart: string }): EndedWeek | null {
+  const { horizon: h, person, weekStart } = a;
+  const weekEnd = addDays(weekStart, 6);
+  const spans = horizonSpans(h);
+  const i = spans.findIndex((s) => s.from >= weekStart && s.to <= weekEnd);
+  if (i < 0) return null;
+  const span = spans[i];
+  const whole = span.days === 7;
+  const upto = addDays(span.to, 1);
+  const now = doneBetween(person, span.from, upto, whole);
+  const before = doneBetween(person, addDays(span.from, -7), addDays(upto, -7), whole);
+  const rows = DONE_KEYS.map((key) => rowOf(key, now, before, whole, whole ? undefined : THAN_SAME_DAYS));
+  const last = i === spans.length - 1;
+  const short = whole ? null : i === 0 ? "first" : "last";
+  const line = short === "first" ? `A short first week, ${daysWords(span.from, span.to)}. Week 1 begins on ${weekdayDayMonth(upto)}.`
+    : short === "last" ? `The short last week, ${daysWords(span.from, span.to)}.`
+    : last ? `These twelve weeks ended on ${dayMonthLong(h.ends_on)}. This was the last of them.`
+    : null;
+  return { from: span.from, to: span.to, week: span.week, weeks: weekOf(h, span.to).weeks, arrived: now != null, whole, rows, line, short, last, lastBegins: i === spans.length - 2 };
+}
+
+type BodyTarget = { marker: string; start_value?: number | string | null; end_value?: number | string | null };
+/** Every figure of the Final step is typed: the page's own rule (fiveSteps.ts endsWritten against BODY_KEYS, held equal by tests/week-done.test.mjs). */
+export const finalWritten = (targets: BodyTarget[]): boolean => BODY_KEYS.every((k) => targets.some((t) => t.marker === k && num(t.end_value) != null));
+/**
+ * What Monday's email says of the Final step, or nothing: once when the last week has begun (the step opens with
+ * it, fiveSteps.ts finalOpensOn), and once more when the weeks are over and a figure at the end is still to be typed.
+ */
+export function finalLine(e: Pick<EndedWeek, "last" | "lastBegins" | "weeks">, targets: BodyTarget[]): string | null {
+  if (finalWritten(targets)) return null;
+  if (e.lastBegins) return `Week ${e.weeks}, the last, has begun. ${FINAL_OPEN}`;
+  if (e.last) return FINAL_OPEN;
+  return null;
+}
+
+/** A row's figure as one phrase, for a line of text: "6,400 a day", "2 sessions · 50 min". Null where the row has no figure. */
+export const figureWords = (r: DoneRow): string | null => (r.figure == null ? null : `${r.figure} ${r.unit}${r.extra ? ` · ${r.extra}` : ""}`);
+
+/**
+ * The two figures Monday's email names in a plain line each, every week: the waist and the hip as they were measured
+ * at the start (the founder, 29 November 2026: "weekly emails only show what was measured in the beginning every
+ * week as a visual reminder to the user"). Never a headline figure. Weight is not one of them: the week's weight
+ * from the scale is already a figure of the email's part A.
+ */
+export const START_KEYS: BodyKey[] = ["waist", "hip"];
+export type StartLine = { key: BodyKey; label: string; /** "88 cm at the start · measured again in week 12" */ words: string };
+/**
+ * Those lines, from a horizon's own target rows. A figure that was not measured at the start has no line. Only the
+ * start is ever a figure here: the end is written and read on the page, and the line says where the second
+ * measuring stands.
+ */
+export function startLines(targets: BodyTarget[], e: Pick<EndedWeek, "weeks" | "last" | "lastBegins">): StartLine[] {
+  const out: StartLine[] = [];
+  for (const key of START_KEYS) {
+    const t = targets.find((x) => x.marker === key), start = num(t?.start_value);
+    if (!t || start == null) continue;
+    const def = bodyDef(key);
+    const again = num(t.end_value) != null ? "measured again at the end" : e.last ? "not measured again yet" : e.lastBegins ? "measured again this week" : `measured again in week ${e.weeks}`;
+    out.push({ key, label: def.label, words: `${shown(key, start).toFixed(def.decimals)} ${def.unit} at the start · ${again}` });
+  }
+  return out;
 }

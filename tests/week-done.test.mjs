@@ -7,9 +7,10 @@ import { readFileSync } from "node:fs";
 import { derivePerson } from "../src/my-health/derive/person.ts";
 import { addDays } from "../src/my-health/derive/format.ts";
 import { doneOf } from "../src/my-health/horizon/guidePlan.ts";
-import { twelveWeeksFrom } from "../src/my-health/horizon/fiveSteps.ts";
+import { BODY_KEYS } from "../src/my-health/horizon/bodyTargets.ts";
+import { endsWritten, twelveWeeksFrom } from "../src/my-health/horizon/fiveSteps.ts";
 import {
-  DONE_KEYS, DONE_KEYS_NARROW, DONE_LABEL, NOTHING_YET, compareWords, doneBetween, pastDone, weekDone,
+  DONE_KEYS, DONE_KEYS_EMAIL, DONE_KEYS_NARROW, DONE_LABEL, FINAL_OPEN, NOTHING_YET, START_KEYS, compareWords, doneBetween, figureWords, finalLine, finalWritten, pastDone, startLines, weekDone, weekEnded,
 } from "../src/my-health/horizon/weekDone.ts";
 
 // Set on Saturday 28 November 2026: a short first week of two days, then twelve weeks from Monday 30 November.
@@ -161,4 +162,101 @@ test("past weeks: each finished week, newest first, with the same five", () => {
 test("at a phone's width a past week shows three of the five", () => {
   assert.deepEqual(DONE_KEYS_NARROW, ["steps", "zone2", "strength"]);
   for (const k of DONE_KEYS_NARROW) assert.ok(DONE_KEYS.includes(k));
+});
+
+// ── a week that has ended, as Monday's email says it ──
+
+test("Monday's email: a finished week is the page's rows, each beside the whole of the week before", () => {
+  const asha = person({ sessions: [...WEEK1, ...WEEK2, [addDays(W2, 5), "Walk", "aerobic", 30, 20]], days: [...daysOf(W1, 7, 6000, 20), ...daysOf(W2, 7, 6400, 30)] });
+  const e = weekEnded({ horizon: H, person: asha, weekStart: W2 });
+  assert.deepEqual([e.from, e.to, e.week, e.weeks, e.arrived, e.whole, e.short, e.last, e.lastBegins, e.line], [W2, SUN2, 2, 12, true, true, null, false, false, null]);
+  // the same rows the page shows for that week once it is past
+  const past = pastDone({ horizon: H, person: asha, today: addDays(SUN2, 1) })[0];
+  assert.deepEqual(e.rows.map((r) => r.figure), past.cells.map((c) => c.text));
+  assert.deepEqual(e.rows.map(say), [
+    ["Steps", "6,400", "a day", null, "400 more than last week"],
+    ["Zone 1", "210", "min", null, "70 more than last week"],
+    ["Zone 2", "52", "min", null, "8 fewer than last week"],
+    ["Strength", "2", "sessions", "50 min", "1 more than last week"],
+    ["Weekly dose", "350", "MET-min", null, "150 fewer than last week"],
+  ]);
+});
+
+test("Monday's email says four of the five: the weekly dose is in its part A", () => {
+  assert.deepEqual(DONE_KEYS_EMAIL, ["steps", "zone1", "zone2", "strength"]);
+  assert.equal(DONE_KEYS_EMAIL.includes("dose"), false);
+});
+
+test("Monday's email: nothing is asked of a finished week either", () => {
+  const e = weekEnded({ horizon: H, person: ASHA(), weekStart: W1 });
+  for (const r of e.rows) assert.doesNotMatch([r.figure, r.unit, r.extra, r.compare].filter(Boolean).join(" "), /\bof\b|short|reach|asked|goal|target/i, r.key);
+});
+
+test("Monday's email: the short first week is its own days, beside the same days a week earlier, and says when week 1 begins", () => {
+  // set on Saturday 28 November: the stretch is Saturday and Sunday
+  const asha = person({ sessions: [["2026-11-28", "Walk", "aerobic", 30, 20], ["2026-11-21", "Walk", "aerobic", 20, 12]], days: [["2026-11-28", 7000, 20], ["2026-11-29", 5000, 10], ["2026-11-21", 6000, 20], ["2026-11-22", 4000, 20]] });
+  const e = weekEnded({ horizon: H, person: asha, weekStart: "2026-11-23" });
+  assert.deepEqual([e.from, e.to, e.week, e.whole, e.short, e.last, e.lastBegins], ["2026-11-28", "2026-11-29", null, false, "first", false, false]);
+  assert.equal(e.line, "A short first week, Sat 28 to Sun 29 Nov. Week 1 begins on Monday 30 November.");
+  assert.deepEqual(e.rows.filter((r) => r.figure).map(say).slice(0, 3), [
+    ["Steps", "6,000", "a day", null, "1,000 more than the same days the week before"],
+    ["Zone 1", "30", "min", null, "10 fewer than the same days the week before"],
+    ["Zone 2", "20", "min", null, "8 more than the same days the week before"],
+  ]);
+});
+
+test("Monday's email: a week the horizon has no day in has no part of it", () => {
+  assert.equal(weekEnded({ horizon: H, person: ASHA(), weekStart: "2026-11-16" }), null);        // the week before it was set
+  assert.equal(weekEnded({ horizon: H, person: ASHA(), weekStart: addDays(H.ends_on, 1) }), null);   // the week after its last
+});
+
+test("Monday's email: the last week is said twice, when it begins and when it has ended", () => {
+  const w11 = addDays(W1, 70), w12 = addDays(W1, 77);
+  const begins = weekEnded({ horizon: H, person: ASHA(), weekStart: w11 });
+  assert.deepEqual([begins.week, begins.last, begins.lastBegins, begins.line], [11, false, true, null]);
+  const open = [{ marker: "weight", start_value: 72.4 }, { marker: "waist", start_value: 88 }, { marker: "hip", start_value: 102 }];
+  const typed = open.map((x) => ({ ...x, end_value: x.start_value - 1 }));
+  assert.equal(finalLine(begins, open), `Week 12, the last, has begun. ${FINAL_OPEN}`);
+  assert.equal(finalLine(begins, typed), null);                       // typed on the first morning it could be: nothing left to say
+  const ended = weekEnded({ horizon: H, person: ASHA(), weekStart: w12 });
+  assert.deepEqual([ended.week, ended.last, ended.lastBegins], [12, true, false]);
+  assert.equal(ended.to, H.ends_on);
+  assert.equal(ended.line, "These twelve weeks ended on 21 February. This was the last of them.");
+  assert.equal(finalLine(ended, open), FINAL_OPEN);
+  assert.equal(finalLine(ended, [typed[0], typed[1], open[2]]), FINAL_OPEN);   // one figure still to type
+  assert.equal(finalLine(ended, typed), null);                        // every figure at the end is typed
+  assert.equal(finalLine(weekEnded({ horizon: H, person: ASHA(), weekStart: W2 }), open), null);   // an ordinary week
+  // "typed" is the page's own rule for the Final step being done
+  for (const ts of [open, typed, [typed[0], typed[1], open[2]], [], [typed[0]]]) assert.equal(finalWritten(ts), endsWritten(ts) >= BODY_KEYS.length, JSON.stringify(ts));
+});
+
+test("Monday's email: the waist and the hip as measured at the start, one plain line each, and never the weight", () => {
+  const targets = [{ marker: "weight", start_value: 72.4, target_value: 68 }, { marker: "waist", start_value: 88.4, target_value: 84 }, { marker: "hip", start_value: 102, target_value: 100 }];
+  const week = (w) => weekEnded({ horizon: H, person: ASHA(), weekStart: w });
+  assert.deepEqual(START_KEYS, ["waist", "hip"]);
+  assert.deepEqual(startLines(targets, week(W2)), [
+    { key: "waist", label: "Waist", words: "88 cm at the start · measured again in week 12" },
+    { key: "hip", label: "Hip", words: "102 cm at the start · measured again in week 12" },
+  ]);
+  // the Monday the last week begins, and the Monday after it
+  assert.deepEqual(startLines(targets, week(addDays(W1, 70))).map((l) => l.words), ["88 cm at the start · measured again this week", "102 cm at the start · measured again this week"]);
+  assert.deepEqual(startLines(targets, week(addDays(W1, 77))).map((l) => l.words), ["88 cm at the start · not measured again yet", "102 cm at the start · not measured again yet"]);
+  // once the end is typed the line says so, and still shows only the start
+  const ended = targets.map((x) => (x.marker === "waist" ? { ...x, end_value: 85 } : x));
+  assert.deepEqual(startLines(ended, week(addDays(W1, 77))).map((l) => l.words), ["88 cm at the start · measured again at the end", "102 cm at the start · not measured again yet"]);
+  for (const l of startLines(ended, week(addDays(W1, 77)))) assert.doesNotMatch(l.words, /85/);
+});
+
+test("Monday's email: a figure that was not measured at the start has no line", () => {
+  const e = weekEnded({ horizon: H, person: ASHA(), weekStart: W2 });
+  assert.deepEqual(startLines([{ marker: "waist", start_value: null }, { marker: "hip", start_value: 102 }], e).map((l) => l.key), ["hip"]);
+  assert.deepEqual(startLines([{ marker: "weight", start_value: 72.4 }], e), []);
+  assert.deepEqual(startLines([], e), []);
+});
+
+test("Monday's email: a row's figure as one phrase, and none where nothing arrived", () => {
+  const asha = person({ sessions: [...WEEK1, ...WEEK2], days: [...daysOf(W1, 7, 6000, 20), ...daysOf(W2, 7, 6400, 30)] });
+  const rows = weekEnded({ horizon: H, person: asha, weekStart: W2 }).rows;
+  assert.deepEqual(rows.filter((r) => DONE_KEYS_EMAIL.includes(r.key)).map(figureWords), ["6,400 a day", "210 min", "32 min", "2 sessions · 50 min"]);
+  assert.equal(figureWords({ key: "zone1", label: "Zone 1", figure: null, unit: "min", extra: null, compare: null }), null);
 });
