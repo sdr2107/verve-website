@@ -28,6 +28,12 @@ export const GET_APP_PATH = "/get";
  * a value reaches the app only by Send, as in stage 1.
  */
 export const AUTO_SEND_TO_APP = true;
+/**
+ * The header's Sign out button on My health, shown once a session is found. Off since 29 November 2026, at the
+ * founder's word: Sign out is the last row of the account menu at the foot of the left column, so the header
+ * needs no second one. true brings the button back; nothing else changes.
+ */
+export const HEADER_SIGN_OUT = false;
 export const X_URL = "https://x.com/RoplekarSudeep";
 export const SUBSTACK_URL =
   "https://substack.com/@roplekarsudeep?r=596iu&utm_campaign=profile&utm_medium=profile-page";

@@ -1061,7 +1061,7 @@ const plansLink = planDoor("See the plans", false);
 <script>
   import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from "../lib/supabase";
   import { canonName, unitKey } from "../lib/canon.js";
-  import { AUTO_SEND_TO_APP } from "../data/site";
+  import { AUTO_SEND_TO_APP, HEADER_SIGN_OUT } from "../data/site";
   import { accountAfter, addressWords, afterKind } from "../data/letter";
   import { reportSectionCounts } from "../my-health/derive/reportSections";
   import { PLANS_ENFORCED, PLANS_OPEN, AI_SUMMARY_OPEN, entitlements, planOf, type PlanKey } from "../data/plans";
@@ -2842,7 +2842,7 @@ const plansLink = planDoor("See the plans", false);
       signInView.show(session.user);
       askForNewsletter(session.user);
       appLink?.classList.add("hidden"); signinLink?.classList.add("hidden");
-      showIf("signout", true); show("home", true); show("auth", false);
+      showIf("signout", HEADER_SIGN_OUT); show("home", true); show("auth", false);   // Sign out lives in the account menu (data/site HEADER_SIGN_OUT)
       const wanted = window.location.hash.replace("#", "") || (coachDoor ? "clients" : "");
       // #overview-movement, #depth-sleep, #body-heart, #horizon-<id>, #settings-plan: the tab and its section; the old names still land
       applyHash(wanted);
