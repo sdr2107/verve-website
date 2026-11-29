@@ -59,6 +59,13 @@ export const HORIZON_FIVE_STEPS: boolean = true;
 export const HORIZON_SHARE_LINE: boolean = false;
 export const HORIZON_EATING_LINE: boolean = false;
 export const HORIZON_MESSAGING: boolean = false;
+/**
+ * The set-up's lists of what is still to fill in ("Still to fill in here" under a step, "Before you can start" on
+ * Target) and the line beside a quiet Next. Off since 29 November 2026, at the founder's word: "Next highlights and
+ * becomes clickable once the current page step is completed". Next and Start stay quiet and not pressable until their
+ * step is complete (fiveSteps.ts stepComplete), then become the main button. true brings the lists back.
+ */
+export const SETUP_TODO_LIST: boolean = false;
 
 /** The three tabs a horizon opens on. */
 export const HORIZON_TABS = [["now", "This week"], ["past", "Past weeks"], ["plan", "Your plan"]] as const;

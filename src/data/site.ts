@@ -34,6 +34,12 @@ export const AUTO_SEND_TO_APP = true;
  * needs no second one. true brings the button back; nothing else changes.
  */
 export const HEADER_SIGN_OUT = false;
+/**
+ * "Get the app" in the header, at the top right. Off since 29 November 2026, at the founder's word: it is in the
+ * footer on every page, so the header keeps only How it works, Science and the account entry, all at the right.
+ * true brings the button back beside the account entry; nothing else changes.
+ */
+export const HEADER_GET_APP = false;
 export const X_URL = "https://x.com/RoplekarSudeep";
 export const SUBSTACK_URL =
   "https://substack.com/@roplekarsudeep?r=596iu&utm_campaign=profile&utm_medium=profile-page";
