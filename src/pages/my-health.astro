@@ -2841,7 +2841,8 @@ const plansLink = planDoor("See the plans", false);
       showWhoAmI(session.user);
       signInView.show(session.user);
       askForNewsletter(session.user);
-      appLink?.classList.add("hidden"); signinLink?.classList.add("hidden");
+      // signed in: "My health" stays at the top right beside How it works and Science (the page you are on); the app button, where the header carries one, gives way
+      appLink?.classList.add("hidden"); signinLink?.classList.remove("hidden");
       showIf("signout", HEADER_SIGN_OUT); show("home", true); show("auth", false);   // Sign out lives in the account menu (data/site HEADER_SIGN_OUT)
       const wanted = window.location.hash.replace("#", "") || (coachDoor ? "clients" : "");
       // #overview-movement, #depth-sleep, #body-heart, #horizon-<id>, #settings-plan: the tab and its section; the old names still land

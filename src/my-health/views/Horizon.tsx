@@ -94,6 +94,7 @@ import { FiveHorizon, FiveSetup } from "./FiveSteps.tsx";
 import { aimOf } from "../horizon/bodyTargets.ts";
 import { unfinishedStart } from "../horizon/fiveSteps.ts";
 import { fiveStepsReady } from "../horizon/fiveReady.ts";
+import { mayTellNone, readReady, writeReady } from "../horizon/firstDraw.ts";
 import { loadSetup } from "../horizon/setupCards.ts";
 
 export type HorizonDeps = {
@@ -286,6 +287,23 @@ function PlanEditor({ rows: initial, onSave, onCancel, busy }: { rows: PlanRow[]
 
 // ── the app ──
 
+/** The pane while it does not yet know what to draw: the five steps' row with nothing in it, and a card under it. */
+function FiveCalm() {
+  return (
+    <div class="flex flex-col gap-5" aria-busy="true" data-horizon="calm">
+      <div class="grid w-full grid-cols-5 gap-0.5 rounded-[16px] border border-border bg-card p-1 sm:gap-1 sm:p-1.5" aria-hidden="true">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} class="flex min-w-0 flex-col items-center gap-1.5 rounded-[12px] border border-transparent px-0 py-2.5">
+            <span class="block h-7 w-7 shrink-0 rounded-full border-2 border-border" />
+            <span class="block h-2.5 w-10 max-w-[80%] rounded-full bg-alt" />
+          </div>
+        ))}
+      </div>
+      <div class="h-40 rounded-[16px] border border-border bg-card" aria-hidden="true" />
+    </div>
+  );
+}
+
 function HorizonApp({ deps }: { deps: HorizonDeps }) {
   const _tick = tick.value;
   const r = route.value;
@@ -306,8 +324,12 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
   // one of the team's accounts shown the site as a founding member reads what that person would (../horizon/preview.ts)
   const access = seenAccess(accessReal, seenAs.value);
   const [guideOn, setGuideOn] = useState(false);
-  // Horizon as a programme is built for test accounts only (api.ts programmeTester); "My own targets" opens the set-up as it was
-  const [tester, setTester] = useState(() => isTester.value);
+  // Horizon as a programme is built for test accounts only (api.ts programmeTester); "My own targets" opens the set-up as it was.
+  // Read live (29 November 2026): the page restores the last visit's answer as it starts (../known.ts) and the server's
+  // replaces it, and the pane follows both at once. It used to keep the value it had when it was first drawn, which is
+  // before the page knew anything, until its own reads came back: a member's kept copy with no horizon then read
+  // "No horizon set" for those seconds (the founder's recording).
+  const tester = isTester.value;
   const [ownTargets, setOwnTargets] = useState(false);
   // The set-up opens short (27 November 2026: five numbers already filled in, the three questions, Start). The set-up
   // with every choice is behind "More choices"; a person part-way through that one (its answers are kept for the tab)
@@ -317,7 +339,8 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
   const [watchOn, setWatchOn] = useState(false);
   // The page in five steps (../horizon/pages.ts HORIZON_FIVE_STEPS): whether a horizon can be STARTED on it yet. The
   // database and the horizon function must both know the three body targets (../horizon/fiveReady.ts); null until asked.
-  const [fiveReady, setFiveReady] = useState<boolean | null>(null);
+  // A yes this browser was given today is drawn at once, and the server is asked again behind it (../horizon/firstDraw.ts).
+  const [fiveReady, setFiveReady] = useState<boolean | null>(() => (HORIZON_FIVE_STEPS && readReady(todayStr()) ? true : null));
   // Horizon draws at once (27 November 2026; ../horizon/kept.ts): the page opens on the copy this browser kept today
   // for this account and person, and the server's answer replaces it when it lands. `waiting` is true while that copy
   // is all the page has: it may be read, and nothing that writes may be pressed on it.
@@ -351,16 +374,19 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
       // and set with them, so the page is drawn once. They used to arrive a moment later, and the page drew itself
       // twice: the plain set-up, then the programme's; the horizon, then its cards (the founder, 17 November 2026).
       const uid = (await userId()) ?? undefined;
-      const [hs, asked, guide, watch, askedTeam, five] = await Promise.all([listHorizons(deps.supabase, personId, true, again), testerAnswer(deps.supabase, uid), guidePlanReady(deps.supabase), watchedReady(deps.supabase), teamAnswer(deps.supabase, uid),
-        HORIZON_FIVE_STEPS ? fiveStepsReady(deps.supabase) : Promise.resolve(false)]);
-      setFiveReady(five);
+      // Whether the page in five steps can start a horizon is the slowest of these (the horizon function's answer). It
+      // decides only which set-up is drawn, so it no longer holds up the horizons (29 November 2026): a horizon is drawn
+      // as soon as it is read, and the set-up's place stays quiet until this answer is in (or was kept today).
+      if (HORIZON_FIVE_STEPS) void fiveStepsReady(deps.supabase).then((five) => { setFiveReady(five); writeReady(today, five); });
+      const [hs, asked, guide, watch, askedTeam] = await Promise.all([listHorizons(deps.supabase, personId, true, again), testerAnswer(deps.supabase, uid), guidePlanReady(deps.supabase), watchedReady(deps.supabase), teamAnswer(deps.supabase, uid)]);
+      if (!HORIZON_FIVE_STEPS) setFiveReady(false);
       // an answer sets the account's own flags; "could not be asked" leaves what the page already knows (the last visit's
       // answer). The page is drawn from isTester and isTeam, which are those flags, or the previewed person's while one of
       // the team's accounts is shown the site as a founding member (state.ts).
       if (askedTeam != null) accountTeam.value = askedTeam;
       if (asked != null) { accountTester.value = asked; testerState.value = "known"; }
       // a marker watched with no number is the team's alone (the database refuses anyone else): a founding member is not offered it
-      setTester(isTester.value); setGuideOn(guide); setWatchOn(watch && isTeam.value);
+      setGuideOn(guide); setWatchOn(watch && isTeam.value);
       loadedFor.current = personId;
       setList(hs); horizonsSignal.value = hs; setLoadError(""); setOff(false); deps.onOff?.(false);
       // the server has answered: its answer is the page now, it is kept for the next visit today, and the page may be written on
@@ -427,7 +453,9 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
   }
 
   if (!personId) return <Quiet>Choose a person first.</Quiet>;
-  const calm = <div class="h-40 rounded-[16px] border border-border bg-card" aria-busy="true" />;
+  // Quiet while the page does not know what to draw: the shape of the five steps' row and a card under it, no words
+  // (29 November 2026). Never "No horizon set" while that is not known (../horizon/firstDraw.ts mayTellNone).
+  const calm = HORIZON_FIVE_STEPS ? <FiveCalm /> : <div class="h-40 rounded-[16px] border border-border bg-card" aria-busy="true" />;
   if (list == null) return calm;
   // a kept copy is drawn only with the person's figures beside it: the horizons alone would draw rows with nothing in them
   if (waiting && !person) return calm;
@@ -540,6 +568,8 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
           ? <View deps={deps} h={current} person={person} today={today} owner={owner} nav={nav} busy={busy} setBusy={setBusy} onError={onApiError} setNotice={setNotice} reload={load} userId={userId} access={access} guideOn={guideOn} tester={tester} watchOn={watchOn}
               waiting={waiting} page={at.id === current.id ? at.page : "now"} goPage={(pg) => goPage(current.id, pg)}
               navMany={navMany} onSetAnother={canSet && endOrAddShown(isTeam.value) ? () => { route.value = "new"; history.replaceState(null, "", "#horizon-new"); } : undefined} />
+          : !mayTellNone({ waiting, tester: testerState.value })
+          ? calm   /* a kept copy, or no answer yet to "may this account set a horizon": nothing is said until it is known */
           : <Card>{nav}<div class="text-[18px] font-semibold text-text">No horizon set.</div><Quiet>{canSet ? "A horizon is a date, the markers you want different by then, and the week that gets you there." : owner ? "There is no horizon here to read." : "Nothing to see here yet: this person has not set a horizon."}</Quiet></Card>}
       {/* members' questionnaires: the team's view only, and nothing at all until the database answers (views/TeamAnswers.tsx) */}
       {isTeam.value && accountTeam.value ? <TeamAnswers sb={deps.supabase} /> : null}

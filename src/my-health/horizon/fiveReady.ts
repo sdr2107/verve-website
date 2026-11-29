@@ -23,11 +23,17 @@ import { answersOf, type Answers } from "./questionnaire.ts";
  * Until both are, the one-screen set-up is offered as before, so Start works on every day in between.
  */
 export async function fiveStepsReady(sb: SupabaseClient): Promise<boolean> {
+  // A yes is given once a tab (29 November 2026): the database and the function do not stop taking the body targets
+  // while a page is open, and the page asked the horizon function again each time the Horizon tab was pressed.
+  if (saidYes) return true;
   try {
     const [db, plan] = await Promise.all([bodyTargetsReady(sb), planAnswer(sb)]);
-    return db && plan.ok && plan.out?.body_targets === true;
+    const yes = db && plan.ok && plan.out?.body_targets === true;
+    if (yes) saidYes = true;
+    return yes;
   } catch { return false; }
 }
+let saidYes = false;
 
 export type Asked = {
   /** Both reads came back. False when either failed: the page then names no activity. */ read: boolean;

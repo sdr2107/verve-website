@@ -4,6 +4,10 @@
  * on the web, rethought", board 05): the mark and the name, three places,
  * then the way in and the app.
  *
+ * Since 29 November 2026 everything but the mark sits together at the top
+ * right: How it works, Science, then the account entry. "Get the app" left
+ * the bar (it is in the footer); data/site.ts HEADER_GET_APP brings it back.
+ *
  * The account entry reads "Sign in" to a stranger and "My health" to a
  * person this browser has a session for; both lead to /my-health. It is
  * decided from localStorage by the inline script below, before the bar
@@ -12,7 +16,8 @@
  *
  * My health's own script finds two elements here by attribute and hides or
  * swaps them for Sign out by adding the class `hidden`: data-nav="signin"
- * (the account entry) and data-nav="app" (the app button). Neither carries
+ * (the account entry) and data-nav="app" (the app button, absent while
+ * HEADER_GET_APP is off: My health asks for it with ?.). Neither carries
  * a display utility, so `hidden` always wins. The "extra" slot sits
  * between them.
  *
@@ -26,7 +31,7 @@
  * topic's place in its subject, which is what a reader mid-way through a
  * subject needs from the top of the screen.
  */
-import { NAV, GET_APP_PATH, ACCOUNT_PATH, type NavKey } from "../data/site";
+import { NAV, GET_APP_PATH, ACCOUNT_PATH, HEADER_GET_APP, type NavKey } from "../data/site";
 import { SUPABASE_URL } from "../lib/supabase";
 
 interface Crumb {
@@ -90,20 +95,19 @@ const sessionKey = `sb-${SUPABASE_URL.replace("https://", "").split(".")[0]}-aut
         </a>
       )}
 
-      <nav class="hidden items-center gap-7 md:flex" aria-label="Site">
-        {links.map((l) => (
-          <a
-            href={l.href}
-            data-astro-prefetch="hover"
-            aria-current={l.key === current ? "page" : undefined}
-            class:list={["inline-flex min-h-11 items-center text-[14.5px] font-medium transition-colors hover:text-text-primary", link(l.key)]}
-          >
-            {l.label}
-          </a>
-        ))}
-      </nav>
-
-      <div class="flex shrink-0 items-center gap-3 md:gap-[18px]">
+      <div class="flex shrink-0 items-center gap-3 md:gap-7">
+        <nav class="hidden items-center gap-7 md:flex" aria-label="Site">
+          {links.map((l) => (
+            <a
+              href={l.href}
+              data-astro-prefetch="hover"
+              aria-current={l.key === current ? "page" : undefined}
+              class:list={["inline-flex min-h-11 items-center text-[14.5px] font-medium transition-colors hover:text-text-primary", link(l.key)]}
+            >
+              {l.label}
+            </a>
+          ))}
+        </nav>
         <a
           href={ACCOUNT_PATH}
           data-nav="signin"
@@ -115,18 +119,20 @@ const sessionKey = `sb-${SUPABASE_URL.replace("https://", "").split(".")[0]}-aut
           ]}
         ><span data-account-initial class="hidden h-7 w-7 items-center justify-center rounded-full bg-accent-fill font-mono text-[12px] font-semibold text-accent-text" aria-hidden="true"></span><span data-account-label>Sign in</span></a>
         <slot name="extra" />
-        <a
-          href={GET_APP_PATH}
-          target="_blank"
-          rel="noopener"
-          data-nav="app"
-          class:list={[
-            "vrv-nav-item whitespace-nowrap rounded-full border border-border-strong bg-card px-[18px] text-sm font-semibold text-text-primary transition-colors hover:border-text-3",
-            back && "max-md:hidden",
-          ]}
-        >
-          Get the app
-        </a>
+        {HEADER_GET_APP && (
+          <a
+            href={GET_APP_PATH}
+            target="_blank"
+            rel="noopener"
+            data-nav="app"
+            class:list={[
+              "vrv-nav-item whitespace-nowrap rounded-full border border-border-strong bg-card px-[18px] text-sm font-semibold text-text-primary transition-colors hover:border-text-3",
+              back && "max-md:hidden",
+            ]}
+          >
+            Get the app
+          </a>
+        )}
         {back && position && (
           <span class="font-mono text-[11px] text-text-tertiary md:hidden">{position}</span>
         )}

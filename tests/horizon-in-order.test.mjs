@@ -45,12 +45,14 @@ test("Next is the main button only once its step is complete, and Start the same
   assert.equal(stepComplete(missingOf(answered, ctx), "start"), false, "no figures yet");
   assert.equal(stepComplete(missingOf(answered, ctx), "target"), false);
   const view = read("../src/my-health/views/FiveSteps.tsx");
-  // Next: quiet and not pressable until the step is complete, with what is still needed said beside it
+  // Next: quiet and not pressable until the step is complete, then the step's main button
   assert.match(view, /const ready = stepComplete\(missing, from\);/);
   // (since 29 November 2026 Next also marks its step as gone on from: fiveSteps.ts stepStates `passed`, goNext)
   assert.match(view, /disabled=\{!ready\} aria-disabled=\{!ready\} onClick=\{\(\) => \{ if \(ready\) goNext\(from, to\); \}\} class=\{ready \? primary : quietNext\} data-five="next"/);
   assert.match(view, /setPassed\(\(p\) => \(\{ \.\.\.p, \[from\]: true \}\)\);\n\s+setOpen\(to\);/);
-  assert.match(view, /\{ready \? null : <span class="text-\[13px\] text-text-2" data-five="next-waits">Complete this step to go on\.<\/span>\}/);
+  // since 29 November 2026 no line of instructions beside it: the founder, "Next highlights and becomes clickable once
+  // the current page step is completed". The line, and the lists, wait behind ../horizon/pages.ts SETUP_TODO_LIST
+  assert.match(view, /\{ready \|\| !SETUP_TODO_LIST \? null : <span class="text-\[13px\] text-text-2" data-five="next-waits">Complete this step to go on\.<\/span>\}/);
   assert.match(view, /\{next\("questions", "start", "Next: Initial assessment"\)\}/);
   assert.match(view, /\{next\("start", "target", "Next: Target"\)\}/);
   // the row: a step that may not be opened is not pressable; the set-up's row is in order

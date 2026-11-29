@@ -35,7 +35,7 @@ import type { ComponentChildren } from "preact";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PersonData } from "../derive/person.ts";
 import COMMUNITY, { eatingLinkOf } from "../../data/community.ts";
-import { HORIZON_EATING_LINE } from "../horizon/pages.ts";
+import { HORIZON_EATING_LINE, SETUP_TODO_LIST } from "../horizon/pages.ts";
 import { dayMonthLong, horizonFitness, latestOf, weekdayDayMonth, type Reading } from "../horizon/derive.ts";
 import { AIMS, BODY_KEYS, aimOf, askOf, bodyDef, lowestWeight, type Aim, type BodyKey } from "../horizon/bodyTargets.ts";
 import { LIMITS, OBSTACLE_MAX, QUESTIONS, TEXT_MAX, type Answers, type Limit } from "../horizon/questionnaire.ts";
@@ -341,7 +341,7 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
     return (
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4">
         <button type="button" disabled={!ready} aria-disabled={!ready} onClick={() => { if (ready) goNext(from, to); }} class={ready ? primary : quietNext} data-five="next" data-ready={ready ? "yes" : "no"}>{words}</button>
-        {ready ? null : <span class="text-[13px] text-text-2" data-five="next-waits">Complete this step to go on.</span>}
+        {ready || !SETUP_TODO_LIST ? null : <span class="text-[13px] text-text-2" data-five="next-waits">Complete this step to go on.</span>}
       </div>
     );
   };
@@ -403,7 +403,7 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
             </ul>
             {lines.map((l) => <p key={l} class={small} data-five="effort-line">{l}</p>)}
           </div>
-          {stepMissing("questions").length ? <Needed list={stepMissing("questions").map((m) => m.words)} /> : null}
+          {SETUP_TODO_LIST && stepMissing("questions").length ? <Needed list={stepMissing("questions").map((m) => m.words)} /> : null}
           {next("questions", "start", "Next: Initial assessment")}
         </Panel>
       ) : null}
@@ -432,7 +432,7 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
           </ul>
           <FactRows rows={profileRows(person, fitness)} />
           <Scales list={bodyScales({ start: figuresOf((k) => starts[k]?.value), heightCm, sex })} title="Where you are today" first="Today" then="" noHeight={!heightCm} />
-          {stepMissing("start").length ? <Needed list={stepMissing("start").map((m) => m.words)} /> : null}
+          {SETUP_TODO_LIST && stepMissing("start").length ? <Needed list={stepMissing("start").map((m) => m.words)} /> : null}
           {next("start", "target", "Next: Target")}
         </Panel>
       ) : null}
@@ -489,7 +489,7 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
             </label>
           ) : null}
           <div class="flex flex-col gap-3 border-t border-border pt-4">
-            {missing.length ? (
+            {SETUP_TODO_LIST && missing.length ? (
               <div class="flex flex-col gap-1.5" data-five="missing">
                 <span class="text-[14px] font-semibold text-text">Before you can start</span>
                 <ul class="m-0 flex list-none flex-col gap-1 p-0">

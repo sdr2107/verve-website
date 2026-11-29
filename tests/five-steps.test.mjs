@@ -53,7 +53,8 @@ test("one switch turns the page on, and nothing of the older page was removed", 
 test("a horizon can be started on the page only when the database and the function both know the three body targets", () => {
   const code = read("../src/my-health/horizon/fiveReady.ts");
   assert.match(code, /const \[db, plan\] = await Promise\.all\(\[bodyTargetsReady\(sb\), planAnswer\(sb\)\]\);/);
-  assert.match(code, /return db && plan\.ok && plan\.out\?\.body_targets === true;/);
+  // since 29 November 2026 a yes is kept for the tab (tests/horizon-load.test.mjs); the rule itself is unchanged
+  assert.match(code, /const yes = db && plan\.ok && plan\.out\?\.body_targets === true;\n\s+if \(yes\) saidYes = true;\n\s+return yes;/);
   assert.match(code, /catch \{ return false; \}/);
 });
 
