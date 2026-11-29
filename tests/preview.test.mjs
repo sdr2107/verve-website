@@ -153,7 +153,7 @@ test("the page: the signals are the server's answer or the previewed person's, a
   assert.match(team, /function SeeAs\(\)/); assert.match(team, /VIEW_AS\.map\(/); assert.match(team, /<Quiet>\{VIEW_AS_NOTE\}<\/Quiet>/);
   assert.match(page, /<p id="previewline" class="[^"]*hidden[^"]*" role="status">/);
   assert.match(page, /\$\("previewback"\)\.addEventListener\("click", \(\) => setViewAs\(stripTo\)\);/);
-  assert.match(page, /const view = seenAs\.value, strip = viewStrip\(view, accountTeam\.value\), el = \$\("previewline"\);/, "the strip is asked with the server's own answer, never the previewed one");
+  assert.match(page, /const view = seenAs\.value, strip = VIEW_STRIP_SHOWN \? viewStrip\(view, accountTeam\.value\) : null, el = \$\("previewline"\);/, "the strip is asked with the server's own answer, never the previewed one");
   const at = page.indexOf('id="previewline"');
   assert.ok(at > page.indexOf("THE PAGE: one person") && at < page.indexOf('id="pagehead"'), "above every tab's page, not inside one tab");
   // the plan line, the last week's sentence and the Horizon pane read the previewed person through the same three functions

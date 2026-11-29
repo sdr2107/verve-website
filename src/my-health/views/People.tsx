@@ -7,7 +7,7 @@
  */
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import { people, person, activeTab, firstName, actions, space, isClient, doc, myRole, type PersonLite } from "../state.ts";
+import { people, person, activeTab, firstName, actions, space, isClient, doc, myRole, peopleOn, type PersonLite } from "../state.ts";
 import { scopeList } from "../derive/scopes.ts";
 import { ownerLine, viewerLine, careLine, roleChip } from "../derive/pageline.ts";
 import { HORIZON_SHARE_LINE } from "../horizon/pages.ts";
@@ -26,6 +26,8 @@ export function PersonMenu() {
     document.addEventListener("click", close); document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("click", close); document.removeEventListener("keydown", esc); };
   }, [open]);
+  // not for a founding member, nor in the Member view (../horizon/member.ts PEOPLE_FOR_FOUNDING)
+  if (!peopleOn.value) return null;
   if (!list.some((p) => !!p.id) || !cur) return null;
   const inClients = space.value === "clients";
   const shown = list.filter((x) => (inClients ? isClient(x) : !isClient(x)));
@@ -69,7 +71,7 @@ export function PersonMenu() {
 /** The two places: your own health, and your clients. Shown only when someone shares a page with you. */
 export function SpaceSwitch() {
   const n = people.value.filter(isClient).length;
-  if (!n) return null;
+  if (!n || !peopleOn.value) return null;
   const cur = space.value;
   const cls = (on: boolean) => `flex-1 rounded-[10px] px-3 py-1.5 text-center text-[13px] font-semibold transition-colors ${on ? "bg-accent/20 text-text-primary" : "text-text-tertiary hover:text-text-primary"}`;
   return (
@@ -93,6 +95,8 @@ export function PersonHead() {
   if (p.self) {
     // not while the Horizon tab is open: no sharing on the Horizon page (../horizon/pages.ts HORIZON_SHARE_LINE)
     if (!HORIZON_SHARE_LINE && activeTab.value === "horizon") return null;
+    // nor, on any tab, for a founding member or in the Member view: who the page is shared with (../horizon/member.ts PEOPLE_FOR_FOUNDING)
+    if (!peopleOn.value) return null;
     // the document in hand has to be this person's before its shares are read
     const own = d && (d.person?.id ?? "") === p.id ? ownerLine(d.sharing ?? [], d.sharing_pros ?? []) : null;
     if (!own) return null;

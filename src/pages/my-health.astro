@@ -1077,8 +1077,8 @@ const plansLink = planDoor("See the plans", false);
   import { effect } from "@preact/signals";
   import { mountTeamPage } from "../my-health/views/TesterPanel.tsx";
   import { mountOfferPage, loadOffer, forgetOffer } from "../my-health/views/Offer.tsx";
-  import { isTeam as isTeamSignal, testerState, accountTester, accountTeam, horizonDoor, horizonSettable, horizonRemembered, seenAs, setViewAs, guideShown, messagesShown as messagesTabOn, sharingOpen } from "../my-health/state";
-  import { readViewAs, seenFlags, viewAsFor, viewStrip, adminSwitch, type ViewAs } from "../my-health/horizon/preview.ts";
+  import { isTeam as isTeamSignal, testerState, accountTester, accountTeam, horizonDoor, horizonSettable, horizonRemembered, seenAs, setViewAs, guideShown, messagesShown as messagesTabOn, sharingOpen, horizonListOn, peopleOn } from "../my-health/state";
+  import { readViewAs, seenFlags, viewAsFor, viewStrip, adminSwitch, VIEW_STRIP_SHOWN, type ViewAs } from "../my-health/horizon/preview.ts";
   import { newHorizonLink } from "../my-health/horizon/member.ts";
   import { planDoor } from "../data/plan-door.ts";
   import { recall, remember, forget as forgetKnown, accessFlags } from "../my-health/known";
@@ -4461,6 +4461,8 @@ const plansLink = planDoor("See the plans", false);
     const slot = $("tabbar").querySelector<HTMLElement>('[data-sub="horizon"]');
     if (!slot) return;
     if (horizonOff) { slot.innerHTML = ""; return; }
+    // no list under Horizon for a founding member, nor in the Member view: the tab alone opens their one horizon (horizon/member.ts HORIZON_LIST_FOR_FOUNDING)
+    if (!horizonListOn.value) { slot.innerHTML = ""; return; }
     const short = (t: string) => t.split(",")[0].split(" ").slice(0, 2).join(" ");
     const when = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
     // a horizon read to its date stays in the list, marked done; the next one is set from its page
@@ -4505,7 +4507,15 @@ const plansLink = planDoor("See the plans", false);
     if (!share && activeTab === "settings" && settingsSection === "sharing") quietly(() => openSettings("profile"));
   });
   // the left column's link to a new horizon follows the view: Admin view offers "Set another", Member view does not
-  effect(() => { void isTeamSignal.value; void horizonSettable.value; if (!horizonOff && horizonListDrawn) drawHorizonSubLinks(horizonListDrawn); });
+  effect(() => { void isTeamSignal.value; void horizonSettable.value; void horizonListOn.value; if (!horizonOff && horizonListDrawn) drawHorizonSubLinks(horizonListDrawn); });
+  // the people an account looks after are not drawn for a founding member, nor in the Member view (horizon/member.ts
+  // PEOPLE_FOR_FOUNDING): a switch to that view while someone else's page, a client's or Everyone is open goes back to the
+  // account's own page, which is the only one a member has
+  effect(() => {
+    if (peopleOn.value) return;
+    const self = people.find((x) => x.self);
+    if (spaceSignal.value === "clients" || activeTab === "group" || (self && person && person.id !== self.id)) quietly(() => actions.person("health"));
+  });
   // Admin view / Member view, at the top of the left column, for one of Verve's own accounts (horizon/preview.ts adminSwitch).
   // It writes the same choice as the strip: the whole page follows at once, with no reload and no jump.
   effect(() => {
@@ -4543,7 +4553,8 @@ const plansLink = planDoor("See the plans", false);
   $("previewback").addEventListener("click", () => setViewAs(stripTo));
   let viewDrawn = seenAs.value;
   effect(() => {
-    const view = seenAs.value, strip = viewStrip(view, accountTeam.value), el = $("previewline");
+    // not drawn while VIEW_STRIP_SHOWN is off: the switch at the top of the left column does the same job (preview.ts)
+    const view = seenAs.value, strip = VIEW_STRIP_SHOWN ? viewStrip(view, accountTeam.value) : null, el = $("previewline");
     el.classList.toggle("hidden", !strip); el.classList.toggle("flex", !!strip);
     el.dataset.view = strip ? view : "";
     $("previewtext").textContent = strip?.text ?? "";

@@ -39,6 +39,28 @@ export const guidePageShown = (f: AccountFlags): boolean => GUIDE_FOR_FOUNDING |
  */
 export const MESSAGES_FOR_FOUNDING: boolean = false;
 export const messagesTabShown = (f: AccountFlags): boolean => MESSAGES_FOR_FOUNDING || !isFoundingMember(f);
+/**
+ * The list of horizons under the Horizon tab in the left column ("Build fitness · 22 Feb", and the link to set one),
+ * for a founding member (29 November 2026, the founder: "we do not need one more card below horizon that says build
+ * fitness 22 feb - there is only horizon anyways for members as of now"). Off: the Horizon tab alone, which opens the
+ * member's one horizon or its set-up. The team's Admin view, and anyone who is not a founding member, keep the list.
+ * Nothing is deleted: true brings it back.
+ */
+export const HORIZON_LIST_FOR_FOUNDING: boolean = false;
+export const horizonListShown = (f: AccountFlags): boolean => HORIZON_LIST_FOR_FOUNDING || !isFoundingMember(f);
+
+/**
+ * The people an account looks after and the ways to add or share (29 November 2026, the founder: "For member view hide
+ * the people under me, and add a person, share and who can see this page - this is not required as of now for skool
+ * community - we will roll out these features in the future for skool"). Off, for a founding member and in the team's
+ * Member view: the people menu (everyone, "Add a person", "Ask someone to share with you", "Who can see this page"),
+ * the My health / Clients switch, and the line under the greeting that says who the page is shared with. The page
+ * stays the member's own. The team's Admin view, and anyone who is not a founding member, keep all of it. Nothing is
+ * deleted: true brings it back.
+ */
+export const PEOPLE_FOR_FOUNDING: boolean = false;
+export const peopleShown = (f: AccountFlags): boolean => PEOPLE_FOR_FOUNDING || !isFoundingMember(f);
+
 /** Settings › Sharing, and the sidebar's access entry, for a founding member: the same rule, one switch of its own. */
 export const SHARING_FOR_FOUNDING: boolean = false;
 export const sharingShown = (f: AccountFlags): boolean => SHARING_FOR_FOUNDING || !isFoundingMember(f);
