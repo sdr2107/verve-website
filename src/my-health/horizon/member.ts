@@ -30,6 +30,20 @@ export const GUIDE_FOR_FOUNDING: boolean = false;
 export const guidePageShown = (f: AccountFlags): boolean => GUIDE_FOR_FOUNDING || !isFoundingMember(f);
 
 /**
+ * Messages, and the entry that says who can see the page, for a founding member (29 November 2026, the founder:
+ * "messaging and sharing need to stay hidden on the website horizon - that feature wont be used for skool at least
+ * for now", and "the members view still shows messages and sharing tabs"). Off: neither the Messages tab nor the
+ * sidebar's access entry is drawn for a founding member, nor in the team's Member view, and any way into Messages
+ * lands on Horizon. The team's Admin view, and anyone who is not a founding member, keep both. Nothing is deleted:
+ * true brings them back.
+ */
+export const MESSAGES_FOR_FOUNDING: boolean = false;
+export const messagesTabShown = (f: AccountFlags): boolean => MESSAGES_FOR_FOUNDING || !isFoundingMember(f);
+/** Settings › Sharing, and the sidebar's access entry, for a founding member: the same rule, one switch of its own. */
+export const SHARING_FOR_FOUNDING: boolean = false;
+export const sharingShown = (f: AccountFlags): boolean => SHARING_FOR_FOUNDING || !isFoundingMember(f);
+
+/**
  * Whether the set-up offers "More choices": the seven-card set-up of 18 November 2026 (views/Programme.tsx
  * ProgrammeSetup) and, from it, "My own targets". Hidden for EVERYONE on 27 November 2026, the team too. The founder
  * pressed it and met "the old page with 7 steps"; asked what a member needs of it, the answer was what the short
@@ -67,4 +81,10 @@ export const endOrAddShown = (team: boolean): boolean => team || MEMBER_MAY_END_
 export const deleteShown = (a: { team: boolean; unfinished: boolean }): boolean => endOrAddShown(a.team) || a.unfinished;
 /** Whether the set-up may be opened beside the horizons there are: always with none open, else only where endOrAddShown. */
 export const setupOpens = (a: { team: boolean; openCount: number }): boolean => a.openCount === 0 || endOrAddShown(a.team);
+/**
+ * The left column's last link under Horizon ("Set another", "Set the next", "Set a horizon"): where a horizon may be
+ * set at all, and by the same rule as the page (setupOpens), so a member with one under way is not offered another
+ * there either. `team` is the flag the page is drawn for (state.ts isTeam): false in the Member view.
+ */
+export const newHorizonLink = (a: { settable: boolean; team: boolean; openCount: number }): boolean => a.settable && setupOpens(a);
 
