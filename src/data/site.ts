@@ -73,6 +73,14 @@ export const COMPANY = {
   email: "hello@verve-app.health",
 } as const;
 
+/** The page that holds the company's details in full; the footer links to it on every page. */
+export const COMPANY_PATH = "/company";
+/**
+ * The footer's company line: false (since 29 November 2026, the founder's word) prints the name and a link,
+ * "Company details", to COMPANY_PATH; true prints name, CIN, registered office and email on every page, as before.
+ */
+export const FOOTER_COMPANY_IN_FULL = false;
+
 export type NavKey = "start" | "how" | "science" | "videos" | "my-health" | "coach" | "clinician" | "plans";
 
 export interface NavLink {
