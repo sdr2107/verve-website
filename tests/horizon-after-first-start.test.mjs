@@ -148,10 +148,11 @@ test("This week: one line in the week it is set in, none in a whole week; the em
   // "Ways to do your zone 2" is drawn under Your plan only
   assert.equal((view.match(/<WaysBlock /g) ?? []).length, 1);
   assert.match(view, /\{ways \? <WaysBlock ways=\{ways\} lines=\{effort\} \/> : null\}/);
-  // the page and the email say the week it is set in with one sentence, the email in the past (29 November 2026)
+  // the page says the week it is set in with one sentence (29 November 2026); the email, since 30 November 2026, with
+  // the founder's three sentences: when it started, that this week is kept, when it ends
   const done = read("../src/my-health/horizon/weekDone.ts");
   assert.match(done, /: first \? keepWeekLine\(from, span\.to\)/);
-  assert.match(done, /const line = short === "first" \? keepWeekLine\(from, span\.to, "was"\)/);
+  assert.match(done, /const opening = startedLine\(h, \{ keep: short === "first", over: last \}\);/);
 });
 
 test("Settings is drawn for the team and where it holds more than the email; for a member the email sits at the foot", () => {
