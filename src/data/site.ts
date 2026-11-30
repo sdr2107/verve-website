@@ -47,6 +47,16 @@ export const HEADER_GET_APP = false;
  * mark still leads home. false brings them back on My health; nothing else changes.
  */
 export const MY_HEALTH_HEADER_PLAIN = true;
+/**
+ * "Sign in with Apple" on My health's sign-in card. Off since 30 November 2026, at the founder's word: "Better to
+ * hide Apple login from member website." An account made with Apple's hidden address gets every email through
+ * Apple's relay (his first five-step Monday email landed in junk), and its address is not one the member gives
+ * anywhere else. Members sign in with Google, an email and password, or an emailed code.
+ * Nothing is taken from an account that already opens only with Apple: /my-health/?start=apple still goes straight
+ * to Apple's page, and Profile › Sign-in methods still shows an Apple door an account has (it no longer offers to
+ * add one). true brings the button and the offer back; nothing else changes.
+ */
+export const WEB_APPLE_SIGN_IN = false;
 export const X_URL = "https://x.com/RoplekarSudeep";
 export const SUBSTACK_URL =
   "https://substack.com/@roplekarsudeep?r=596iu&utm_campaign=profile&utm_medium=profile-page";

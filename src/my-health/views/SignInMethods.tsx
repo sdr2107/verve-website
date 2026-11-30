@@ -10,6 +10,7 @@
  * page is loaded afresh on the way home.
  */
 import { render } from "preact";
+import { WEB_APPLE_SIGN_IN } from "../../data/site.ts";
 import { useEffect, useState } from "preact/hooks";
 import { signal } from "@preact/signals";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -88,7 +89,8 @@ function Block({ deps }: { deps: SignInDeps }) {
   }, [back, user?.id]);
 
   if (!user) return null;
-  const doors = doorsOf(user);
+  // with Apple off on the website (site.ts WEB_APPLE_SIGN_IN), an Apple door is shown only where the account has one: never offered
+  const doors = doorsOf(user).filter((d) => WEB_APPLE_SIGN_IN || d.door !== "apple" || d.has);
   const plan = emailPlan(user);
   const say = (door: Door, t: Trouble) => setLine(troubleWords(t, door));
   const refresh = async () => { const fresh = await readAccount(deps.supabase); if (fresh) { account.value = fresh; deps.onChange?.(fresh); } };

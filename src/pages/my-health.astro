@@ -5,7 +5,7 @@ import SiteHeader from "../components/SiteHeader.astro";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../lib/supabase";
 import { STORY } from "../data/story";
 import { planDoor } from "../data/plan-door";
-import { MY_HEALTH_HEADER_PLAIN } from "../data/site";
+import { MY_HEALTH_HEADER_PLAIN, WEB_APPLE_SIGN_IN } from "../data/site";
 // "See the plans" under the explainer of what each plan keeps: drawn only while the Plans page is public
 const plansLink = planDoor("See the plans", false);
 ---
@@ -151,12 +151,13 @@ const plansLink = planDoor("See the plans", false);
              in the app with Apple, hidden address and all, lands in the same
              account here. The email code below cannot reach a hidden address:
              Apple's relay delivers only mail from senders it knows. -->
-        <div id="oauth" class="mt-4 grid gap-2.5 sm:grid-cols-2">
-          <button type="button" id="apple" data-provider="apple"
+        <!-- the Apple button is hidden since 30 November 2026 (site.ts WEB_APPLE_SIGN_IN); ?start=apple still opens Apple's page -->
+        <div id="oauth" class={`mt-4 grid gap-2.5 ${WEB_APPLE_SIGN_IN ? "sm:grid-cols-2" : ""}`}>
+          {WEB_APPLE_SIGN_IN && (<button type="button" id="apple" data-provider="apple"
             class="flex min-h-11 w-full items-center justify-center gap-2.5 rounded-xl bg-white px-4 py-3 text-sm font-bold text-black transition-opacity hover:opacity-90">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.7c-.02-2.3 1.88-3.4 1.96-3.45-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.83-.81-3.01-.79-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.87 2.31 1.15-.05 1.59-.75 2.98-.75 1.39 0 1.78.75 3 .72 1.24-.02 2.03-1.13 2.79-2.25.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.41-.93-2.43-3.72zM14.1 6.03c.63-.77 1.06-1.83.94-2.9-.91.04-2.02.61-2.67 1.38-.59.68-1.1 1.77-.96 2.82 1.02.08 2.06-.52 2.69-1.3z"/></svg>
             <span data-oauthlabel>Sign in with Apple</span>
-          </button>
+          </button>)}
           <!-- Google: the same door for a Gmail address. Supabase joins it to an
                existing email-and-password account with the same address. -->
           <button type="button" id="google" data-provider="google"
@@ -218,10 +219,9 @@ const plansLink = planDoor("See the plans", false);
           Email me a code
         </button>
         <p id="applenote" class="mt-3 text-xs leading-relaxed text-text-tertiary">
-          A code you can type on any device, so a code read on your phone signs
-          you in on your Mac. Signed up with Apple in the app? Use the Apple
-          button above: a code cannot reach an address Apple hides. A Gmail
-          address works with either the Google button or the code.
+          {WEB_APPLE_SIGN_IN
+            ? "A code you can type on any device, so a code read on your phone signs you in on your Mac. Signed up with Apple in the app? Use the Apple button above: a code cannot reach an address Apple hides. A Gmail address works with either the Google button or the code."
+            : "A code you can type on any device, so a code read on your phone signs you in on your Mac. A Gmail address works with either the Google button or the code."}
         </p>
 
         <!-- ── the code step: the card flips to this once the email is sent ── -->
@@ -1062,7 +1062,7 @@ const plansLink = planDoor("See the plans", false);
 <script>
   import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from "../lib/supabase";
   import { canonName, unitKey } from "../lib/canon.js";
-  import { AUTO_SEND_TO_APP, HEADER_SIGN_OUT } from "../data/site";
+  import { AUTO_SEND_TO_APP, HEADER_SIGN_OUT, WEB_APPLE_SIGN_IN } from "../data/site";
   import { accountAfter, addressWords, afterKind } from "../data/letter";
   import { reportSectionCounts } from "../my-health/derive/reportSections";
   import { PLANS_ENFORCED, PLANS_OPEN, AI_SUMMARY_OPEN, entitlements, planOf, type PlanKey } from "../data/plans";
@@ -3222,6 +3222,14 @@ const plansLink = planDoor("See the plans", false);
     const d = mode === "signin" ? lastDoor() : null;
     const name = d === "apple" ? "Apple" : d === "google" ? "Google" : "your email and password";
     $("lastmethod").textContent = d ? `Last time you signed in here with ${name}. Using the same one keeps you in the same account.` : "";
+    // Apple's button is hidden on the website (site.ts WEB_APPLE_SIGN_IN): a browser that last came in with Apple keeps a way in
+    if (d === "apple" && !WEB_APPLE_SIGN_IN) {
+      const go = document.createElement("button");
+      go.type = "button"; go.textContent = "Continue with Apple"; go.dataset.appleKept = "1";
+      go.className = "ml-1 font-semibold text-accent-light hover:underline";
+      go.addEventListener("click", () => startProvider("apple"));
+      $("lastmethod").append(" ", go);
+    }
     show("lastmethod", !!d);
     document.querySelectorAll<HTMLElement>("[data-provider]").forEach((b) => {
       const on = !!d && b.dataset.provider === d;
