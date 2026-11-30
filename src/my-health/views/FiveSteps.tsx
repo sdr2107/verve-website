@@ -50,7 +50,7 @@ import {
   pageWeekLine, setupDone, shownStep, mayOpen, stepComplete, startOf, startPayload, startTargets, stepOf, stepStates, targetOf, targetProblem, twelveWeeksFrom, typedNumber, unfinishedStart,
   type BodyRow, type Draft, type KnownFigures, type StepKey, type StepState,
 } from "../horizon/fiveSteps.ts";
-import { DONE_KEYS_NARROW, NOTHING_YET, pastDone, weekDone, type DoneKey, type DoneRow, type PastDoneWeek } from "../horizon/weekDone.ts";
+import { DONE_INTENSITY, DONE_KEYS, DONE_KEYS_NARROW, DONE_LABEL, NOTHING_YET, pastDone, weekDone, type DoneKey, type DoneRow, type PastDoneWeek } from "../horizon/weekDone.ts";
 import { waysFor, waysWords, type Ways } from "../horizon/ways.ts";
 import { NO_SESSIONS, headLine, sessionRows, type SessionRow } from "../horizon/simple.ts";
 import { STEADY_FEEL, heartSource, type Heart } from "../horizon/heartBand.ts";
@@ -482,6 +482,7 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
             </ul>
           ) : null}
           {draft.aim ? <Scales list={bodyScales({ start: figuresOf((k) => starts[k]?.value), then: figuresOf((k) => targetOf(k, eff, starts[k]?.value ?? null)), thenKind: "target", heightCm, sex })} title="Today and your targets" first="Today" then="Target" noHeight={!heightCm} /> : null}
+          {draft.aim ? <WeekShows /> : null}
           <p class={small} data-five="dates">Starts today, {dayMonthLong(days.starts_on)}. Week 1 begins on {weekdayDayMonth(days.firstMonday)}, and week {WEEKS} ends on {weekdayDayMonth(days.ends_on)}.</p>
           <p class={small}>This is not medical advice.</p>
           {offersEmail ? (
@@ -576,11 +577,39 @@ function Sessions({ rows, none }: { rows: SessionRow[]; none: string }) {
   );
 }
 
-/** One of the five: its name, what was done on one line, and under it the line beside last week. */
+/**
+ * What each week shows, on the Target step (the founder, 30 November 2026: "label Z2 as moderate intensity and Z3-5 as
+ * vigorous intensity in the horizon - show in the set target page"). Names and words only: no number to reach.
+ */
+const WEEK_SHOWS: Record<DoneKey, string> = {
+  steps: "A day, and in total", zone1: DONE_INTENSITY.zone1!, zone2: DONE_INTENSITY.zone2!, zone3: DONE_INTENSITY.zone3!, strength: "Sessions and minutes", dose: "MET-minutes",
+};
+function WeekShows() {
+  return (
+    <div class="flex flex-col gap-2 border-t border-border pt-4" data-five="week-shows">
+      <span class={head3}>Each week shows</span>
+      <ul class="m-0 flex list-none flex-col p-0">
+        {DONE_KEYS.map((k) => (
+          <li key={k} class="grid grid-cols-[96px_minmax(0,1fr)] items-baseline gap-x-3 py-1" data-shows={k}>
+            <span class="text-[14px] font-medium text-text">{DONE_LABEL[k]}</span>
+            <span class="text-[13px] text-text-2">{WEEK_SHOWS[k]}</span>
+          </li>
+        ))}
+      </ul>
+      <p class={small}>Nothing to reach: each is set beside your own week before.</p>
+    </div>
+  );
+}
+
+/** One of the six: its name (and a zone's intensity under it), what was done on one line, and under it the line beside last week. */
 function Done({ r }: { r: DoneRow }) {
+  const intensity = DONE_INTENSITY[r.key];
   return (
     <li class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-3" data-done={r.key}>
-      <span class="text-[15px] font-medium text-text">{r.label}</span>
+      <span class="flex min-w-0 flex-col">
+        <span class="text-[15px] font-medium text-text">{r.label}</span>
+        {intensity ? <span class="text-[12px] leading-snug text-text-2" data-intensity>{intensity}</span> : null}
+      </span>
       <span class="flex min-w-0 flex-col items-end text-right">
         <span class="flex items-baseline gap-x-1.5 whitespace-nowrap">
           {r.figure ? <span class="t-figure-row text-text">{r.figure}</span> : <span class="text-[13px] text-text-2">{NOTHING_YET}</span>}
@@ -607,8 +636,8 @@ function WaysBlock({ ways, lines }: { ways: Ways; lines: string[] }) {
   );
 }
 
-const PAST_SHORT: Record<DoneKey, string> = { steps: "Steps", zone1: "Zone 1", zone2: "Zone 2", strength: "Strength", dose: "Dose" };
-/** A finished week: its number and days and the five figures (three at a phone's width, all five once pressed). Pressing it opens its sessions. */
+const PAST_SHORT: Record<DoneKey, string> = { steps: "Steps", zone1: "Zone 1", zone2: "Zone 2", zone3: "Zone 3–5", strength: "Strength", dose: "Dose" };
+/** A finished week: its number and days and the six figures (three at a phone's width, all six once pressed). Pressing it opens its sessions. */
 function PastRow({ w, open, onToggle }: { w: PastDoneWeek; open: boolean; onToggle: () => void }) {
   return (
     <li data-week={w.week} class="border-t border-border first:border-t-0">
@@ -617,7 +646,7 @@ function PastRow({ w, open, onToggle }: { w: PastDoneWeek; open: boolean; onTogg
           <span class="text-[15px] font-medium text-text">Week {w.week}</span>
           <span class="text-[12px] text-text-2">{w.dates}</span>
         </span>
-        <span class="grid grid-cols-3 gap-x-3 gap-y-2 sm:grid-cols-5">
+        <span class="grid grid-cols-3 gap-x-3 gap-y-2 sm:grid-cols-6">
           {w.cells.map((c) => (
             <span key={c.key} data-cell={c.key} class={`min-w-0 flex-col ${DONE_KEYS_NARROW.includes(c.key) || open ? "flex" : "hidden sm:flex"}`}>
               <span class="text-[12px] text-text-2">{PAST_SHORT[c.key]}</span>
@@ -806,6 +835,7 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
               <div class="flex flex-col gap-1"><span class="text-[13px] text-text-2">Your aim</span><span class="text-[17px] font-semibold text-text" data-five="aim">{AIMS.find((a) => a.key === aim)?.title}</span></div>
               <BodyTable rows={body} end={false} />
               <Scales list={bodyScales({ start: kept3("start_value"), then: kept3("target_value"), thenKind: "target", heightCm, sex })} title="Where you started and your targets" first="Start" then="Target" noHeight={!heightCm} />
+              <WeekShows />
               <p class={small} data-five="locked">{lockedWords(h)}</p>
               <p class={small}>This is not medical advice.</p>
             </>
@@ -861,7 +891,7 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
             <div class="flex flex-col gap-2" data-five="past">
               {past.length ? (
                 <>
-                  <p class={small}>Each finished week, as {owner ? "you did it" : "it was done"}. <span class="sm:hidden">Press a week for all five figures and its sessions.</span><span class="hidden sm:inline">Press a week for its sessions.</span></p>
+                  <p class={small}>Each finished week, as {owner ? "you did it" : "it was done"}. <span class="sm:hidden">Press a week for all six figures and its sessions.</span><span class="hidden sm:inline">Press a week for its sessions.</span></p>
                   <ul class="m-0 flex list-none flex-col p-0">{past.map((w) => <PastRow key={w.week} w={w} open={openWeek === w.week} onToggle={() => setOpenWeek(openWeek === w.week ? null : w.week)} />)}</ul>
                 </>
               ) : <p class={small} data-five="no-past">No week is finished yet. Each one is listed here once it ends, Week 1 to Week {week?.weeks ?? WEEKS}.</p>}
