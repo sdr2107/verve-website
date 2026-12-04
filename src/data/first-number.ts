@@ -16,6 +16,8 @@
  * Pure: no imports, no DOM, no dates. `tests/first-number.test.mjs`.
  */
 
+import { MIN_AGE } from "./age.ts";
+
 /** One MET is 3.5 mL of oxygen per kg per minute. */
 export const ML_PER_MET = 3.5;
 
@@ -98,7 +100,7 @@ export function firstNumber(i: FirstNumberInput): FirstNumber {
   if (i.test === "walk6" && i.metres > WALK_EQ.maxMetres) return { ok: false, field: "metres", reason: `More than ${WALK_EQ.maxMetres.toLocaleString("en-US")} m in six minutes is a run. Choose the twelve-minute run.` };
   if (i.test === "run12" && i.metres < RUN_EQ.minMetres) return { ok: false, field: "metres", reason: `Under ${RUN_EQ.minMetres} m the run's equation has nothing to say. Try the six-minute walk.` };
   if (i.test === "run12" && i.metres > RUN_EQ.maxMetres) return { ok: false, field: "metres", reason: `The run's equation stops at ${RUN_EQ.maxMetres.toLocaleString("en-US")} m. Check the distance.` };
-  if (!isNum(i.age) || i.age < 18) return { ok: false, field: "age", reason: isNum(i.age) && i.age > 0 ? "Verve is for adults: 18 and over." : "Enter your age in years." };
+  if (!isNum(i.age) || i.age < MIN_AGE) return { ok: false, field: "age", reason: isNum(i.age) && i.age > 0 ? `Verve is for adults: ${MIN_AGE} and over.` : "Enter your age in years." };
   if (i.age > 100) return { ok: false, field: "age", reason: "Enter an age up to 100." };
   if (i.test === "walk6" && (!isNum(i.weightKg) || i.weightKg < 30 || i.weightKg > 250)) return { ok: false, field: "weightKg", reason: "Enter your weight in kg, between 30 and 250. The walk's equation needs it." };
 

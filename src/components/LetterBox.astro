@@ -24,6 +24,7 @@
 import { LETTER_CONSENT, LETTER_PRESS } from "../data/letter";
 import { SHEET_PDF } from "../data/fitness-tiers";
 import { GET_APP_PATH, PRIVACY_URL } from "../data/site";
+import { ADULT_CONFIRM } from "../data/age";
 
 interface Props {
   /** Which page the box is on: the row's source, so the list can count each door. */
@@ -56,6 +57,11 @@ const go = "min-h-8 self-start text-[13px] font-semibold text-accent-text hover:
       <button type="submit" data-letter-submit class="min-h-12 rounded-[10px] bg-accent px-5 text-[15px] font-semibold text-canvas transition-opacity hover:opacity-90 disabled:opacity-60">Send me the first letter</button>
     </div>
     <p class="m-0 text-[12.5px] leading-relaxed text-text-3">{LETTER_CONSENT} <a href={PRIVACY_URL} class="font-semibold text-accent-text hover:text-text">Privacy policy</a></p>
+    <!-- adults only (../data/age.ts): unticked, nothing is saved and nothing is sent -->
+    <label class="flex items-start gap-2.5 text-[13px] leading-relaxed text-text-2">
+      <input type="checkbox" data-letter-adult class="mt-0.5 h-4 w-4 shrink-0 accent-accent" />
+      <span>{ADULT_CONFIRM}</span>
+    </label>
     <p class="m-0 hidden text-[13.5px] leading-relaxed text-text" data-letter-msg role="status" aria-live="polite"></p>
   </form>
   <div class="hidden flex-col gap-3" data-letter-done>
@@ -73,6 +79,7 @@ const go = "min-h-8 self-start text-[13px] font-semibold text-accent-text hover:
 <script>
   import { supabase } from "../lib/supabase";
   import { LETTER_CONSENT, afterKind, letterAfter, letterComing, tagOf, type AfterKind } from "../data/letter";
+  import { ADULT_REFUSAL, adultConsent } from "../data/age";
 
   const box = document.querySelector<HTMLElement>("[data-letterbox]");
   if (box) {
@@ -80,6 +87,7 @@ const go = "min-h-8 self-start text-[13px] font-semibold text-accent-text hover:
     const input = box.querySelector<HTMLInputElement>("#letteremail")!;
     const button = box.querySelector<HTMLButtonElement>("[data-letter-submit]")!;
     const msg = box.querySelector<HTMLElement>("[data-letter-msg]")!;
+    const adult = box.querySelector<HTMLInputElement>("[data-letter-adult]")!;
     const done = box.querySelector<HTMLElement>("[data-letter-done]")!;
     const where = box.querySelector<HTMLElement>("[data-letter-where]")!;
     const head = box.querySelector<HTMLElement>("[data-letter-done-head]")!;
@@ -94,11 +102,12 @@ const go = "min-h-8 self-start text-[13px] font-semibold text-accent-text hover:
       e.preventDefault();
       const email = input.value.trim().toLowerCase();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254) { say("That does not look like an email address."); input.focus(); return; }
+      if (!adult.checked) { say(ADULT_REFUSAL); adult.focus(); return; }
       button.disabled = true;
       say("Saving…");
       let userId: string | null = null;
       try { userId = (await supabase.auth.getSession()).data.session?.user.id ?? null; } catch { /* not signed in */ }
-      const { error } = await supabase.from("newsletter_signups").insert({ email, consent_text: LETTER_CONSENT, source: door, user_id: userId, tag: tagOf(location.search) });
+      const { error } = await supabase.from("newsletter_signups").insert({ email, consent_text: adultConsent(LETTER_CONSENT), source: door, user_id: userId, tag: tagOf(location.search) });
       button.disabled = false;
       // 23505: the address is on the list already. Its row is not written again; the function says what it needs.
       const returning = error?.code === "23505";

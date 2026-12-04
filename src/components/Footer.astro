@@ -36,6 +36,7 @@ const { showScience = true } = Astro.props;
 
 import { FOOTER_LINKS, APP_SOCIAL, FOUNDER_SOCIAL, APP_STORE_URL, PLAY_STORE_URL, PRIVACY_URL, TERMS_URL, COMPANY, FOOTER_COMPANY_IN_FULL, COMPANY_PATH } from "../data/site";
 import SocialIcon from "./SocialIcon.astro";
+import { ADULT_LINE } from "../data/age";
 import StoreBadge from "./StoreBadge.astro";
 
 const THEMES = [["light", "Light"], ["dark", "Dark"], ["system", "System"]] as const;
@@ -116,9 +117,10 @@ const accounts = [
             ))}
           </div>
         </div>
-        <p class="flex gap-5 text-[13px] text-text-secondary">
+        <p class="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-text-secondary">
           <a href={PRIVACY_URL} class="inline-flex min-h-9 items-center transition-colors hover:text-text-primary md:min-h-0">Privacy</a>
           <a href={TERMS_URL} class="inline-flex min-h-9 items-center transition-colors hover:text-text-primary md:min-h-0">Terms</a>
+          <span class="inline-flex min-h-9 items-center md:min-h-0" data-adult-line>{ADULT_LINE}</span>
         </p>
       </div>
     </div>
