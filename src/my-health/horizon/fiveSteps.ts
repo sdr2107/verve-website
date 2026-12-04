@@ -47,7 +47,9 @@ export const WEEKS = 12;
 export const STEPS: { key: StepKey; /** Its full name, over the open step. */ title: string; /** One word, under its mark at a phone's width. */ short: string }[] = [
   { key: "questions", title: "Questionnaire", short: "Questions" },
   { key: "start", title: "Initial assessment", short: "Start" },
-  { key: "target", title: "Target", short: "Target" },
+  // "Set target" since 29 November 2026, the founder's word; a phone keeps one word under the mark, as the others do,
+  // because that row truncates (FiveSteps.tsx StepsRow) and "Set target" would be cut at 375 points
+  { key: "target", title: "Set target", short: "Target" },
   { key: "weeks", title: `Weeks 1 to ${WEEKS}`, short: "Weeks" },
   { key: "final", title: "Final assessment", short: "Final" },
 ];

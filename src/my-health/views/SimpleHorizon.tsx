@@ -26,7 +26,7 @@ import { useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import { HORIZON_TABS, type HorizonTab } from "../horizon/pages.ts";
 import type { YourPlan } from "../horizon/yourPlan.ts";
-import type { WeeklyState } from "../account.ts";
+import { WEEKLY_CHECKING, type WeeklyState } from "../account.ts";
 import { NO_SESSIONS, type NowRow, type NowWeek, type PastWeek, type SessionRow } from "../horizon/simple.ts";
 import type { TestCard } from "../horizon/newTest.ts";
 
@@ -288,8 +288,10 @@ export function SimpleSettings({ title, head, onBack, weekly, weeklyBusy, onWeek
             <span class="text-[15px] font-medium text-text">Email me my week on Mondays</span>
             {weekly?.state === "unavailable" ? <span class="text-[13px] text-text-2">Not switched on for this account yet.</span> : null}
           </span>
+          {/* until the setting is read, a word and no box: an empty box read as "off" (the founder, 29 November 2026) */}
           {weekly?.state === "unavailable" ? null
-            : <input type="checkbox" checked={weekly?.state === "on"} disabled={!weekly || weeklyBusy || waiting} onChange={(e) => onWeekly((e.currentTarget as HTMLInputElement).checked)} class="h-5 w-5 shrink-0 accent-accent" />}
+            : !weekly ? <span class="shrink-0 text-[13px] text-text-2" data-setting="email-checking">{WEEKLY_CHECKING}</span>
+            : <input type="checkbox" checked={weekly.state === "on"} disabled={weeklyBusy || waiting} onChange={(e) => onWeekly((e.currentTarget as HTMLInputElement).checked)} class="h-5 w-5 shrink-0 accent-accent" />}
         </label>
         {pause ? (
           <div class="flex flex-col" data-setting="pause">

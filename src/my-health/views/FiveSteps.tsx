@@ -2,7 +2,7 @@
  * The Horizon page in five steps (the founder, 28 November 2026; horizon/fiveSteps.ts, horizon/pages.ts
  * HORIZON_FIVE_STEPS):
  *
- *   Questionnaire · Initial assessment · Target · Weeks 1 to 12 · Final assessment
+ *   Questionnaire · Initial assessment · Set target · Weeks 1 to 12 · Final assessment
  *
  * One row of five. A finished step is green with a tick, the one in play is marked, one not reached is a plain
  * circle; the pressed one opens below, under its full name. At a phone's width the row is the same five as a mark
@@ -28,7 +28,12 @@
  * a set-up step is ticked once it is complete AND its Next was pressed (fiveSteps.ts stepStates `passed`); three body
  * scales sit on Initial assessment, Target and Final (horizon/bodyScales.ts); the hip field on Target is filled with
  * the lowest hip that keeps the waist-to-hip ratio from rising, and says so (bodyScales.ts hipSuggestion); "This week"
- * has one line in the short first week and none in a whole one; the Monday email's switch sits at the foot for a member.
+ * has one line in the short first week and none in a whole one; the Monday email's switch sits under the three tabs of
+ * the weeks for a member, and nowhere else (not under Final).
+ *
+ * THE WEEK IT IS SET IN (the founder, 29 November 2026). "This week" of a horizon set mid-week shows the whole
+ * calendar week from its Monday, sessions before Start too, and says the twelve weeks begin the Monday after
+ * (horizon/weekDone.ts keepWeekLine).
  */
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
@@ -45,7 +50,7 @@ import {
   pageWeekLine, setupDone, shownStep, mayOpen, stepComplete, startOf, startPayload, startTargets, stepOf, stepStates, targetOf, targetProblem, twelveWeeksFrom, typedNumber, unfinishedStart,
   type BodyRow, type Draft, type KnownFigures, type StepKey, type StepState,
 } from "../horizon/fiveSteps.ts";
-import { DONE_KEYS_NARROW, NOTHING_YET, pastDone, weekDone, type DoneKey, type DoneRow, type PastDoneWeek } from "../horizon/weekDone.ts";
+import { DONE_INTENSITY, DONE_KEYS, DONE_KEYS_NARROW, DONE_LABEL, NOTHING_YET, pastDone, weekDone, type DoneKey, type DoneRow, type PastDoneWeek } from "../horizon/weekDone.ts";
 import { waysFor, waysWords, type Ways } from "../horizon/ways.ts";
 import { NO_SESSIONS, headLine, sessionRows, type SessionRow } from "../horizon/simple.ts";
 import { STEADY_FEEL, heartSource, type Heart } from "../horizon/heartBand.ts";
@@ -56,7 +61,7 @@ import {
 } from "../horizon/api.ts";
 import { loadAsked } from "../horizon/fiveReady.ts";
 import { loadWeekly, saveWeekly } from "../accountApi.ts";
-import type { WeeklyState } from "../account.ts";
+import { WEEKLY_CHECKING, type WeeklyState } from "../account.ts";
 import { clearSetup } from "../horizon/setupCards.ts";
 import { bodyScales, hipSuggestion, type Figures, type Scale } from "../horizon/bodyScales.ts";
 import { clearWayIn } from "./Programme.tsx";
@@ -433,7 +438,7 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
           <FactRows rows={profileRows(person, fitness)} />
           <Scales list={bodyScales({ start: figuresOf((k) => starts[k]?.value), heightCm, sex })} title="Where you are today" first="Today" then="" noHeight={!heightCm} />
           {SETUP_TODO_LIST && stepMissing("start").length ? <Needed list={stepMissing("start").map((m) => m.words)} /> : null}
-          {next("start", "target", "Next: Target")}
+          {next("start", "target", "Next: Set target")}
         </Panel>
       ) : null}
 
@@ -477,6 +482,7 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
             </ul>
           ) : null}
           {draft.aim ? <Scales list={bodyScales({ start: figuresOf((k) => starts[k]?.value), then: figuresOf((k) => targetOf(k, eff, starts[k]?.value ?? null)), thenKind: "target", heightCm, sex })} title="Today and your targets" first="Today" then="Target" noHeight={!heightCm} /> : null}
+          {draft.aim ? <WeekShows /> : null}
           <p class={small} data-five="dates">Starts today, {dayMonthLong(days.starts_on)}. Week 1 begins on {weekdayDayMonth(days.firstMonday)}, and week {WEEKS} ends on {weekdayDayMonth(days.ends_on)}.</p>
           <p class={small}>This is not medical advice.</p>
           {offersEmail ? (
@@ -571,11 +577,39 @@ function Sessions({ rows, none }: { rows: SessionRow[]; none: string }) {
   );
 }
 
-/** One of the five: its name, what was done on one line, and under it the line beside last week. */
+/**
+ * What each week shows, on the Target step (the founder, 30 November 2026: "label Z2 as moderate intensity and Z3-5 as
+ * vigorous intensity in the horizon - show in the set target page"). Names and words only: no number to reach.
+ */
+const WEEK_SHOWS: Record<DoneKey, string> = {
+  steps: "A day, and in total", zone1: DONE_INTENSITY.zone1!, zone2: DONE_INTENSITY.zone2!, zone3: DONE_INTENSITY.zone3!, strength: "Sessions and minutes", dose: "MET-minutes",
+};
+function WeekShows() {
+  return (
+    <div class="flex flex-col gap-2 border-t border-border pt-4" data-five="week-shows">
+      <span class={head3}>Each week shows</span>
+      <ul class="m-0 flex list-none flex-col p-0">
+        {DONE_KEYS.map((k) => (
+          <li key={k} class="grid grid-cols-[96px_minmax(0,1fr)] items-baseline gap-x-3 py-1" data-shows={k}>
+            <span class="text-[14px] font-medium text-text">{DONE_LABEL[k]}</span>
+            <span class="text-[13px] text-text-2">{WEEK_SHOWS[k]}</span>
+          </li>
+        ))}
+      </ul>
+      <p class={small}>Nothing to reach: each is set beside your own week before.</p>
+    </div>
+  );
+}
+
+/** One of the six: its name (and a zone's intensity under it), what was done on one line, and under it the line beside last week. */
 function Done({ r }: { r: DoneRow }) {
+  const intensity = DONE_INTENSITY[r.key];
   return (
     <li class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-3" data-done={r.key}>
-      <span class="text-[15px] font-medium text-text">{r.label}</span>
+      <span class="flex min-w-0 flex-col">
+        <span class="text-[15px] font-medium text-text">{r.label}</span>
+        {intensity ? <span class="text-[12px] leading-snug text-text-2" data-intensity>{intensity}</span> : null}
+      </span>
       <span class="flex min-w-0 flex-col items-end text-right">
         <span class="flex items-baseline gap-x-1.5 whitespace-nowrap">
           {r.figure ? <span class="t-figure-row text-text">{r.figure}</span> : <span class="text-[13px] text-text-2">{NOTHING_YET}</span>}
@@ -602,8 +636,8 @@ function WaysBlock({ ways, lines }: { ways: Ways; lines: string[] }) {
   );
 }
 
-const PAST_SHORT: Record<DoneKey, string> = { steps: "Steps", zone1: "Zone 1", zone2: "Zone 2", strength: "Strength", dose: "Dose" };
-/** A finished week: its number and days and the five figures (three at a phone's width, all five once pressed). Pressing it opens its sessions. */
+const PAST_SHORT: Record<DoneKey, string> = { steps: "Steps", zone1: "Zone 1", zone2: "Zone 2", zone3: "Zone 3–5", strength: "Strength", dose: "Dose" };
+/** A finished week: its number and days and the six figures (three at a phone's width, all six once pressed). Pressing it opens its sessions. */
 function PastRow({ w, open, onToggle }: { w: PastDoneWeek; open: boolean; onToggle: () => void }) {
   return (
     <li data-week={w.week} class="border-t border-border first:border-t-0">
@@ -612,7 +646,7 @@ function PastRow({ w, open, onToggle }: { w: PastDoneWeek; open: boolean; onTogg
           <span class="text-[15px] font-medium text-text">Week {w.week}</span>
           <span class="text-[12px] text-text-2">{w.dates}</span>
         </span>
-        <span class="grid grid-cols-3 gap-x-3 gap-y-2 sm:grid-cols-5">
+        <span class="grid grid-cols-3 gap-x-3 gap-y-2 sm:grid-cols-6">
           {w.cells.map((c) => (
             <span key={c.key} data-cell={c.key} class={`min-w-0 flex-col ${DONE_KEYS_NARROW.includes(c.key) || open ? "flex" : "hidden sm:flex"}`}>
               <span class="text-[12px] text-text-2">{PAST_SHORT[c.key]}</span>
@@ -801,6 +835,7 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
               <div class="flex flex-col gap-1"><span class="text-[13px] text-text-2">Your aim</span><span class="text-[17px] font-semibold text-text" data-five="aim">{AIMS.find((a) => a.key === aim)?.title}</span></div>
               <BodyTable rows={body} end={false} />
               <Scales list={bodyScales({ start: kept3("start_value"), then: kept3("target_value"), thenKind: "target", heightCm, sex })} title="Where you started and your targets" first="Start" then="Target" noHeight={!heightCm} />
+              <WeekShows />
               <p class={small} data-five="locked">{lockedWords(h)}</p>
               <p class={small}>This is not medical advice.</p>
             </>
@@ -856,7 +891,7 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
             <div class="flex flex-col gap-2" data-five="past">
               {past.length ? (
                 <>
-                  <p class={small}>Each finished week, as {owner ? "you did it" : "it was done"}. <span class="sm:hidden">Press a week for all five figures and its sessions.</span><span class="hidden sm:inline">Press a week for its sessions.</span></p>
+                  <p class={small}>Each finished week, as {owner ? "you did it" : "it was done"}. <span class="sm:hidden">Press a week for all six figures and its sessions.</span><span class="hidden sm:inline">Press a week for its sessions.</span></p>
                   <ul class="m-0 flex list-none flex-col p-0">{past.map((w) => <PastRow key={w.week} w={w} open={openWeek === w.week} onToggle={() => setOpenWeek(openWeek === w.week ? null : w.week)} />)}</ul>
                 </>
               ) : <p class={small} data-five="no-past">No week is finished yet. Each one is listed here once it ends, Week 1 to Week {week?.weeks ?? WEEKS}.</p>}
@@ -892,6 +927,11 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
               {ways ? <WaysBlock ways={ways} lines={effort} /> : null}
             </div>
           ) : null}
+
+          {/* "Email me my week on Mondays" sits under the three tabs, the same whichever is open, and only here: not
+              under Final (the founder, 29 November 2026: "keep email me my monday under all three tabs as static even
+              if i switch between this week, past week or your plan" and "remove from final assessment") */}
+          {email ? <EmailFoot email={email} waiting={waiting} /> : null}
         </Panel>
       ) : null}
 
@@ -934,7 +974,6 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
       ) : null}
 
       <EatingLine />
-      {email ? <EmailFoot email={email} waiting={waiting} /> : null}
       {onSettings || onSetAnother ? (
         <div class="flex flex-wrap items-center gap-x-5 gap-y-1" data-five="links">
           {onSettings ? <button type="button" onClick={onSettings} class={linkClass} data-five-link="settings">Settings</button> : null}
@@ -962,8 +1001,10 @@ function EmailFoot({ email, waiting }: { email: { weekly: WeeklyState | null; bu
         <span class="text-[15px] font-medium text-text">Email me my week on Mondays</span>
         <span class="text-[12px] leading-snug text-text-2">{w?.state === "unavailable" ? "Not switched on for this account yet." : "One email a week. One click in any email turns it off."}</span>
       </span>
+      {/* until the setting is read, a word and no box: an empty box read as "off" (the founder, 29 November 2026) */}
       {w?.state === "unavailable" ? null
-        : <input type="checkbox" checked={w?.state === "on"} disabled={!w || email.busy || waiting} onChange={(e) => email.onWeekly((e.currentTarget as HTMLInputElement).checked)} class="h-5 w-5 shrink-0 accent-accent" />}
+        : !w ? <span class="shrink-0 text-[13px] text-text-2" data-five="email-checking">{WEEKLY_CHECKING}</span>
+        : <input type="checkbox" checked={w.state === "on"} disabled={email.busy || waiting} onChange={(e) => email.onWeekly((e.currentTarget as HTMLInputElement).checked)} class="h-5 w-5 shrink-0 accent-accent" />}
     </label>
   );
 }

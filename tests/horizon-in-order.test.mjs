@@ -54,7 +54,7 @@ test("Next is the main button only once its step is complete, and Start the same
   // the current page step is completed". The line, and the lists, wait behind ../horizon/pages.ts SETUP_TODO_LIST
   assert.match(view, /\{ready \|\| !SETUP_TODO_LIST \? null : <span class="text-\[13px\] text-text-2" data-five="next-waits">Complete this step to go on\.<\/span>\}/);
   assert.match(view, /\{next\("questions", "start", "Next: Initial assessment"\)\}/);
-  assert.match(view, /\{next\("start", "target", "Next: Target"\)\}/);
+  assert.match(view, /\{next\("start", "target", "Next: Set target"\)\}/);
   // the row: a step that may not be opened is not pressable; the set-up's row is in order
   assert.match(view, /const st = states\[s\.key\], on = open === s\.key, may = mayOpen\(states, s\.key, settingUp\);/);
   assert.match(view, /disabled=\{!may\} aria-disabled=\{!may\} onClick=\{\(\) => \{ if \(may\) onOpen\(s\.key\); \}\}/);

@@ -4,9 +4,17 @@
  *   "I want the weekly exercise minutes flexible - cant force the user to do this - they can do what they can
  *    manage ... no magic number to reach."        and, of steps and strength too: "Yes, no numbers anywhere".
  *
- * Five figures a week, always the same five in the same order: steps a day, zone 1 minutes, zone 2 minutes,
- * strength sessions with their minutes, the weekly dose. Each is what the person did, and under it one line beside
- * their OWN last week ("12 more than last week", "Same as last week"). Nothing here is asked, so nothing is "of",
+ * Six figures a week, always the same six in the same order: steps a day (and in total), zone 1 minutes, zone 2
+ * minutes, zone 3–5 minutes, strength sessions with their minutes, the weekly dose. Each is what the person did, and
+ * under it one line beside their OWN last week ("12 more than last week", "Same as last week").
+ *
+ * ZONE 3 JOINED ON 30 NOVEMBER 2026 (the founder: "We will have to include zone 3 in the horizon ... We can label Z2
+ * as moderate intensity and Z3-5 as vigorous intensity"). The zones are the app's own split of a logged session
+ * (lib/zone2.ts getActivityZoneMinutes, sent as zone1_min, zone2_min, zone3_min): its moderate band IS the zone 2
+ * band, zone 3 is the vigorous share above it, zone 1 the light remainder. Verve has three zones; the one above zone 2
+ * is what a five-zone watch splits into its zones 3 to 5, hence the name "Zone 3–5". Steps carry the week's total
+ * beside the day's average, and strength its minutes beside its sessions, each set beside last week too (the founder,
+ * the same day). Nothing here is asked, so nothing is "of",
  * "short" or "reached"; that reading of a week is ./simple.ts, kept and not shown (./pages.ts HORIZON_FIVE_STEPS).
  *
  * NOTHING IS COUNTED A SECOND WAY. A whole week is the plan's own reader (./guidePlan.ts doneOf, which the old page
@@ -22,6 +30,14 @@
  * A figure that has not arrived is left out, never shown as a nought: the row says "Nothing yet" and carries no
  * comparison.
  *
+ * THE WEEK A HORIZON IS SET IN IS SHOWN WHOLE (the founder, 29 November 2026, setting his own on a Sunday: "even if i
+ * start the horizon on sunday and the week starts getting counted from monday - can you show me what i have
+ * accumulated this week so far ... All sessions of this week must appear ... Then we tell them their assessment will
+ * start from coming monday - they get to keep this week"). The short first week, the days from Start to Sunday, is
+ * read as its whole calendar week from Monday, days before Start too, by the same whole-week reader as every other
+ * week, so it is the app's own week row. It still has no number, and its line says the twelve weeks begin on the
+ * Monday after. Monday's email reads it the same way (weekEnded).
+ *
  * MONDAY'S EMAIL says a week of such a horizon with this file too (weekEnded, below): the horizon function copies it
  * (METTracker tools/sync-horizon-web.sh), so a week in the email is the week on the page, counted once.
  *
@@ -34,31 +50,45 @@ import { doneOf } from "./guidePlan.ts";
 import { arrived } from "./midweek.ts";
 import { sessionRows, type SessionRow } from "./simple.ts";
 
-export type DoneKey = "steps" | "zone1" | "zone2" | "strength" | "dose";
-/** The five, in the order they are always shown. */
-export const DONE_KEYS: DoneKey[] = ["steps", "zone1", "zone2", "strength", "dose"];
+export type DoneKey = "steps" | "zone1" | "zone2" | "zone3" | "strength" | "dose";
+/** The six, in the order they are always shown. */
+export const DONE_KEYS: DoneKey[] = ["steps", "zone1", "zone2", "zone3", "strength", "dose"];
 /** The three a row of "Past weeks" shows at a phone's width; the other two are behind a press. */
 export const DONE_KEYS_NARROW: DoneKey[] = ["steps", "zone2", "strength"];
-export const DONE_LABEL: Record<DoneKey, string> = { steps: "Steps", zone1: "Zone 1", zone2: "Zone 2", strength: "Strength", dose: "Weekly dose" };
-export const DONE_UNIT: Record<DoneKey, string> = { steps: "a day", zone1: "min", zone2: "min", strength: "sessions", dose: "MET-min" };
+export const DONE_LABEL: Record<DoneKey, string> = { steps: "Steps", zone1: "Zone 1", zone2: "Zone 2", zone3: "Zone 3–5", strength: "Strength", dose: "Weekly dose" };
+/** Each zone in the words of intensity, under its name (the founder, 30 November 2026; see the head of this file). */
+export const DONE_INTENSITY: Partial<Record<DoneKey, string>> = { zone1: "Light intensity", zone2: "Moderate intensity", zone3: "Vigorous intensity" };
+export const DONE_UNIT: Record<DoneKey, string> = { steps: "a day", zone1: "min", zone2: "min", zone3: "min", strength: "sessions", dose: "MET-min" };
 export const NOTHING_YET = "Nothing yet";
+/** The line of the week a horizon is set in: "This week, Mon 23 to Sun 29 Nov, is yours to keep. ..." */
+export const keepWeekLine = (monday: string, sunday: string, tense: "is" | "was" = "is") =>
+  `This week, ${daysWords(monday, sunday)}, ${tense} yours to keep: ${tense === "is" ? "it shows" : "it showed"} all you did from Monday, before you pressed Start too. Your twelve weeks begin on ${weekdayDayMonth(addDays(sunday, 1))}.`;
 export const NOTHING_ON_FILE = "Nothing on file";
+/** A finished week's figure that arrived as a nought, in Monday's email: the week is over, so it is said, never left out. */
+export const NONE = "None";
 
 const num = (x: unknown): number | null => (x != null && x !== "" && Number.isFinite(Number(x)) ? Number(x) : null);
 const thousands = (n: number) => Math.round(n).toLocaleString("en-GB");
 const whole = (n: number) => String(Math.round(n));
-const WRITE: Record<DoneKey, (n: number) => string> = { steps: thousands, zone1: whole, zone2: whole, strength: whole, dose: thousands };
+const WRITE: Record<DoneKey, (n: number) => string> = { steps: thousands, zone1: whole, zone2: whole, zone3: whole, strength: whole, dose: thousands };
 
 /** What a stretch of days did. A figure that never arrived is null; a strength count is always a count. */
-export type Done = { steps: number | null; zone1: number | null; zone2: number | null; strength: number; strengthMin: number; dose: number | null };
+export type Done = { steps: number | null; /** The week's steps added up, from the same days as the average. */ stepsTotal: number | null; zone1: number | null; zone2: number | null; zone3: number | null; strength: number; strengthMin: number; dose: number | null };
 
 const inDays = (d: string, from: string, toExclusive: string) => d >= from && d < toExclusive;
 const strengthMinutes = (person: Person, from: string, toExclusive: string) =>
   dedupeSessions(person.acts).filter((s) => inDays(localDay(s.timestamp), from, toExclusive) && s.activity_type === "strength")
     .reduce((t, s) => t + Math.max(0, Math.round(Number(s.duration_minutes) || 0)), 0);
+const stepDays = (person: Person, from: string, toExclusive: string): number[] =>
+  (person.signals ?? []).filter((s) => s?.steps != null && inDays(String(s?.day ?? "").slice(0, 10), from, toExclusive)).map((s) => Number(s.steps));
 const stepsAverage = (person: Person, from: string, toExclusive: string): number | null => {
-  const days = (person.signals ?? []).filter((s) => s?.steps != null && inDays(String(s?.day ?? "").slice(0, 10), from, toExclusive)).map((s) => Number(s.steps));
+  const days = stepDays(person, from, toExclusive);
   return days.length ? Math.round(days.reduce((t, v) => t + v, 0) / days.length) : null;
+};
+/** The steps of the same days the average reads (guidePlan.ts doneOf), added up. */
+const stepsTotal = (person: Person, from: string, toExclusive: string): number | null => {
+  const days = stepDays(person, from, toExclusive);
+  return days.length ? Math.round(days.reduce((t, v) => t + v, 0)) : null;
 };
 /** Zone 1 minutes from the app's own days (daily_signals zone1_min, which add up to its week row); null when no day carries them. */
 const zone1OfDays = (person: Person, from: string, toExclusive: string): number | null => {
@@ -75,12 +105,15 @@ export function doneBetween(person: Person, from: string, toExclusive: string, w
   if (wholeWeek) {
     const d = doneOf(person, from), row = appWeekRows(person.doc).get(from);
     const z1 = num(row?.zone1_min), sm = num(row?.strength_min);
-    return { steps: d.steps, zone1: z1 != null ? Math.round(z1) : zone1OfDays(person, from, toExclusive), zone2: d.zone2, strength: d.strength,
+    // zone 3 is the plan's own reader's "harder": the week row's zone3_min, as zone 2 is its zone2_min
+    return { steps: d.steps, stepsTotal: stepsTotal(person, from, toExclusive), zone1: z1 != null ? Math.round(z1) : zone1OfDays(person, from, toExclusive), zone2: d.zone2, zone3: d.harder, strength: d.strength,
       strengthMin: sm != null ? Math.round(sm) : strengthMinutes(person, from, toExclusive), dose: d.dose };
   }
   const f = countedFigures(person, from, toExclusive);
-  return { steps: stepsAverage(person, from, toExclusive), zone1: zone1OfDays(person, from, toExclusive), zone2: f.zone2 != null ? Math.round(f.zone2) : null,
-    strength: f.strength, strengthMin: strengthMinutes(person, from, toExclusive), dose: f.dose != null ? Math.round(f.dose) : null };
+  // the days' zone 3 minutes when the app sent them; else what the training minutes hold above zone 2, as doneOf reads it
+  const z3 = f.zone3 != null ? f.zone3 : f.zoned != null && f.zone2 != null ? Math.max(0, f.zoned - f.zone2) : null;
+  return { steps: stepsAverage(person, from, toExclusive), stepsTotal: stepsTotal(person, from, toExclusive), zone1: zone1OfDays(person, from, toExclusive), zone2: f.zone2 != null ? Math.round(f.zone2) : null,
+    zone3: z3 != null ? Math.round(z3) : null, strength: f.strength, strengthMin: strengthMinutes(person, from, toExclusive), dose: f.dose != null ? Math.round(f.dose) : null };
 }
 
 const valueOf = (d: Done | null, key: DoneKey): number | null => (d ? (key === "strength" ? d.strength : d[key]) : null);
@@ -93,15 +126,33 @@ export function compareWords(key: DoneKey, now: number | null, before: number | 
   if (now == null || before == null || !(now > 0)) return null;
   const than = thanWhat ?? (whole ? "last week" : "this time last week");
   const d = Math.round(now) - Math.round(before);
-  if (d === 0) return `Same as ${than}`;
-  return `${WRITE[key](Math.abs(d))} ${d > 0 ? "more" : "fewer"} than ${than}`;
+  // steps say "a day", since their total follows; strength says "session", since its minutes follow
+  if (d === 0) return key === "strength" ? `Same sessions as ${than}` : `Same${key === "steps" ? " a day" : ""} as ${than}`;
+  const noun = key === "strength" ? (Math.abs(d) === 1 ? " session" : " sessions") : "";
+  return `${WRITE[key](Math.abs(d))} ${d > 0 ? "more" : "fewer"}${noun}${key === "steps" ? " a day" : ""} than ${than}`;
+}
+const moreFewer = (now: number | null, before: number | null, write: (n: number) => string, what: string): string | null => {
+  if (now == null || before == null) return null;
+  const d = Math.round(now) - Math.round(before);
+  return d === 0 ? `the same ${what}` : `${write(Math.abs(d))} ${d > 0 ? "more" : "fewer"} ${what}`;
+};
+/**
+ * The whole line beside last week: compareWords, and after it the second figure of the two rows that have one (the
+ * founder, 30 November 2026): steps in total ("· 2,100 more in total"), strength in minutes ("· 20 more minutes").
+ */
+export function compareDone(key: DoneKey, now: Done | null, before: Done | null, whole: boolean, thanWhat?: string): string | null {
+  const main = compareWords(key, valueOf(now, key), valueOf(before, key), whole, thanWhat);
+  if (!main || !now || !before) return main;
+  const also = key === "steps" ? moreFewer(now.stepsTotal, before.stepsTotal, thousands, "in total")
+    : key === "strength" ? moreFewer(now.strengthMin, before.strengthMin, WRITE.strength, "minutes") : null;
+  return also ? `${main} · ${also}` : main;
 }
 
 export type DoneRow = {
   key: DoneKey; label: string;
   /** "6,900", "64", "2", "610"; null when the figure has not arrived or is a nought. */ figure: string | null;
   /** "a day", "min", "session" or "sessions", "MET-min". */ unit: string;
-  /** Beside the figure, in the same line: the minutes of the week's strength sessions ("50 min"). */ extra: string | null;
+  /** Beside the figure, in the same line: the week's steps in total ("44,800 in total"), the minutes of its strength sessions ("50 min"). */ extra: string | null;
   /** Under it: "12 more than last week". */ compare: string | null;
 };
 export type DoneWeek = {
@@ -113,12 +164,14 @@ export type DoneWeek = {
   /** One quiet line, where the week needs a word: a short first week, a week set aside, a horizon past its date. */ line: string | null;
 };
 
+const extraOf = (key: DoneKey, now: Done): string | null =>
+  key === "strength" && now.strengthMin > 0 ? `${now.strengthMin} min` : key === "steps" && now.stepsTotal != null ? `${thousands(now.stepsTotal)} in total` : null;
 function rowOf(key: DoneKey, now: Done | null, before: Done | null, whole: boolean, thanWhat?: string): DoneRow {
   const v = valueOf(now, key);
   const has = v != null && v > 0;
   const unit = key === "strength" ? (v === 1 ? "session" : "sessions") : DONE_UNIT[key];
-  return { key, label: DONE_LABEL[key], figure: has ? WRITE[key](v!) : null, unit: has ? unit : "", extra: key === "strength" && has && now!.strengthMin > 0 ? `${now!.strengthMin} min` : null,
-    compare: has ? compareWords(key, v, valueOf(before, key), whole, thanWhat) : null };
+  return { key, label: DONE_LABEL[key], figure: has ? WRITE[key](v!) : null, unit: has ? unit : "", extra: has ? extraOf(key, now!) : null,
+    compare: has ? compareDone(key, now, before, whole, thanWhat) : null };
 }
 
 /**
@@ -132,24 +185,28 @@ export function weekDone(a: { horizon: HorizonLike; person: Person; today: strin
   if (!span) return null;
   const { weeks, short, paused } = weekOf(h, today);
   const over = today > span.to;                                   // the horizon is past its date: its last week, finished
+  // the week a horizon is set in is read whole, from its Monday (see the head of this file)
+  const first = short === "first" && !over;
+  const from = first ? addDays(span.to, -6) : span.from;
+  const days = first ? 7 : span.days;
   const last = over || today >= span.to ? span.to : today;
   const upto = addDays(last, 1);
-  const whole = last === span.to && span.days === 7;
-  const here = today >= span.from && arrived(person, span.from, upto);
-  const now = here ? doneBetween(person, span.from, span.days === 7 ? addDays(span.from, 7) : upto, span.days === 7) : null;
+  const whole = last === span.to && days === 7;
+  const here = today >= span.from && arrived(person, from, upto);
+  const now = here ? doneBetween(person, from, days === 7 ? addDays(from, 7) : upto, days === 7) : null;
   // the line under each figure: the same stretch, a week earlier, counted as this one is
-  const stretchNow = here ? (whole ? now : doneBetween(person, span.from, upto, false)) : null;
-  const stretchBefore = here ? doneBetween(person, addDays(span.from, -7), addDays(upto, -7), whole) : null;
+  const stretchNow = here ? (whole ? now : doneBetween(person, from, upto, false)) : null;
+  const stretchBefore = here ? doneBetween(person, addDays(from, -7), addDays(upto, -7), whole) : null;
   const rows = DONE_KEYS.map((key) => {
     const r = rowOf(key, now, null, whole);
-    return r.figure ? { ...r, compare: compareWords(key, valueOf(stretchNow, key), valueOf(stretchBefore, key), whole) } : r;
+    return r.figure ? { ...r, compare: compareDone(key, stretchNow, stretchBefore, whole) } : r;
   });
   const line = over ? `These twelve weeks ended on ${dayMonthLong(h.ends_on)}. This was the last of them.`
     : paused ? "This week is set aside."
-    : short === "first" ? `A short first week, ${daysWords(span.from, span.to)}. Week 1 begins on ${weekdayDayMonth(addDays(span.to, 1))}.`
+    : first ? keepWeekLine(from, span.to)
     : short === "last" ? `The short last week, ${daysWords(span.from, span.to)}.`
     : null;
-  return { from: span.from, to: span.to, week: span.week, weeks, arrived: here, whole, rows, line };
+  return { from, to: span.to, week: span.week, weeks, arrived: here, whole, rows, line };
 }
 
 export type PastCell = { key: DoneKey; label: string; /** "6,900", "64", "2"; null when the figure is not on file. */ text: string | null; /** Beside it: the minutes of the week's strength sessions ("50 min"). */ extra: string | null };
@@ -159,7 +216,7 @@ export type PastDoneWeek = {
   /** The week's sessions, shown when its row is opened. */ sessions: SessionRow[];
 };
 
-/** Every finished, numbered week of the horizon, newest first: the same five, as they were done. */
+/** Every finished, numbered week of the horizon, newest first: the same six, as they were done. */
 export function pastDone(a: { horizon: HorizonLike; person: Person; today: string }): PastDoneWeek[] {
   const { horizon: h, person, today } = a;
   const out: PastDoneWeek[] = [];
@@ -183,17 +240,36 @@ export function pastDone(a: { horizon: HorizonLike; person: Person; today: strin
 // 29 November 2026). The function asks this file and writes nothing of its own: no figure, no sentence.
 
 /**
- * The four rows the email's part B says, in the page's order. The weekly dose is not one of them: the email already
+ * The five rows the email's part B says, in the page's order. The weekly dose is not one of them: the email already
  * says it in part A ("do not show the weekly dose line - its covered in part A", the founder, 29 November 2026).
+ * Zone 3–5 joined on 30 November 2026.
  */
-export const DONE_KEYS_EMAIL: DoneKey[] = ["steps", "zone1", "zone2", "strength"];
+export const DONE_KEYS_EMAIL: DoneKey[] = ["steps", "zone1", "zone2", "zone3", "strength"];
 /** A finished stretch shorter than a week is set beside the same days a week earlier, and says so. */
 export const THAN_SAME_DAYS = "the same days the week before";
 /** The email's one line about the last step of the page. */
 export const FINAL_OPEN = "The Final step is open on your page.";
+/**
+ * Part B's first line in Monday's email, in the founder's words (30 November 2026): "You started horizon on ----.
+ * This week is your to keep (only for the first week of starting the horizon in case it is started between Tuesday
+ * and Sunday, if horizon started on Monday then that whole week is counted as the first week). Your horizon ends on
+ * ----." So the middle sentence is said only of the week a horizon was set in when that is not a Monday: a horizon
+ * set on a Monday begins with week 1, which is not a week to keep.
+ */
+export const startedLine = (h: { starts_on: string; ends_on: string }, o: { keep: boolean; over: boolean }): string =>
+  [`You started Horizon on ${weekdayDayMonth(h.starts_on.slice(0, 10))}.`, ...(o.keep ? ["This week is yours to keep."] : []),
+    `Your Horizon ${o.over ? "ended" : "ends"} on ${weekdayDayMonth(h.ends_on.slice(0, 10))}.`].join(" ");
+/** What last week did, under a nought in a finished week: "Last week: 2 sessions · 50 min". Null when last week had none either, or nothing on file. */
+function lastWeekWords(key: DoneKey, before: Done | null, whole: boolean): string | null {
+  const v = valueOf(before, key);
+  if (v == null || !(v > 0)) return null;
+  const unit = key === "strength" ? (v === 1 ? "session" : "sessions") : DONE_UNIT[key];
+  const extra = extraOf(key, before!);
+  return `${whole ? "Last week" : "The same days the week before"}: ${WRITE[key](v)} ${unit}${extra ? ` · ${extra}` : ""}`;
+}
 
 export type EndedWeek = DoneWeek & {
-  /** "first": the days before week 1. "last": a last week that stops before Sunday. Null for a week from Monday to Sunday. */ short: "first" | "last" | null;
+  /** "first": the week the horizon was set in, before week 1, read whole from its Monday. "last": a last week that stops before Sunday. Null for a numbered week. */ short: "first" | "last" | null;
   /** The horizon's last day is in this stretch: its weeks are over. */ last: boolean;
   /** The week that begins the day after this stretch is the horizon's last. */ lastBegins: boolean;
 };
@@ -201,8 +277,9 @@ export type EndedWeek = DoneWeek & {
 /**
  * The stretch of a horizon that lies in one calendar week (its Monday is `weekStart`), finished: the same rows the
  * page drew for it, each beside the week before. Null when the horizon has no day in that week (not yet set, or its
- * weeks already over). A whole week is read as the page reads a past week; a short first week is counted from its
- * own days and set beside the same days a week earlier.
+ * weeks already over). A whole week is read as the page reads a past week. The week a horizon was set in is read
+ * whole too, from its Monday, as the page showed it (see the head of this file); a short LAST week is counted from
+ * its own days and set beside the same days a week earlier.
  */
 export function weekEnded(a: { horizon: HorizonLike; person: Person; weekStart: string }): EndedWeek | null {
   const { horizon: h, person, weekStart } = a;
@@ -211,18 +288,23 @@ export function weekEnded(a: { horizon: HorizonLike; person: Person; weekStart: 
   const i = spans.findIndex((s) => s.from >= weekStart && s.to <= weekEnd);
   if (i < 0) return null;
   const span = spans[i];
-  const whole = span.days === 7;
+  const short = span.days === 7 ? null : i === 0 ? "first" : "last";
+  // the week a horizon was set in: the whole calendar week, from its Monday
+  const from = short === "first" ? weekStart : span.from;
+  const whole = span.days === 7 || short === "first";
   const upto = addDays(span.to, 1);
-  const now = doneBetween(person, span.from, upto, whole);
-  const before = doneBetween(person, addDays(span.from, -7), addDays(upto, -7), whole);
-  const rows = DONE_KEYS.map((key) => rowOf(key, now, before, whole, whole ? undefined : THAN_SAME_DAYS));
+  const now = doneBetween(person, from, upto, whole);
+  const before = doneBetween(person, addDays(from, -7), addDays(upto, -7), whole);
+  // a week that is over says a nought ("None", and what last week did under it): the page's "Nothing yet" is for a week still running
+  const rows = DONE_KEYS.map((key) => {
+    const r = rowOf(key, now, before, whole, whole ? undefined : THAN_SAME_DAYS);
+    return r.figure == null && valueOf(now, key) === 0 ? { ...r, figure: NONE, unit: "", extra: null, compare: lastWeekWords(key, before, whole) } : r;
+  });
   const last = i === spans.length - 1;
-  const short = whole ? null : i === 0 ? "first" : "last";
-  const line = short === "first" ? `A short first week, ${daysWords(span.from, span.to)}. Week 1 begins on ${weekdayDayMonth(upto)}.`
-    : short === "last" ? `The short last week, ${daysWords(span.from, span.to)}.`
-    : last ? `These twelve weeks ended on ${dayMonthLong(h.ends_on)}. This was the last of them.`
-    : null;
-  return { from: span.from, to: span.to, week: span.week, weeks: weekOf(h, span.to).weeks, arrived: now != null, whole, rows, line, short, last, lastBegins: i === spans.length - 2 };
+  // the founder's three sentences (startedLine); the week to keep is the one a horizon was set in, Tuesday to Sunday
+  const opening = startedLine(h, { keep: short === "first", over: last });
+  const line = short === "last" ? `${opening} The short last week, ${daysWords(span.from, span.to)}.` : opening;
+  return { from, to: span.to, week: span.week, weeks: weekOf(h, span.to).weeks, arrived: now != null, whole, rows, line, short, last, lastBegins: i === spans.length - 2 };
 }
 
 type BodyTarget = { marker: string; start_value?: number | string | null; end_value?: number | string | null };
@@ -239,17 +321,18 @@ export function finalLine(e: Pick<EndedWeek, "last" | "lastBegins" | "weeks">, t
   return null;
 }
 
-/** A row's figure as one phrase, for a line of text: "6,400 a day", "2 sessions · 50 min". Null where the row has no figure. */
-export const figureWords = (r: DoneRow): string | null => (r.figure == null ? null : `${r.figure} ${r.unit}${r.extra ? ` · ${r.extra}` : ""}`);
+/** A row's figure as one phrase, for a line of text: "6,400 a day · 44,800 in total", "2 sessions · 50 min", "None". Null where the row has no figure. */
+export const figureWords = (r: DoneRow): string | null => (r.figure == null ? null : `${[r.figure, r.unit].filter(Boolean).join(" ")}${r.extra ? ` · ${r.extra}` : ""}`);
 
 /**
- * The two figures Monday's email names in a plain line each, every week: the waist and the hip as they were measured
+ * The two figures Monday's email names in a line each of part B, every week (moved there from part A on 30 November
+ * 2026, the founder: "Waist and hip circumference should be in part B as they are part of horizon"): the waist and the hip as they were measured
  * at the start (the founder, 29 November 2026: "weekly emails only show what was measured in the beginning every
  * week as a visual reminder to the user"). Never a headline figure. Weight is not one of them: the week's weight
  * from the scale is already a figure of the email's part A.
  */
 export const START_KEYS: BodyKey[] = ["waist", "hip"];
-export type StartLine = { key: BodyKey; label: string; /** "88 cm at the start · measured again in week 12" */ words: string };
+export type StartLine = { key: BodyKey; label: string; /** "88 cm" */ figure: string; /** "at the start · measured again in week 12" */ note: string; /** The two as one: "88 cm at the start · measured again in week 12" */ words: string };
 /**
  * Those lines, from a horizon's own target rows. A figure that was not measured at the start has no line. Only the
  * start is ever a figure here: the end is written and read on the page, and the line says where the second
@@ -262,7 +345,8 @@ export function startLines(targets: BodyTarget[], e: Pick<EndedWeek, "weeks" | "
     if (!t || start == null) continue;
     const def = bodyDef(key);
     const again = num(t.end_value) != null ? "measured again at the end" : e.last ? "not measured again yet" : e.lastBegins ? "measured again this week" : `measured again in week ${e.weeks}`;
-    out.push({ key, label: def.label, words: `${shown(key, start).toFixed(def.decimals)} ${def.unit} at the start · ${again}` });
+    const figure = `${shown(key, start).toFixed(def.decimals)} ${def.unit}`, note = `at the start · ${again}`;
+    out.push({ key, label: def.label, figure, note, words: `${figure} ${note}` });
   }
   return out;
 }
