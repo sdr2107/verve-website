@@ -13,7 +13,9 @@
  *                 Nothing is kept until Start. Start writes in WIRING.md's order: the horizon and its three targets
  *                 (the function), the answers and the three health questions, then the aim, last, which locks it.
  *   FiveHorizon   a horizon: its first three steps as they were set, in words and not to be changed; its weeks as
- *                 what was done beside the person's own last week (horizon/weekDone.ts), with no number to reach;
+ *                 what was done beside the person's own last week (horizon/weekDone.ts), with no number to reach,
+ *                 DRAWN since 5 December 2026 (./WeekGraphs.tsx, horizon/weekGraphs.ts; pages.ts
+ *                 HORIZON_WEEK_GRAPHS, and the rows of words are kept here behind it);
  *                 its Final step, written once in its last week. A horizon set before this page opens here too:
  *                 its first two steps and its last say they were never asked.
  *
@@ -54,7 +56,9 @@ import { DONE_INTENSITY, DONE_KEYS, DONE_KEYS_NARROW, DONE_LABEL, NOTHING_YET, p
 import { waysFor, waysWords, type Ways } from "../horizon/ways.ts";
 import { NO_SESSIONS, headLine, sessionRows, type SessionRow } from "../horizon/simple.ts";
 import { STEADY_FEEL, heartSource, type Heart } from "../horizon/heartBand.ts";
-import { HORIZON_TABS, type HorizonTab } from "../horizon/pages.ts";
+import { HORIZON_TABS, HORIZON_WEEK_GRAPHS, type HorizonTab } from "../horizon/pages.ts";
+import { pastGraph, thisWeekGraph } from "../horizon/weekGraphs.ts";
+import { PastWeekGraphs, ThisWeekGraphs } from "./WeekGraphs.tsx";
 import {
   ERROR_WORDS, forgetAccess, keepBodyDay, saveAnswers, saveEndFigure, saveScreen, setAim, startHorizon,
   type ApiError, type HorizonFull,
@@ -738,7 +742,10 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
   // Named for the horizon's owner alone: the answers that rule a name out are theirs, and nobody else is given them.
   const ways = useMemo<Ways | null>(() => (asked && owner ? waysFor({ mets: fitness?.value ?? null, limit: answers?.limits ?? null, outcome, read }) : null), [asked, owner, fitness?.value, answers?.limits, outcome, read]);
   const week = useMemo(() => (person && open === "weeks" ? weekDone({ horizon: h, person, today }) : null), [person, h, today, open]);
-  const past = useMemo(() => (person && open === "weeks" && tab === "past" ? pastDone({ horizon: h, person, today }) : []), [person, h, today, open, tab]);
+  // the weeks drawn (pages.ts HORIZON_WEEK_GRAPHS): this week from weekDone's own reading of it, the past ones as strips; the list of words is read only when they are not
+  const graph = useMemo(() => (HORIZON_WEEK_GRAPHS && person && week ? thisWeekGraph({ person, today, week }) : null), [person, today, week]);
+  const strips = useMemo(() => (HORIZON_WEEK_GRAPHS && person && open === "weeks" && tab === "past" ? pastGraph({ horizon: h, person, today }) : null), [person, h, today, open, tab]);
+  const past = useMemo(() => (!HORIZON_WEEK_GRAPHS && person && open === "weeks" && tab === "past" ? pastDone({ horizon: h, person, today }) : []), [person, h, today, open, tab]);
   const weekLine = week ? pageWeekLine(week, h.starts_on) : null;
   const [openWeek, setOpenWeek] = useState<number | null>(null);
   const body = bodyRows(h.targets, aim);
@@ -875,9 +882,11 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
                   {weekLine ? <p class={small} data-five="week-days">{weekLine}</p> : null}
                   {!week.arrived ? <p class={small} data-five="nothing">{nothing}</p> : null}
                   {/* "Ways to do your zone 2" is under Your plan, and no longer here (the founder, 29 November 2026) */}
-                  <ul class="m-0 flex list-none flex-col divide-y divide-border p-0" data-five="done">
-                    {week.rows.map((r) => <Done r={r} key={r.key} />)}
-                  </ul>
+                  {graph ? <ThisWeekGraphs g={graph} rows={week.rows} sub={WEEK_SHOWS} /> : (
+                    <ul class="m-0 flex list-none flex-col divide-y divide-border p-0" data-five="done">
+                      {week.rows.map((r) => <Done r={r} key={r.key} />)}
+                    </ul>
+                  )}
                   <div class="flex flex-col gap-2 border-t border-border pt-4">
                     <span class={head3}>{owner ? "Your sessions this week" : "Sessions this week"}</span>
                     <Sessions rows={person ? sessionRows(person, week.from, addDay(week.to)) : []} none={NO_SESSIONS} />
@@ -889,7 +898,11 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
 
           {tab === "past" ? (
             <div class="flex flex-col gap-2" data-five="past">
-              {past.length ? (
+              {strips && person ? (
+                strips.finished.length
+                  ? <PastWeekGraphs g={strips} horizon={h} person={person} sub={WEEK_SHOWS} owner={owner} sessions={(rows) => <Sessions rows={rows} none="No session was logged that week." />} />
+                  : <p class={small} data-five="no-past">No week is finished yet. Each one is drawn here once it ends, Week 1 to Week {week?.weeks ?? WEEKS}.</p>
+              ) : past.length ? (
                 <>
                   <p class={small}>Each finished week, as {owner ? "you did it" : "it was done"}. <span class="sm:hidden">Press a week for all six figures and its sessions.</span><span class="hidden sm:inline">Press a week for its sessions.</span></p>
                   <ul class="m-0 flex list-none flex-col p-0">{past.map((w) => <PastRow key={w.week} w={w} open={openWeek === w.week} onToggle={() => setOpenWeek(openWeek === w.week ? null : w.week)} />)}</ul>
