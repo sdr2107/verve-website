@@ -196,6 +196,11 @@ const plansLink = planDoor("See the plans", false);
               </button>
             </div>
           </div>
+          <!-- adults only (../data/age.ts): the box must be ticked to create an account, by password or by Apple or Google -->
+          <label id="adultrow" class="hidden items-start gap-2.5 text-xs leading-relaxed text-text-secondary">
+            <input id="adult" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-accent" />
+            <span data-adult-words></span>
+          </label>
           <!-- consent, affirmative and unticked: an account is not a newsletter -->
           <label id="newsletterrow" class="hidden items-start gap-2.5 text-xs leading-relaxed text-text-secondary">
             <input id="newsletter" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-accent" />
@@ -1061,6 +1066,7 @@ const plansLink = planDoor("See the plans", false);
 
 <script>
   import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from "../lib/supabase";
+  import { ADULT_CONFIRM, ADULT_REFUSAL } from "../data/age";
   import { canonName, unitKey } from "../lib/canon.js";
   import { AUTO_SEND_TO_APP, HEADER_SIGN_OUT } from "../data/site";
   import { accountAfter, addressWords, afterKind } from "../data/letter";
@@ -2842,6 +2848,7 @@ const plansLink = planDoor("See the plans", false);
       showWhoAmI(session.user);
       signInView.show(session.user);
       askForNewsletter(session.user);
+      void confirmAdultIfPending(session.user);
       // signed in: "My health" stays at the top right beside How it works and Science (the page you are on); the app button, where the header carries one, gives way
       appLink?.classList.add("hidden"); signinLink?.classList.remove("hidden");
       showIf("signout", HEADER_SIGN_OUT); show("home", true); show("auth", false);   // Sign out lives in the account menu (data/site HEADER_SIGN_OUT)
@@ -2926,6 +2933,11 @@ const plansLink = planDoor("See the plans", false);
   // trades for a session. The landing address must be on Supabase's allowed list.
   async function startProvider(provider: "apple" | "google") {
     msg("authmsg", "");
+    // Sign up with Apple or Google: the box first; the answer waits in this browser for the return (confirmAdultIfPending)
+    if (authMode === "signup") {
+      if (!adultTicked()) { msg("authmsg", ADULT_REFUSAL, true); $("adult").focus(); return; }
+      try { localStorage.setItem(PENDING_ADULT, new Date().toISOString()); } catch { /* private mode */ }
+    }
     try { localStorage.setItem(PENDING_DOOR, provider); } catch { /* private mode */ }
     const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${location.origin}/my-health/` } });
     if (error) msg("authmsg", `Could not start ${provider === "apple" ? "Apple" : "Google"} sign-in: ${error.message}`, true);
@@ -3102,6 +3114,25 @@ const plansLink = planDoor("See the plans", false);
     el.textContent = text; el.classList.toggle("hidden", !text);
     el.classList.toggle("text-danger", bad); el.classList.toggle("text-text-primary", !bad);
   };
+  // ── adults only (../data/age.ts). The password form stores the tick with the
+  // account as it is created (user_metadata.adult_confirmed_at, with the box's
+  // words). The Apple and Google doors leave the page before the account
+  // exists, so the tick waits in localStorage and is written on the return,
+  // once, when the account has none. An account made in the app has its age
+  // from the setup wizard instead, so nothing is asked of it here. ──────────
+  const PENDING_ADULT = "verve:pending-adult";
+  const adultTicked = () => ($("adult") as HTMLInputElement).checked;
+  const adultMetadata = () => ({ adult_confirmed_at: new Date().toISOString(), adult_confirm_text: ADULT_CONFIRM });
+  async function confirmAdultIfPending(user: { user_metadata?: Record<string, unknown> }) {
+    let at: string | null = null;
+    try { at = localStorage.getItem(PENDING_ADULT); } catch { /* private mode */ }
+    if (!at) return;
+    try { localStorage.removeItem(PENDING_ADULT); } catch { /* private mode */ }
+    if (user.user_metadata?.adult_confirmed_at) return;
+    await supabase.auth.updateUser({ data: { adult_confirmed_at: at, adult_confirm_text: ADULT_CONFIRM } }).catch(() => { /* asked again next time */ });
+  }
+  document.querySelectorAll<HTMLElement>("[data-adult-words]").forEach((el) => { el.textContent = ADULT_CONFIRM; });
+
   function askForNewsletter(user: { user_metadata?: Record<string, unknown> }) {
     const answered = user.user_metadata?.newsletter_opt_in;
     if (answered !== undefined && answered !== null) return;
@@ -3258,6 +3289,8 @@ const plansLink = planDoor("See the plans", false);
     show("applenote", m === "signin");
     $("newsletterrow").classList.toggle("hidden", m !== "signup");
     $("newsletterrow").classList.toggle("flex", m === "signup");
+    $("adultrow").classList.toggle("hidden", m !== "signup");
+    $("adultrow").classList.toggle("flex", m === "signup");
     show("namerow", m === "signup");
     showLastDoor(m);
     msg("authmsg", "");
@@ -3274,6 +3307,7 @@ const plansLink = planDoor("See the plans", false);
       if (password.length < 8) { msg("authmsg", "Choose a password of at least 8 characters.", true); return; }
       const fullName = ($("fullname") as HTMLInputElement).value.trim();
       if (!fullName) { msg("authmsg", "Your name, so the app and this page can greet you.", true); return; }
+      if (!adultTicked()) { msg("authmsg", ADULT_REFUSAL, true); $("adult").focus(); return; }
       msg("authmsg", "Creating your account…");
       const optIn = ($("newsletter") as HTMLInputElement).checked;
       const { data, error } = await supabase.auth.signUp({
@@ -3281,7 +3315,7 @@ const plansLink = planDoor("See the plans", false);
         options: {
           emailRedirectTo: window.location.origin + "/my-health/",
           // consent travels with the account: user_metadata, exportable later
-          data: { full_name: fullName, newsletter_opt_in: optIn, newsletter_opt_in_at: optIn ? new Date().toISOString() : null },
+          data: { full_name: fullName, newsletter_opt_in: optIn, newsletter_opt_in_at: optIn ? new Date().toISOString() : null, ...adultMetadata() },
         },
       });
       if (error) { msg("authmsg", error.message, true); return; }

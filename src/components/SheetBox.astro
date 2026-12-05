@@ -14,6 +14,7 @@
  */
 import { NEWSLETTER_CONSENT, SHEET_PDF } from "../data/fitness-tiers";
 import { PRIVACY_URL } from "../data/site";
+import { ADULT_CONFIRM } from "../data/age";
 
 interface Props {
   /** The heading over the box. */
@@ -39,6 +40,11 @@ const { title = "Get the sheet", lede = "One A4 page: the test, the arithmetic, 
       <button type="submit" id="sheetsubmit" class="min-h-12 rounded-xl bg-accent px-5 text-[17px] font-bold text-canvas transition-opacity hover:opacity-90 disabled:opacity-60">Send me the sheet</button>
     </div>
     <p class="text-[13px] leading-snug text-text-tertiary">{NEWSLETTER_CONSENT} <a href={PRIVACY_URL} class="text-accent-light hover:underline">Privacy policy</a>.</p>
+    <!-- adults only (../data/age.ts): unticked, nothing is saved, nothing is sent, and the sheet stays behind the box -->
+    <label class="flex items-start gap-2.5 text-[13px] leading-snug text-text-secondary">
+      <input id="sheetadult" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-accent" />
+      <span>{ADULT_CONFIRM}</span>
+    </label>
     <p id="sheetmsg" class="hidden text-[14px] leading-snug text-text-primary" role="status" aria-live="polite"></p>
   </form>
   <div id="sheetdone" class="hidden min-w-[280px] flex-1 flex-col gap-3 rounded-xl border border-ink/[0.12] bg-card p-5">
@@ -52,6 +58,7 @@ const { title = "Get the sheet", lede = "One A4 page: the test, the arithmetic, 
   import { supabase } from "../lib/supabase";
   import { NEWSLETTER_CONSENT } from "../data/fitness-tiers";
   import { afterKind, sheetAfter } from "../data/letter";
+  import { ADULT_REFUSAL, adultConsent } from "../data/age";
 
   const box = document.querySelector<HTMLElement>("[data-sheetbox]");
   if (box) {
@@ -59,6 +66,7 @@ const { title = "Get the sheet", lede = "One A4 page: the test, the arithmetic, 
     const input = box.querySelector("#email") as HTMLInputElement;
     const button = box.querySelector("#sheetsubmit") as HTMLButtonElement;
     const msg = box.querySelector("#sheetmsg") as HTMLParagraphElement;
+    const adult = box.querySelector("#sheetadult") as HTMLInputElement;
     const done = box.querySelector("#sheetdone") as HTMLDivElement;
     const mail = box.querySelector("#sheetmail") as HTMLParagraphElement;
     const source = box.dataset.source ?? "start";
@@ -74,11 +82,12 @@ const { title = "Get the sheet", lede = "One A4 page: the test, the arithmetic, 
       e.preventDefault();
       const email = input.value.trim().toLowerCase();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { say("That does not look like an email address."); input.focus(); return; }
+      if (!adult.checked) { say(ADULT_REFUSAL); adult.focus(); return; }
       button.disabled = true;
       say("Saving…");
       let userId: string | null = null;
       try { userId = (await supabase.auth.getSession()).data.session?.user.id ?? null; } catch { /* not signed in */ }
-      const { error } = await supabase.from("newsletter_signups").insert({ email, consent_text: NEWSLETTER_CONSENT, source, user_id: userId });
+      const { error } = await supabase.from("newsletter_signups").insert({ email, consent_text: adultConsent(NEWSLETTER_CONSENT), source, user_id: userId });
       button.disabled = false;
       // 23505: the address is on the list already. Its row is not written again; the function says what it needs.
       const returning = error?.code === "23505";
