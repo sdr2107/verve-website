@@ -1,0 +1,264 @@
+/**
+ * weekGraphs — a week of the page in five steps, DRAWN (the founder, 5 December 2026):
+ *
+ *   "can we make the numbers more easier to grasp ... can we make it like a graph or a chart thats easy to understand
+ *    at a glance, the past week can then populate this graph and show how its progressing. Could we add the MVPA
+ *    ascent line on this week along with the horizontal bar for the MET-min."
+ *
+ *   and, of the first mock: "this week should have the ascent climb, the weekly dose - yes. For zones, strength we
+ *    should have monday to sunday in the this week card. Weekly dose can be removed from below the strength line as
+ *    its duplicated ... visually picking it rather than reading it". He approved the second mock with "Yes, build it".
+ *
+ * THIS WEEK is the week's climb (zone 2 and zone 3–5 minutes added up day by day, the week before as a dashed line)
+ * and the weekly dose as one bar; under them the five figures, each drawn Monday to Sunday, with ONE bar beside the
+ * same days of last week: grey up to last week's level, a coloured tip for what was added, a dashed gap for what
+ * was not. PAST WEEKS is the horizon's numbered weeks as six strips, the week before week 1 as a hollow first bar;
+ * one week is chosen, its figures are said beside the strips, and it opens day by day.
+ *
+ * NOTHING IS COUNTED A NEW WAY. Every figure and every comparison is ./weekDone.ts: its rows are the words, and
+ * doneBetween is asked for the same stretches weekDone asks, so a bar and the line of words it replaced can never
+ * disagree (tests/week-graphs.test.mjs holds the two equal). A finished week is said by weekEnded, the reader
+ * Monday's email uses, so the page and the email say one week alike. That file is copied into the horizon function
+ * for the email (METTracker tools/sync-horizon-web.sh) and is not changed here; this one is the page's alone.
+ *
+ * THE DAYS are the app's own days: steps and zone minutes from the day rows it sends (daily_signals), strength
+ * minutes from the day's logged strength sessions. Where the app sent no zone split for a stretch, a day's zone 2 is
+ * its sessions' zone 2 minutes and what its training minutes hold above them is zone 3–5: the rule ./derive.ts
+ * countedFigures has for a stretch, asked a day at a time. So a week's days add up to the figure beside them.
+ *
+ * NOTHING IS ASKED. The climb has no goal line and no ceiling; a flag is planted only once the climb has passed it
+ * (src/data/weekly-ascent.ts, the app's own figures). The dose bar carries the person's weekly goal from the app,
+ * as the app's own bar does (the founder, of the dose on this page: "the weekly dose - yes"). A figure that has not
+ * arrived, or is a nought in a week still running, says "Nothing yet" and is set beside nothing; a week that is over
+ * says a nought, and the bar shows what the week before did.
+ *
+ * Pure, no DOM, no fetch; tests/week-graphs.test.mjs runs it under node.
+ */
+import { addDays, daysBetween, localDay } from "../derive/format.ts";
+import PLAN_RULES from "../../data/plan-rules.ts";
+import ASCENT from "../../data/weekly-ascent.ts";
+import { countedFigures, daysWords, dedupeSessions, horizonSpans, lastCompleteMonday, weekFigures, type HorizonLike, type Person } from "./derive.ts";
+import { arrived } from "./midweek.ts";
+import { sessionRows, type SessionRow } from "./simple.ts";
+import { DONE_KEYS, doneBetween, weekEnded, type Done, type DoneKey, type DoneRow, type DoneWeek } from "./weekDone.ts";
+
+/** The five that are drawn day by day, in the page's order. The weekly dose is the bar above them. */
+export type DayKey = "steps" | "zone1" | "zone2" | "zone3" | "strength";
+export const DAY_KEYS: DayKey[] = ["steps", "zone1", "zone2", "zone3", "strength"];
+
+const pos = (x: unknown): number => { const v = Number(x); return Number.isFinite(v) && v > 0 ? v : 0; };
+const valueOf = (d: Done | null, key: DoneKey): number | null => (d ? (key === "strength" ? d.strength : d[key]) : null);
+const dayName = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short" });
+
+// ── the days of a week ───────────────────────────────────────────────────────────────────────────────────────────
+
+export type WeekDays = {
+  /** The seven days, the week's first day first; and each as "Mon" to "Sun". */ dates: string[]; names: string[];
+  /** How many of the seven are drawn, from the first: the days so far in a week still running, all of a finished one. */ shown: number;
+  /** Each of the five on each day drawn: steps, the three zones' minutes, the minutes of the day's strength sessions. A day with none is a nought. */
+  values: Record<DayKey, number[]>;
+};
+
+/** The first `shown` days of the week that begins on `from`, as the app's own days and the logged sessions say them. */
+export function weekDays(person: Person, from: string, shown: number): WeekDays {
+  const k = Math.max(0, Math.min(7, Math.round(shown)));
+  const dates = Array.from({ length: 7 }, (_, i) => addDays(from, i));
+  const to = addDays(from, k);
+  const rows = new Map<string, any[]>();
+  for (const r of person.signals ?? []) {
+    const d = String(r?.day ?? "").slice(0, 10);
+    if (d >= from && d < to) rows.set(d, [...(rows.get(d) ?? []), r]);
+  }
+  // the app's zone split for the stretch, when any of its days carries one (countedFigures decides the same way)
+  const fromApp = [...rows.values()].flat().some((r) => r?.zone2_min != null || r?.zone3_min != null);
+  const strength = new Map<string, number>();
+  for (const s of dedupeSessions(person.acts)) {
+    const d = localDay(s.timestamp);
+    if (d >= from && d < to && s.activity_type === "strength") strength.set(d, (strength.get(d) ?? 0) + Math.max(0, Math.round(Number(s.duration_minutes) || 0)));
+  }
+  const sum = (d: string, col: string) => (rows.get(d) ?? []).reduce((t, r) => t + pos(r?.[col]), 0);
+  const values: Record<DayKey, number[]> = { steps: [], zone1: [], zone2: [], zone3: [], strength: [] };
+  for (const d of dates.slice(0, k)) {
+    values.steps.push(sum(d, "steps"));
+    values.zone1.push(sum(d, "zone1_min"));
+    if (fromApp) { values.zone2.push(sum(d, "zone2_min")); values.zone3.push(sum(d, "zone3_min")); }
+    else {
+      const f = countedFigures(person, d, addDays(d, 1)), z2 = pos(f.zone2);
+      values.zone2.push(z2); values.zone3.push(Math.max(0, pos(f.zoned) - z2));
+    }
+    values.strength.push(strength.get(d) ?? 0);
+  }
+  return { dates, names: dates.map(dayName), shown: k, values };
+}
+
+// ── the climb ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export type ClimbFlag = { minutes: number; label: string; /** Where the climb crossed it, in days from the week's first morning: 2.4 is two fifths of the way through its third day. */ at: number };
+export type Climb = {
+  /** Zone 2 and zone 3–5 minutes added up, at the end of each day drawn: the line. */ all: number[];
+  /** Zone 2's share of it, added up the same way: the lower band. */ zone2: number[];
+  /** Whether each day drawn added any minutes: a day that did carries a dot. */ trained: boolean[];
+  /** The week before added up over its seven days, the dashed line; null when nothing arrived for it. */ before: number[] | null;
+  /** Where the climb stands, in whole minutes. */ total: number;
+  /** Beside the same days of the week before; null when there is nothing to set it beside, and while nothing has been done. */ delta: number | null;
+  /** The flags the climb has passed, lowest first. None is drawn before it is passed. */ flags: ClimbFlag[];
+  /** The top of the axis: it follows the week, and the week before where that climbed higher. Never a goal. */ top: number;
+};
+
+const addedUp = (xs: number[]) => { let t = 0; return xs.map((x) => (t += x)); };
+
+/** A week's climb from its days, with the week before as the line it is set beside. */
+export function climbOf(days: WeekDays, before: WeekDays | null): Climb {
+  const each = days.values.zone2.map((z, i) => z + days.values.zone3[i]);
+  const all = addedUp(each), zone2 = addedUp(days.values.zone2);
+  const was = before && before.shown === 7 ? addedUp(before.values.zone2.map((z, i) => z + before.values.zone3[i])) : null;
+  const total = Math.round(all[all.length - 1] ?? 0);
+  const same = was && days.shown > 0 ? Math.round(was[days.shown - 1]) : null;
+  const flags: ClimbFlag[] = [];
+  for (const f of ASCENT.flags) {
+    const i = all.findIndex((q) => q >= f.minutes);
+    if (i < 0) continue;
+    const prev = i ? all[i - 1] : 0;
+    flags.push({ minutes: f.minutes, label: f.label, at: i + (f.minutes - prev) / Math.max(1e-9, all[i] - prev) });
+  }
+  return { all, zone2, trained: each.map((x) => x > 0), before: was, total, delta: total > 0 && same != null ? total - same : null, flags,
+    top: Math.max(60, Math.max(all[all.length - 1] ?? 0, was?.[6] ?? 0) * 1.2) };
+}
+
+// ── one figure beside another ────────────────────────────────────────────────────────────────────────────────────
+
+/** A figure and the one it is set beside, in whole units, and the difference. */
+export type Gain = { now: number; before: number; delta: number };
+/**
+ * A figure beside the same stretch a week earlier, or null where the page sets it beside nothing: either side not on
+ * file; and a nought in a week still running (weekDone.ts compareWords: the row says "Nothing yet", and a "fewer"
+ * under that would be a verdict). A week that is over says its nought, so there the bar shows what the week before did.
+ */
+export function gainOf(now: number | null, before: number | null, over: boolean): Gain | null {
+  if (now == null || before == null) return null;
+  const a = Math.round(now), b = Math.round(before);
+  if (!(a > 0) && !(over && b > 0)) return null;
+  return { now: a, before: b, delta: a - b };
+}
+/** The difference as the page writes it beside a bar: "+1,180", "−45", "same". */
+export const gainLabel = (delta: number, unit = ""): string =>
+  delta === 0 ? "same" : `${delta > 0 ? "+" : "−"}${Math.abs(Math.round(delta)).toLocaleString("en-GB")}${unit}`;
+
+// ── the weekly dose, as one bar ──────────────────────────────────────────────────────────────────────────────────
+
+export type DoseBar = {
+  /** The week's dose in MET-minutes; null while there is none. */ done: number | null;
+  /** The same stretch a week earlier, as a tick under the bar; null when there was none. */ before: number | null;
+  delta: number | null;
+  /** The person's weekly goal in the app, else the guideline's low figure: the bar is amber up to it and green from it. */ goal: number;
+  /** The guideline's two figures (500 and 1,000 MET-minutes), each a flag once the dose has passed it. */ marks: number[];
+  /** What the bar's full length stands for: the largest of the goal, the dose and the dose before. */ scale: number;
+};
+
+/** The weekly goal the app keeps for a week: that week's own row, else the last complete week's, else the guideline's low figure (guidePlan.ts aimsOf reads the same floor). */
+export function goalOf(person: Person, monday: string, today: string): number {
+  for (const m of [monday, lastCompleteMonday(today)]) {
+    const g = weekFigures(person, m).goal;
+    if (g != null && g > 0) return Math.round(g);
+  }
+  return PLAN_RULES.dose.lowMetMin;
+}
+function doseBar(done: number | null, gain: Gain | null, before: number | null, goal: number): DoseBar {
+  const d = done != null && done > 0 ? Math.round(done) : null, b = before != null && before > 0 ? Math.round(before) : null;
+  return { done: d, before: b, delta: gain ? gain.delta : null, goal,
+    marks: [PLAN_RULES.dose.lowMetMin, PLAN_RULES.dose.highMetMin].filter((m) => d != null && d >= m), scale: Math.max(goal, d ?? 0, b ?? 0, 1) };
+}
+
+// ── this week ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export type WeekGraph = {
+  from: string; to: string;
+  /** Today's place among the seven days (0 is the week's first); null when today is not one of them. */ today: number | null;
+  days: WeekDays; climb: Climb; dose: DoseBar;
+  /** Each of the six beside the same stretch a week earlier; null where its row carries no comparison. */ gains: Record<DoneKey, Gain | null>;
+  /** What the figures are set beside, as the legend says it. */ beside: string;
+  /** The dashed line of the climb, in two words. */ line: string;
+};
+
+/**
+ * The week today is in, drawn. `week` is weekDone's reading of it: its days, whether anything has arrived, and
+ * whether it is complete. The stretches asked of doneBetween here are the ones weekDone asks, so each bar is the
+ * line of words that row carried.
+ */
+export function thisWeekGraph(a: { person: Person; today: string; week: DoneWeek }): WeekGraph {
+  const { person, today, week } = a;
+  const from = week.from, last = today > week.to ? week.to : today;
+  const upto = addDays(last, 1), seven = daysBetween(from, week.to) === 6;
+  const shown = Math.max(0, Math.min(7, daysBetween(from, last) + 1));
+  const now = week.arrived ? doneBetween(person, from, seven ? addDays(from, 7) : upto, seven) : null;
+  const stretchNow = week.arrived ? (week.whole ? now : doneBetween(person, from, upto, false)) : null;
+  const stretchBefore = week.arrived ? doneBetween(person, addDays(from, -7), addDays(upto, -7), week.whole) : null;
+  const gains = {} as Record<DoneKey, Gain | null>;
+  // a row with no figure carries no comparison (weekDone.ts): its bar is left out with it
+  for (const k of DONE_KEYS) gains[k] = week.rows.find((r) => r.key === k)?.figure ? gainOf(valueOf(stretchNow, k), valueOf(stretchBefore, k), false) : null;
+  const days = weekDays(person, from, shown);
+  const lastWeek = addDays(from, -7);
+  const before = arrived(person, lastWeek, from) ? weekDays(person, lastWeek, 7) : null;
+  return {
+    from, to: week.to, today: today >= from && today <= week.to ? daysBetween(from, today) : null,
+    days, climb: climbOf(days, before), dose: doseBar(now?.dose ?? null, gains.dose, stretchBefore?.dose ?? null, goalOf(person, from, today)), gains,
+    beside: week.whole ? "Last week" : "The same days last week", line: "last week",
+  };
+}
+
+// ── past weeks ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+export type PastWeek = {
+  week: number; from: string; to: string; /** "Mon 30 Nov to Sun 6 Dec" */ dates: string;
+  /** The week is over. One still running, or still to come, is a place on the strip and nothing more. */ finished: boolean;
+  /** What a finished week did; null for one with nothing on file, and for a week that is not over. */ done: Done | null;
+};
+export type PastGraph = {
+  /** The whole week before week 1: the first, hollow bar of each strip. Null when nothing arrived for it. */ before: Done | null;
+  /** The horizon's numbered weeks, in order. */ weeks: PastWeek[];
+  /** The numbers of the finished ones, oldest first. */ finished: number[];
+};
+
+/** The horizon's numbered weeks as they stand today, and the week before the first of them. A week set aside has no number and is not one of them. */
+export function pastGraph(a: { horizon: HorizonLike; person: Person; today: string }): PastGraph {
+  const { horizon: h, person, today } = a;
+  const weeks: PastWeek[] = [];
+  for (const s of horizonSpans(h)) {
+    if (!s.full || s.week == null) continue;
+    const finished = s.to < today;
+    weeks.push({ week: s.week, from: s.from, to: s.to, dates: daysWords(s.from, s.to), finished, done: finished ? doneBetween(person, s.from, addDays(s.to, 1), true) : null });
+  }
+  const first = weeks[0];
+  return { before: first ? doneBetween(person, addDays(first.from, -7), first.from, true) : null, weeks, finished: weeks.filter((w) => w.finished).map((w) => w.week) };
+}
+
+export type Strip = {
+  /** The week before week 1. */ before: number | null;
+  /** One figure a numbered week, in order; null for a week that is not over, and for a figure not on file. */ weeks: (number | null)[];
+  /** The tallest of them, never under 1: a bar's height is its share of this. */ max: number;
+};
+/** One of the six across the weeks: steps a day, a zone's minutes, strength sessions, the weekly dose. */
+export function stripOf(g: PastGraph, key: DoneKey): Strip {
+  const before = valueOf(g.before, key), weeks = g.weeks.map((w) => (w.finished ? valueOf(w.done, key) : null));
+  return { before, weeks, max: Math.max(1, before ?? 0, ...weeks.map((v) => v ?? 0)) };
+}
+
+export type PastWeekGraph = {
+  week: PastWeek;
+  /** The week's six rows as Monday's email says them (weekDone.ts weekEnded): a nought is "None". */ rows: DoneRow[];
+  /** Each of the six beside the whole week before it. */ gains: Record<DoneKey, Gain | null>;
+  days: WeekDays; climb: Climb; sessions: SessionRow[];
+};
+
+/** One finished week, chosen: its figures beside the week before it, and its seven days. Null when the horizon has no such week. */
+export function pastWeekGraph(a: { horizon: HorizonLike; person: Person; week: PastWeek }): PastWeekGraph | null {
+  const { horizon, person, week } = a;
+  const ended = weekEnded({ horizon, person, weekStart: week.from });
+  if (!ended) return null;
+  const earlier = addDays(week.from, -7);
+  const before = doneBetween(person, earlier, week.from, true);
+  const gains = {} as Record<DoneKey, Gain | null>;
+  for (const k of DONE_KEYS) gains[k] = gainOf(valueOf(week.done, k), valueOf(before, k), true);
+  const days = weekDays(person, week.from, 7);
+  return { week, rows: ended.rows, gains, days, climb: climbOf(days, before ? weekDays(person, earlier, 7) : null), sessions: sessionRows(person, week.from, addDays(week.to, 1)) };
+}
