@@ -150,7 +150,7 @@ export const VIDEOS: Video[] = [
   { slug: "arc-dinner-early", title: "Does eating dinner early make a difference?", seconds: 177, group: "wider-picture", theme: "everyday-habits", youtube: "ZEFiIPYkhIg", posts: { substack: "https://substack.com/@roplekarsudeep/note/c-394895680", x: "https://x.com/RoplekarSudeep/status/2124882471137493239" } },
   { slug: "arc-stroke-be-fast", title: "BE FAST: the signs of a brain stroke", seconds: 178, group: "wider-picture", theme: "stroke", youtube: "WA306v-Y2xI", posts: { substack: "https://substack.com/@roplekarsudeep/note/c-396340562", x: "https://x.com/RoplekarSudeep/status/2125460603737370963" } },
   { slug: "arc-life-ladder", title: "How is your life on a scale of 0 to 10?", seconds: 171, group: "wider-picture", theme: "well-being", youtube: "T-bhjjIZKKM", posts: { substack: "https://substack.com/@roplekarsudeep/note/c-405549443", x: "https://x.com/RoplekarSudeep/status/2129548469191016878" } },
-  { slug: "arc-palpitations", title: "Palpitations: the red flags, and the tests", seconds: 151, group: "wider-picture", theme: "heart-rhythm", youtube: "OkfPlya09G4" },
+  { slug: "arc-palpitations", title: "Palpitations: the red flags, and the tests", seconds: 151, group: "wider-picture", theme: "heart-rhythm", youtube: "OkfPlya09G4", posts: { substack: "https://substack.com/@roplekarsudeep/note/c-406185371", x: "https://x.com/RoplekarSudeep/status/2129792121670680960" } },
 ];
 
 export const videoSrc = (v: Video) => `/video/${v.slug}/${v.slug}.mp4`;
