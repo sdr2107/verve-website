@@ -12,7 +12,7 @@ import ASCENT from "../src/data/weekly-ascent.ts";
 import { twelveWeeksFrom } from "../src/my-health/horizon/fiveSteps.ts";
 import { HORIZON_WEEK_GRAPHS } from "../src/my-health/horizon/pages.ts";
 import { DONE_KEYS, NONE, doneBetween, weekDone, weekEnded } from "../src/my-health/horizon/weekDone.ts";
-import { DAY_KEYS, climbOf, endedWeekGraph, gainLabel, gainOf, goalOf, pastGraph, pastWeekGraph, stripOf, thisWeekGraph, weekDays } from "../src/my-health/horizon/weekGraphs.ts";
+import { DAYS_AGREE_WITHIN, DAY_KEYS, climbOf, endedWeekGraph, gainLabel, gainOf, goalOf, pastGraph, pastWeekGraph, stripOf, thisWeekGraph, weekDays } from "../src/my-health/horizon/weekGraphs.ts";
 
 // Set on Saturday 28 November 2026: a short first week of two days, then twelve weeks from Monday 30 November.
 const H = { ...twelveWeeksFrom("2026-11-28"), title: "Lose weight" };
@@ -312,6 +312,26 @@ test("a finished week: a short last week is its own days, beside the same days a
   // 40 by Wednesday against 50 by last week's Wednesday; the dashed line is still the whole week before
   assert.deepEqual([e.climb.total, e.climb.delta, e.climb.before.length], [40, -10, 7]);
   assert.deepEqual(e.gains.zone2, { now: 32, before: 30, delta: 2 });
+});
+
+test("a finished week: the days agree with the figure beside them when the app sent the week day by day, and say so when they do not", () => {
+  // the days are the app's own, and no week row says otherwise: every strip adds up to its figure
+  const e = endedWeekGraph({ horizon: H, person: ASHA(), weekStart: W1 });
+  assert.deepEqual(e.agree, { steps: true, zone1: true, zone2: true, zone3: true, strength: true });
+  // the app's week row says the week's zone minutes, and no day of it carries a split: the days come from the sessions
+  // (20 + 10 + 30 of zone 2, and what the sessions hold above it), which is not what the week row says
+  const row = { week_start: W1, source: "sync", synced_at: "2026-12-07T02:00:00Z", dose_met_min: 790, dose_goal_met_min: 1000, zone1_min: 140, zone2_min: 85, zone3_min: 0, strength_sessions: 1, strength_min: 25, workouts: 4, steps: 42000 };
+  const bare = DAYS1.map(([day, steps]) => [day, steps]);
+  const g = endedWeekGraph({ horizon: H, person: person({ sessions: SESS1, days: bare, weeks: [row] }), weekStart: W1 });
+  assert.deepEqual(g.ended.rows.filter((r) => ["zone1", "zone2", "zone3"].includes(r.key)).map((r) => r.figure), ["140", "85", NONE]);
+  assert.deepEqual(g.agree, { steps: true, zone1: false, zone2: false, zone3: false, strength: true });
+  // a rounding apart is still agreement; more is not
+  assert.equal(DAYS_AGREE_WITHIN, 3);
+  const near = endedWeekGraph({ horizon: H, person: person({ sessions: SESS1, days: DAYS1, weeks: [{ ...row, zone1_min: 138, zone2_min: 62, zone3_min: 44 }] }), weekStart: W1 });
+  assert.deepEqual([near.agree.zone1, near.agree.zone2, near.agree.zone3], [true, true, false]);
+  // nothing on file for the week: nothing agrees, because there is no figure to agree with
+  const empty = endedWeekGraph({ horizon: H, person: person(), weekStart: W1 });
+  assert.deepEqual(empty.agree, { steps: false, zone1: false, zone2: false, zone3: false, strength: false });
 });
 
 test("no figure to reach is written into the drawing: the flags and the dose's two figures are data", () => {

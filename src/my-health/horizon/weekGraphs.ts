@@ -256,7 +256,16 @@ export type EndedWeekGraph = {
   /** The stretch's days, from its Monday: seven of a whole week, fewer of a short last one. */ days: WeekDays;
   climb: Climb;
   /** The stretch's dose as one bar, with the weekly goal the app kept for that week. */ dose: DoseBar;
+  /**
+   * Whether the days drawn for each of the five add up to the figure beside them. They do when the app sent the
+   * stretch day by day. Where a figure is the app's week figure and its days came another way (or did not come),
+   * they can differ, and a drawing of those days beside that figure would contradict it: Monday's email draws a
+   * strip only where this is true, and the climb only where it is true of both training zones.
+   */
+  agree: Record<DayKey, boolean>;
 };
+/** Seven days each rounded can differ from the week rounded once by this much, and no more. */
+export const DAYS_AGREE_WITHIN = 3;
 
 /**
  * One finished week of a horizon, drawn: the week that began on `weekStart` as weekEnded reads it, each figure beside
@@ -273,7 +282,11 @@ export function endedWeekGraph(a: { horizon: HorizonLike; person: Person; weekSt
   const gains = {} as Record<DoneKey, Gain | null>;
   for (const k of DONE_KEYS) gains[k] = gainOf(valueOf(now, k), valueOf(before, k), true);
   const days = weekDays(person, from, daysBetween(from, ended.to) + 1);
-  return { ended, gains, days, climb: climbOf(days, before ? weekDays(person, earlier, 7) : null), dose: doseBar(now?.dose ?? null, gains.dose, before?.dose ?? null, goalOf(person, from, upto)) };
+  // the figure each strip stands beside: steps and strength minutes in total, a zone's minutes
+  const beside: Record<DayKey, number | null> = { steps: now?.stepsTotal ?? null, zone1: now?.zone1 ?? null, zone2: now?.zone2 ?? null, zone3: now?.zone3 ?? null, strength: now ? now.strengthMin : null };
+  const agree = {} as Record<DayKey, boolean>;
+  for (const k of DAY_KEYS) agree[k] = beside[k] != null && Math.abs(days.values[k].reduce((t, v) => t + v, 0) - beside[k]!) <= DAYS_AGREE_WITHIN;
+  return { ended, gains, days, climb: climbOf(days, before ? weekDays(person, earlier, 7) : null), dose: doseBar(now?.dose ?? null, gains.dose, before?.dose ?? null, goalOf(person, from, upto)), agree };
 }
 
 export type PastWeekGraph = {
