@@ -19,7 +19,12 @@
  * doneBetween is asked for the same stretches weekDone asks, so a bar and the line of words it replaced can never
  * disagree (tests/week-graphs.test.mjs holds the two equal). A finished week is said by weekEnded, the reader
  * Monday's email uses, so the page and the email say one week alike. That file is copied into the horizon function
- * for the email (METTracker tools/sync-horizon-web.sh) and is not changed here; this one is the page's alone.
+ * for the email (METTracker tools/sync-horizon-web.sh) and is not changed here.
+ *
+ * MONDAY'S EMAIL DRAWS THE SAME WEEK (the founder, 7 December 2026: "Can we match what we have done to the website
+ * horizon page to reflect in the newsletter as well"). endedWeekGraph is the one reading of a finished week for both:
+ * the page's opened past week asks it, and the horizon function asks it for part B of the email. So this file is
+ * copied into the function too, with src/data/weekly-ascent.ts; the email only draws what it answers.
  *
  * THE DAYS are the app's own days: steps and zone minutes from the day rows it sends (daily_signals), strength
  * minutes from the day's logged strength sessions. Where the app sent no zone split for a stretch, a day's zone 2 is
@@ -40,7 +45,7 @@ import ASCENT from "../../data/weekly-ascent.ts";
 import { countedFigures, daysWords, dedupeSessions, horizonSpans, lastCompleteMonday, weekFigures, type HorizonLike, type Person } from "./derive.ts";
 import { arrived } from "./midweek.ts";
 import { sessionRows, type SessionRow } from "./simple.ts";
-import { DONE_KEYS, doneBetween, weekEnded, type Done, type DoneKey, type DoneRow, type DoneWeek } from "./weekDone.ts";
+import { DONE_KEYS, doneBetween, weekEnded, type Done, type DoneKey, type DoneRow, type DoneWeek, type EndedWeek } from "./weekDone.ts";
 
 /** The five that are drawn day by day, in the page's order. The weekly dose is the bar above them. */
 export type DayKey = "steps" | "zone1" | "zone2" | "zone3" | "strength";
@@ -243,6 +248,34 @@ export function stripOf(g: PastGraph, key: DoneKey): Strip {
   return { before, weeks, max: Math.max(1, before ?? 0, ...weeks.map((v) => v ?? 0)) };
 }
 
+// ── a week that is over ──────────────────────────────────────────────────────────────────────────────────────────
+
+export type EndedWeekGraph = {
+  /** The week as Monday's email says it (weekDone.ts weekEnded): its six rows, a nought as "None", and its first line. */ ended: EndedWeek;
+  /** Each of the six beside the same stretch a week earlier: the stretches the rows' own words are written from. */ gains: Record<DoneKey, Gain | null>;
+  /** The stretch's days, from its Monday: seven of a whole week, fewer of a short last one. */ days: WeekDays;
+  climb: Climb;
+  /** The stretch's dose as one bar, with the weekly goal the app kept for that week. */ dose: DoseBar;
+};
+
+/**
+ * One finished week of a horizon, drawn: the week that began on `weekStart` as weekEnded reads it, each figure beside
+ * the same stretch a week earlier, its days, its climb and its dose. Null when the horizon has no day in that week.
+ * The page's opened past week and Monday's email both ask this, so they draw one week alike.
+ */
+export function endedWeekGraph(a: { horizon: HorizonLike; person: Person; weekStart: string }): EndedWeekGraph | null {
+  const { horizon, person } = a;
+  const ended = weekEnded({ horizon, person, weekStart: a.weekStart });
+  if (!ended) return null;
+  const from = ended.from, upto = addDays(ended.to, 1), earlier = addDays(from, -7);
+  // the two stretches weekEnded asks, so a bar is the line of words its row carries
+  const now = doneBetween(person, from, upto, ended.whole), before = doneBetween(person, earlier, addDays(upto, -7), ended.whole);
+  const gains = {} as Record<DoneKey, Gain | null>;
+  for (const k of DONE_KEYS) gains[k] = gainOf(valueOf(now, k), valueOf(before, k), true);
+  const days = weekDays(person, from, daysBetween(from, ended.to) + 1);
+  return { ended, gains, days, climb: climbOf(days, before ? weekDays(person, earlier, 7) : null), dose: doseBar(now?.dose ?? null, gains.dose, before?.dose ?? null, goalOf(person, from, upto)) };
+}
+
 export type PastWeekGraph = {
   week: PastWeek;
   /** The week's six rows as Monday's email says them (weekDone.ts weekEnded): a nought is "None". */ rows: DoneRow[];
@@ -253,12 +286,7 @@ export type PastWeekGraph = {
 /** One finished week, chosen: its figures beside the week before it, and its seven days. Null when the horizon has no such week. */
 export function pastWeekGraph(a: { horizon: HorizonLike; person: Person; week: PastWeek }): PastWeekGraph | null {
   const { horizon, person, week } = a;
-  const ended = weekEnded({ horizon, person, weekStart: week.from });
-  if (!ended) return null;
-  const earlier = addDays(week.from, -7);
-  const before = doneBetween(person, earlier, week.from, true);
-  const gains = {} as Record<DoneKey, Gain | null>;
-  for (const k of DONE_KEYS) gains[k] = gainOf(valueOf(week.done, k), valueOf(before, k), true);
-  const days = weekDays(person, week.from, 7);
-  return { week, rows: ended.rows, gains, days, climb: climbOf(days, before ? weekDays(person, earlier, 7) : null), sessions: sessionRows(person, week.from, addDays(week.to, 1)) };
+  const g = endedWeekGraph({ horizon, person, weekStart: week.from });
+  if (!g) return null;
+  return { week, rows: g.ended.rows, gains: g.gains, days: g.days, climb: g.climb, sessions: sessionRows(person, week.from, addDays(week.to, 1)) };
 }

@@ -12,7 +12,7 @@ import ASCENT from "../src/data/weekly-ascent.ts";
 import { twelveWeeksFrom } from "../src/my-health/horizon/fiveSteps.ts";
 import { HORIZON_WEEK_GRAPHS } from "../src/my-health/horizon/pages.ts";
 import { DONE_KEYS, NONE, doneBetween, weekDone, weekEnded } from "../src/my-health/horizon/weekDone.ts";
-import { DAY_KEYS, climbOf, gainLabel, gainOf, goalOf, pastGraph, pastWeekGraph, stripOf, thisWeekGraph, weekDays } from "../src/my-health/horizon/weekGraphs.ts";
+import { DAY_KEYS, climbOf, endedWeekGraph, gainLabel, gainOf, goalOf, pastGraph, pastWeekGraph, stripOf, thisWeekGraph, weekDays } from "../src/my-health/horizon/weekGraphs.ts";
 
 // Set on Saturday 28 November 2026: a short first week of two days, then twelve weeks from Monday 30 November.
 const H = { ...twelveWeeksFrom("2026-11-28"), title: "Lose weight" };
@@ -256,6 +256,62 @@ test("a finished week says its nought, and the bar shows what the week before di
   const first = pastWeekGraph({ horizon: H, person: p, week: g.weeks[0] });
   assert.deepEqual(DONE_KEYS.map((k) => first.gains[k]), [null, null, null, null, null, null]);
   assert.equal(first.climb.before, null);
+});
+
+// ── a finished week, read once for the page and for Monday's email (the founder, 7 December 2026) ──
+
+test("a finished week is read once: Monday's email and the page's opened week are the same reading", () => {
+  const p = ASHA();
+  const e = endedWeekGraph({ horizon: H, person: p, weekStart: W1 });
+  const ended = weekEnded({ horizon: H, person: p, weekStart: W1 });
+  assert.deepEqual(e.ended, ended);
+  // the page's opened past week is this reading and nothing else
+  const v = pastWeekGraph({ horizon: H, person: p, week: pastGraph({ horizon: H, person: p, today: THU2 }).weeks[0] });
+  assert.deepEqual([v.rows, v.gains, v.days, v.climb], [e.ended.rows, e.gains, e.days, e.climb]);
+  // each bar is the line of words its row carries in the email
+  for (const r of ended.rows) {
+    const gain = e.gains[r.key];
+    if (!r.compare) { assert.equal(gain, null, r.key); continue; }
+    const m = /^(?:([\d,]+) (more|fewer)|Same)/.exec(r.compare);
+    assert.ok(m, r.compare);
+    assert.equal(gain.delta, m[1] ? Number(m[1].replace(/,/g, "")) * (m[2] === "more" ? 1 : -1) : 0, `${r.key}: ${r.compare}`);
+  }
+  assert.deepEqual([e.days.shown, e.days.dates[0], e.days.values.zone2], [7, W1, [20, 0, 10, 0, 0, 30, 0]]);
+  assert.deepEqual([e.climb.total, e.climb.delta, e.climb.before[6]], [100, 35, 65]);
+  // the dose the email draws: the week's own, last week's as the tick, the guideline's low figure where the app kept no goal
+  assert.deepEqual(e.dose, { done: 500, before: 500, delta: 0, goal: PLAN_RULES.dose.lowMetMin, marks: [PLAN_RULES.dose.lowMetMin], scale: 500 });
+});
+
+test("a finished week: the app's own week row gives the dose and the goal of THAT week", () => {
+  const row = { week_start: W1, source: "sync", synced_at: "2026-12-07T02:00:00Z", dose_met_min: 790, dose_goal_met_min: 1000, zone1_min: 140, zone2_min: 60, zone3_min: 40, strength_sessions: 1, strength_min: 25, workouts: 4 };
+  const later = { ...row, week_start: W2, dose_met_min: 300, dose_goal_met_min: 600 };
+  const e = endedWeekGraph({ horizon: H, person: person({ sessions: [...SESS0, ...SESS1], days: [...DAYS0, ...DAYS1], weeks: [row, later] }), weekStart: W1 });
+  assert.deepEqual([e.dose.done, e.dose.goal, e.dose.marks, e.dose.scale], [790, 1000, [PLAN_RULES.dose.lowMetMin], 1000]);
+});
+
+test("a finished week: the week a horizon was set in is whole from its Monday, and a week it has no day in is null", () => {
+  const p = ASHA();
+  const e = endedWeekGraph({ horizon: H, person: p, weekStart: W0 });
+  assert.deepEqual([e.ended.week, e.ended.from, e.ended.whole, e.days.shown], [null, W0, true, 7]);
+  assert.deepEqual(e.days.values.zone2, [20, 0, 10, 0, 0, 30, 0]);
+  // nothing arrived for the week before it: every figure stands alone, and the climb has no dashed line
+  assert.deepEqual(DONE_KEYS.map((k) => e.gains[k]), [null, null, null, null, null, null]);
+  assert.deepEqual([e.climb.total, e.climb.before, e.climb.delta], [65, null, null]);
+  assert.equal(endedWeekGraph({ horizon: H, person: p, weekStart: "2026-11-16" }), null);
+  assert.equal(endedWeekGraph({ horizon: H, person: p, weekStart: addDays(H.ends_on, 1) }), null);
+});
+
+test("a finished week: a short last week is its own days, beside the same days a week earlier", () => {
+  // a horizon that ends on a Wednesday: its last stretch is Monday to Wednesday of week 2
+  const short = { ...H, ends_on: addDays(W2, 2) };
+  const days2 = week(W2, 6400, 30, [32, 0, 0, 24, 0, 0, 0], [8, 0, 0, 6, 0, 0, 0]);
+  const p = person({ sessions: [...SESS1, ...SESS2], days: [...DAYS1, ...days2] });
+  const e = endedWeekGraph({ horizon: short, person: p, weekStart: W2 });
+  assert.deepEqual([e.ended.short, e.ended.whole, e.ended.from, e.ended.to], ["last", false, W2, addDays(W2, 2)]);
+  assert.deepEqual([e.days.shown, e.days.values.zone2], [3, [32, 0, 0]]);
+  // 40 by Wednesday against 50 by last week's Wednesday; the dashed line is still the whole week before
+  assert.deepEqual([e.climb.total, e.climb.delta, e.climb.before.length], [40, -10, 7]);
+  assert.deepEqual(e.gains.zone2, { now: 32, before: 30, delta: 2 });
 });
 
 test("no figure to reach is written into the drawing: the flags and the dose's two figures are data", () => {
