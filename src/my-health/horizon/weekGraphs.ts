@@ -37,6 +37,13 @@
  * arrived, or is a nought in a week still running, says "Nothing yet" and is set beside nothing; a week that is over
  * says a nought, and the bar shows what the week before did.
  *
+ * A DRAWING NEVER CONTRADICTS ITS FIGURE (the founder, 7 December 2026, of the page: "Yes, fix the page"). A week's
+ * figure is the app's own week row where it wrote one, and its days come from the app's day rows, or from the sessions
+ * where it sent no zone split. Where the two were not sent alike, a strip of those days beside that figure, or a
+ * climb beside the two zone rows, would say two different things. So each reading here answers `drawn`: a strip is
+ * drawn only where its days add up to its figure, the climb only where both training zones' do, the dashed line of
+ * the week before only where THAT week's days add up to its own figures, and one line names what is left out.
+ *
  * Pure, no DOM, no fetch; tests/week-graphs.test.mjs runs it under node.
  */
 import { addDays, daysBetween, localDay } from "../derive/format.ts";
@@ -45,11 +52,13 @@ import ASCENT from "../../data/weekly-ascent.ts";
 import { countedFigures, daysWords, dedupeSessions, horizonSpans, lastCompleteMonday, weekFigures, type HorizonLike, type Person } from "./derive.ts";
 import { arrived } from "./midweek.ts";
 import { sessionRows, type SessionRow } from "./simple.ts";
-import { DONE_KEYS, doneBetween, weekEnded, type Done, type DoneKey, type DoneRow, type DoneWeek, type EndedWeek } from "./weekDone.ts";
+import { DONE_KEYS, DONE_LABEL, doneBetween, weekEnded, type Done, type DoneKey, type DoneRow, type DoneWeek, type EndedWeek } from "./weekDone.ts";
 
 /** The five that are drawn day by day, in the page's order. The weekly dose is the bar above them. */
 export type DayKey = "steps" | "zone1" | "zone2" | "zone3" | "strength";
 export const DAY_KEYS: DayKey[] = ["steps", "zone1", "zone2", "zone3", "strength"];
+/** The three whose strip and whose bar beside last week are one amount: a zone's minutes. */
+const ZONE_KEYS: DayKey[] = ["zone1", "zone2", "zone3"];
 
 const pos = (x: unknown): number => { const v = Number(x); return Number.isFinite(v) && v > 0 ? v : 0; };
 const valueOf = (d: Done | null, key: DoneKey): number | null => (d ? (key === "strength" ? d.strength : d[key]) : null);
@@ -130,6 +139,47 @@ export function climbOf(days: WeekDays, before: WeekDays | null): Climb {
     top: Math.max(60, Math.max(all[all.length - 1] ?? 0, was?.[6] ?? 0) * 1.2) };
 }
 
+// ── the days beside their figure ─────────────────────────────────────────────────────────────────────────────────
+
+/** Seven days each rounded can differ from the week rounded once by this much, and no more. */
+export const DAYS_AGREE_WITHIN = 3;
+const sumOf = (xs: number[]) => xs.reduce((t, v) => t + v, 0);
+/** Whether a strip of days adds up to the figure it stands beside. A figure not on file is read as none. */
+const addsUp = (days: number[], figure: number | null) => Math.abs(sumOf(days) - (figure ?? 0)) <= DAYS_AGREE_WITHIN;
+/** The figure each of the five strips stands beside: steps and strength minutes in total, a zone's minutes. */
+const besideOf = (d: Done | null): Record<DayKey, number | null> =>
+  ({ steps: d?.stepsTotal ?? null, zone1: d?.zone1 ?? null, zone2: d?.zone2 ?? null, zone3: d?.zone3 ?? null, strength: d ? d.strengthMin : null });
+
+export type Drawn = {
+  /** Whether each of the five is drawn day by day: its days add up to the figure beside it (all noughts beside no figure do). */ strips: Record<DayKey, boolean>;
+  /** Whether the climb is drawn: it is the two training zones' days, so both must add up. */ climb: boolean;
+  /** The ones left out, in the page's order. */ left: DayKey[];
+  /** One line that names them; null when nothing is left out. */ line: string | null;
+};
+const listed = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0] ?? "");
+/** "Shown as totals only: Zone 2 and Zone 3–5. Their days did not reach Verve in full." */
+export const leftOutLine = (left: DayKey[]): string | null =>
+  !left.length ? null
+    : left.length === 1 ? `Shown as a total only: ${DONE_LABEL[left[0]]}. Its days did not reach Verve in full.`
+    : `Shown as totals only: ${listed(left.map((k) => DONE_LABEL[k]))}. Their days did not reach Verve in full.`;
+/** What of a week may be drawn day by day: `done` is the reading its figures are written from, `days` the days set beside them. */
+export function drawnOf(days: WeekDays, done: Done | null): Drawn {
+  const beside = besideOf(done), strips = {} as Record<DayKey, boolean>;
+  for (const k of DAY_KEYS) strips[k] = addsUp(days.values[k], beside[k]);
+  const left = DAY_KEYS.filter((k) => !strips[k]);
+  return { strips, climb: strips.zone2 && strips.zone3, left, line: leftOutLine(left) };
+}
+/**
+ * The week before, for the climb's dashed line: its seven days, and only where they add up to that week's own two
+ * zone figures. Null when nothing arrived for it, and when its days and its figures were not sent alike.
+ */
+function daysBefore(person: Person, monday: string): WeekDays | null {
+  const next = addDays(monday, 7);
+  if (!arrived(person, monday, next)) return null;
+  const days = weekDays(person, monday, 7), was = besideOf(doneBetween(person, monday, next, true));
+  return addsUp(days.values.zone2, was.zone2) && addsUp(days.values.zone3, was.zone3) ? days : null;
+}
+
 // ── one figure beside another ────────────────────────────────────────────────────────────────────────────────────
 
 /** A figure and the one it is set beside, in whole units, and the difference. */
@@ -183,6 +233,7 @@ export type WeekGraph = {
   /** Each of the six beside the same stretch a week earlier; null where its row carries no comparison. */ gains: Record<DoneKey, Gain | null>;
   /** What the figures are set beside, as the legend says it. */ beside: string;
   /** The dashed line of the climb, in two words. */ line: string;
+  /** What of the week is drawn day by day, and the line for what is not. */ drawn: Drawn;
 };
 
 /**
@@ -202,12 +253,16 @@ export function thisWeekGraph(a: { person: Person; today: string; week: DoneWeek
   // a row with no figure carries no comparison (weekDone.ts): its bar is left out with it
   for (const k of DONE_KEYS) gains[k] = week.rows.find((r) => r.key === k)?.figure ? gainOf(valueOf(stretchNow, k), valueOf(stretchBefore, k), false) : null;
   const days = weekDays(person, from, shown);
-  const lastWeek = addDays(from, -7);
-  const before = arrived(person, lastWeek, from) ? weekDays(person, lastWeek, 7) : null;
+  // `now` is the reading weekDone writes the rows' figures from
+  const drawn = drawnOf(days, now);
+  // Until Sunday a seven-day week's figure is the week's own reading and its bar is the same days of both weeks,
+  // counted from the days. Where a zone's days do not add up to its figure, that bar is of another amount than the
+  // figure it stands under ("36 min" over "+37"): it is left out with the strip.
+  if (seven && !week.whole) for (const k of ZONE_KEYS) if (!drawn.strips[k]) gains[k] = null;
   return {
     from, to: week.to, today: today >= from && today <= week.to ? daysBetween(from, today) : null,
-    days, climb: climbOf(days, before), dose: doseBar(now?.dose ?? null, gains.dose, stretchBefore?.dose ?? null, goalOf(person, from, today)), gains,
-    beside: week.whole ? "Last week" : "The same days last week", line: "last week",
+    days, climb: climbOf(days, daysBefore(person, addDays(from, -7))), dose: doseBar(now?.dose ?? null, gains.dose, stretchBefore?.dose ?? null, goalOf(person, from, today)), gains,
+    beside: week.whole ? "Last week" : "The same days last week", line: "last week", drawn,
   };
 }
 
@@ -263,9 +318,12 @@ export type EndedWeekGraph = {
    * strip only where this is true, and the climb only where it is true of both training zones.
    */
   agree: Record<DayKey, boolean>;
+  /**
+   * The same question as the page asks it: there a strip of noughts beside a figure that is not on file is still
+   * drawn (dashes beside "None"), so `drawn` is true wherever `agree` is, and where there is no figure and no day.
+   */
+  drawn: Drawn;
 };
-/** Seven days each rounded can differ from the week rounded once by this much, and no more. */
-export const DAYS_AGREE_WITHIN = 3;
 
 /**
  * One finished week of a horizon, drawn: the week that began on `weekStart` as weekEnded reads it, each figure beside
@@ -282,11 +340,9 @@ export function endedWeekGraph(a: { horizon: HorizonLike; person: Person; weekSt
   const gains = {} as Record<DoneKey, Gain | null>;
   for (const k of DONE_KEYS) gains[k] = gainOf(valueOf(now, k), valueOf(before, k), true);
   const days = weekDays(person, from, daysBetween(from, ended.to) + 1);
-  // the figure each strip stands beside: steps and strength minutes in total, a zone's minutes
-  const beside: Record<DayKey, number | null> = { steps: now?.stepsTotal ?? null, zone1: now?.zone1 ?? null, zone2: now?.zone2 ?? null, zone3: now?.zone3 ?? null, strength: now ? now.strengthMin : null };
-  const agree = {} as Record<DayKey, boolean>;
-  for (const k of DAY_KEYS) agree[k] = beside[k] != null && Math.abs(days.values[k].reduce((t, v) => t + v, 0) - beside[k]!) <= DAYS_AGREE_WITHIN;
-  return { ended, gains, days, climb: climbOf(days, before ? weekDays(person, earlier, 7) : null), dose: doseBar(now?.dose ?? null, gains.dose, before?.dose ?? null, goalOf(person, from, upto)), agree };
+  const beside = besideOf(now), agree = {} as Record<DayKey, boolean>;
+  for (const k of DAY_KEYS) agree[k] = beside[k] != null && addsUp(days.values[k], beside[k]);
+  return { ended, gains, days, climb: climbOf(days, before ? daysBefore(person, earlier) : null), dose: doseBar(now?.dose ?? null, gains.dose, before?.dose ?? null, goalOf(person, from, upto)), agree, drawn: drawnOf(days, now) };
 }
 
 export type PastWeekGraph = {
@@ -294,6 +350,7 @@ export type PastWeekGraph = {
   /** The week's six rows as Monday's email says them (weekDone.ts weekEnded): a nought is "None". */ rows: DoneRow[];
   /** Each of the six beside the whole week before it. */ gains: Record<DoneKey, Gain | null>;
   days: WeekDays; climb: Climb; sessions: SessionRow[];
+  /** What of the week is drawn day by day, and the line for what is not. */ drawn: Drawn;
 };
 
 /** One finished week, chosen: its figures beside the week before it, and its seven days. Null when the horizon has no such week. */
@@ -301,5 +358,5 @@ export function pastWeekGraph(a: { horizon: HorizonLike; person: Person; week: P
   const { horizon, person, week } = a;
   const g = endedWeekGraph({ horizon, person, weekStart: week.from });
   if (!g) return null;
-  return { week, rows: g.ended.rows, gains: g.gains, days: g.days, climb: g.climb, sessions: sessionRows(person, week.from, addDays(week.to, 1)) };
+  return { week, rows: g.ended.rows, gains: g.gains, days: g.days, climb: g.climb, sessions: sessionRows(person, week.from, addDays(week.to, 1)), drawn: g.drawn };
 }

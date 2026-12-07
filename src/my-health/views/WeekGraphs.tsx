@@ -19,6 +19,10 @@
  * strength the accent. Every colour is a token of the page's theme, so one drawing is right in light and in dark; the
  * flags' three colours and the dose's amber are the app's own (components/WeeklyAscentChart.tsx, DoseBar.tsx).
  *
+ * LEFT OUT. A strip is drawn only where its days add up to the figure beside it, and the climb only where both
+ * training zones' do (weekGraphs.ts `drawn`): a drawing never says something other than its figure. What is left out
+ * keeps its figure, and one small line under the rows names it.
+ *
  * WIDTH. A row is name, strip, figure across where the card is 600 px or wider; under that the name and the figure
  * share a line and the strip runs the full width below them. It follows the card and not the screen (a container
  * query), so a card beside a sidebar is laid out by the room it has.
@@ -156,8 +160,12 @@ function ClimbSvg({ c, days, today, line, narrow, label }: { c: Climb; days: Wee
   );
 }
 
-/** The climb's box: its name, where it stands, the drawing and its key; the weekly dose under a rule when the week has one drawn. */
-function Hero({ title, c, days, today, line, keyWord, empty, children }: { title: string; c: Climb; days: WeekDays; today: number | null; line: string; keyWord: string; empty: string; children?: ComponentChildren }) {
+/**
+ * The climb's box: its name, where it stands, the drawing and its key; the weekly dose under a rule when the week has
+ * one drawn. Where the climb is not drawn (`show` false) the box holds the dose alone, and without a dose there is no box.
+ */
+function Hero({ title, c, days, today, line, keyWord, empty, show = true, children }: { title: string; c: Climb; days: WeekDays; today: number | null; line: string; keyWord: string; empty: string; show?: boolean; children?: ComponentChildren }) {
+  if (!show) return children ? <div class="rounded-[12px] border border-border p-3 @[600px]:p-4" data-graph="hero">{children}</div> : null;
   const label = `Zone 2 and zone 3 to 5 minutes added up day by day: ${n(c.total)} minutes${c.before ? `, with ${line} as a dashed line` : ""}.`;
   const sw = "mr-1.5 inline-block h-2.5 w-2.5 rounded-[2px] align-[-1px]";
   return (
@@ -182,13 +190,13 @@ function Hero({ title, c, days, today, line, keyWord, empty, children }: { title
 }
 
 /** The weekly dose as one bar: amber up to the weekly goal and green from it, the guideline's two figures as flags once passed, the stretch before as a tick under it. */
-function Dose({ d, row, than }: { d: DoseBar; row: DoseRow; than: string }) {
+function Dose({ d, row, than, rule = true }: { d: DoseBar; row: DoseRow; than: string; rule?: boolean }) {
   const pct = (m: number) => Math.min(100, (m / d.scale) * 100);
   const done = d.done ?? 0, over = done >= d.goal;
   const p = d.before != null ? pct(d.before) : null;
   return (
     <div data-graph="dose">
-      <hr class="my-4 border-0 border-t border-border" />
+      {rule ? <hr class="my-4 border-0 border-t border-border" /> : null}
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0"><p class={head3}>{DONE_LABEL.dose}</p>{!over ? <p class={`${small} mt-px`} data-dose-goal>Weekly goal {n(d.goal)}</p> : null}</div>
         <div class="whitespace-nowrap text-right">
@@ -227,6 +235,11 @@ type DoseRow = DoneRow | undefined;
 
 // ── a week, Monday to Sunday ──
 
+/** The one line for what is not drawn day by day (weekGraphs.ts leftOutLine). */
+function LeftOut({ line }: { line: string | null }) {
+  return line ? <p class={`${small} mt-2`} data-graph="left-out">{line}</p> : null;
+}
+
 /** One of the five across a week's seven days: a bar a day, a short dash for a day with none, a dot for a day still to come. */
 function DayStrip({ k, days, today, wide, last }: { k: DayKey; days: WeekDays; today: number | null; wide: boolean; last: boolean }) {
   const values = days.values[k], max = Math.max(1, ...values), unit = k === "steps" ? "" : " min";
@@ -261,22 +274,24 @@ function DayAxis({ days, today, wide }: { days: WeekDays; today: number | null; 
  */
 export function ThisWeekGraphs({ g, rows, sub }: { g: WeekGraph; rows: DoneRow[]; sub: Record<DoneKey, string> }) {
   const rowOf = (k: DoneKey) => rows.find((r) => r.key === k);
+  const strips = DAY_KEYS.filter((k) => g.drawn.strips[k]);
   return (
     <div class="@container flex flex-col gap-5" data-five="week-graphs">
-      <Hero title="This week's climb" c={g.climb} days={g.days} today={g.today} line={g.line} keyWord="Last week" empty={NOTHING_YET}>
-        <Dose d={g.dose} row={rowOf("dose")} than={g.beside === "Last week" ? "last week" : "this time last week"} />
+      <Hero title="This week's climb" c={g.climb} days={g.days} today={g.today} line={g.line} keyWord="Last week" empty={NOTHING_YET} show={g.drawn.climb}>
+        <Dose d={g.dose} row={rowOf("dose")} than={g.beside === "Last week" ? "last week" : "this time last week"} rule={g.drawn.climb} />
       </Hero>
       <div class="flex flex-col gap-1.5" data-graph="days">
         <span class={head3}>Day by day</span>
         <Legend base={g.beside} />
         <div>
-          <DayAxis days={g.days} today={g.today} wide={false} />
-          {DAY_KEYS.map((k, i) => {
+          {strips.length ? <DayAxis days={g.days} today={g.today} wide={false} /> : null}
+          {DAY_KEYS.map((k) => {
             const r = rowOf(k), gain = g.gains[k];
             return (
               <div key={k} class={ROW} data-done={k}>
                 <Name k={k} sub={sub[k]} />
-                <DayStrip k={k} days={g.days} today={g.today} wide={false} last={i === DAY_KEYS.length - 1} />
+                {/* a row whose days are not drawn keeps its figure; the gap under it stands in for the strip where the row is two lines tall */}
+                {g.drawn.strips[k] ? <DayStrip k={k} days={g.days} today={g.today} wide={false} last={k === strips[strips.length - 1]} /> : <span class="col-span-2 row-start-2 h-2.5 @[600px]:hidden" />}
                 <span class={VALUE}>
                   {r ? <Figure r={r} empty={NOTHING_YET} /> : null}
                   {gain ? <GainBar g={gain} tint={TINT[k]} blocks={k === "strength"} beside={g.beside} /> : null}
@@ -285,6 +300,7 @@ export function ThisWeekGraphs({ g, rows, sub }: { g: WeekGraph; rows: DoneRow[]
             );
           })}
         </div>
+        <LeftOut line={g.drawn.line} />
       </div>
     </div>
   );
@@ -349,6 +365,7 @@ export function PastWeekGraphs({ g, horizon, person, sub, owner, sessions }: {
   if (!week || !v) return null;
   const at = g.finished.indexOf(chosen), earlier = g.finished[at - 1], later = g.finished[at + 1];
   const rowOf = (k: DoneKey) => v.rows.find((r) => r.key === k);
+  const strips = DAY_KEYS.filter((k) => v.drawn.strips[k]);
   const step = "inline-flex min-h-10 min-w-10 items-center justify-center rounded-[8px] border border-border-strong bg-card px-3 text-[14px] text-text disabled:opacity-40";
   return (
     <div class="@container flex flex-col gap-4" data-five="past-graphs">
@@ -384,18 +401,21 @@ export function PastWeekGraphs({ g, horizon, person, sub, owner, sessions }: {
       </div>
       {open ? (
         <div class="flex flex-col gap-5" data-graph="week-open">
-          <Hero title="The week's climb" c={v.climb} days={v.days} today={null} line="the week before" keyWord="The week before" empty={NONE} />
+          <Hero title="The week's climb" c={v.climb} days={v.days} today={null} line="the week before" keyWord="The week before" empty={NONE} show={v.drawn.climb} />
           <div class="flex flex-col gap-1.5" data-graph="days">
             <span class={head3}>Day by day</span>
-            <div>
-              <DayAxis days={v.days} today={null} wide />
-              {DAY_KEYS.map((k) => (
-                <div key={k} class={ROW_BARE} data-done={k}>
-                  <Name k={k} sub={sub[k]} />
-                  <DayStrip k={k} days={v.days} today={null} wide last={false} />
-                </div>
-              ))}
-            </div>
+            {strips.length ? (
+              <div>
+                <DayAxis days={v.days} today={null} wide />
+                {strips.map((k) => (
+                  <div key={k} class={ROW_BARE} data-done={k}>
+                    <Name k={k} sub={sub[k]} />
+                    <DayStrip k={k} days={v.days} today={null} wide last={false} />
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            <LeftOut line={v.drawn.line} />
           </div>
           <div class="flex flex-col gap-2 border-t border-border pt-4">
             <span class={head3}>{owner ? "Your sessions that week" : "Sessions that week"}</span>

@@ -12,7 +12,7 @@ import ASCENT from "../src/data/weekly-ascent.ts";
 import { twelveWeeksFrom } from "../src/my-health/horizon/fiveSteps.ts";
 import { HORIZON_WEEK_GRAPHS } from "../src/my-health/horizon/pages.ts";
 import { DONE_KEYS, NONE, doneBetween, weekDone, weekEnded } from "../src/my-health/horizon/weekDone.ts";
-import { DAYS_AGREE_WITHIN, DAY_KEYS, climbOf, endedWeekGraph, gainLabel, gainOf, goalOf, pastGraph, pastWeekGraph, stripOf, thisWeekGraph, weekDays } from "../src/my-health/horizon/weekGraphs.ts";
+import { DAYS_AGREE_WITHIN, DAY_KEYS, climbOf, drawnOf, endedWeekGraph, gainLabel, gainOf, goalOf, leftOutLine, pastGraph, pastWeekGraph, stripOf, thisWeekGraph, weekDays } from "../src/my-health/horizon/weekGraphs.ts";
 
 // Set on Saturday 28 November 2026: a short first week of two days, then twelve weeks from Monday 30 November.
 const H = { ...twelveWeeksFrom("2026-11-28"), title: "Lose weight" };
@@ -332,6 +332,118 @@ test("a finished week: the days agree with the figure beside them when the app s
   // nothing on file for the week: nothing agrees, because there is no figure to agree with
   const empty = endedWeekGraph({ horizon: H, person: person(), weekStart: W1 });
   assert.deepEqual(empty.agree, { steps: false, zone1: false, zone2: false, zone3: false, strength: false });
+});
+
+// ── a drawing never contradicts its figure (the founder, 7 December 2026: "Yes, fix the page") ──
+
+const ALL_DRAWN = { steps: true, zone1: true, zone2: true, zone3: true, strength: true };
+// the app's own row for a week: its zone minutes are the week's figures, whatever the days say
+const ROW1 = { week_start: W1, source: "sync", synced_at: "2026-12-07T02:00:00Z", dose_met_min: 790, dose_goal_met_min: 1000, zone1_min: 140, zone2_min: 85, zone3_min: 0, strength_sessions: 1, strength_min: 25, workouts: 4, steps: 42000 };
+const ROW2 = { ...ROW1, week_start: W2, synced_at: "2026-12-10T02:00:00Z", dose_met_min: 400, zone1_min: 120, zone2_min: 90, zone3_min: 30, strength_sessions: 2, strength_min: 50, workouts: 4 };
+const stepsOnly = (days) => days.map(([day, steps]) => [day, steps]);
+
+test("the line for what is left out names it, one or several, and is null for none", () => {
+  assert.equal(leftOutLine([]), null);
+  assert.equal(leftOutLine(["zone2"]), "Shown as a total only: Zone 2. Its days did not reach Verve in full.");
+  assert.equal(leftOutLine(["zone2", "zone3"]), "Shown as totals only: Zone 2 and Zone 3–5. Their days did not reach Verve in full.");
+  assert.equal(leftOutLine(["zone1", "zone2", "zone3"]), "Shown as totals only: Zone 1, Zone 2 and Zone 3–5. Their days did not reach Verve in full.");
+});
+
+test("this week: everything is drawn when the app sent the week day by day, and when nothing has arrived", () => {
+  const { g } = graphAt(ASHA(), THU2);
+  assert.deepEqual(g.drawn, { strips: ALL_DRAWN, climb: true, left: [], line: null });
+  // nothing at all for the week: noughts beside no figure contradict nothing, so the empty week is still drawn
+  const none = graphAt(person({ sessions: SESS1, days: DAYS1 }), THU2);
+  assert.equal(none.w.arrived, false);
+  assert.deepEqual(none.g.drawn, { strips: ALL_DRAWN, climb: true, left: [], line: null });
+});
+
+test("this week: a strip whose days do not add up to its row's figure is not drawn, nor the climb, and one line says so", () => {
+  // the app's row says the week so far; no day carries a zone split, so the days would come from the sessions
+  const p = person({ sessions: [...SESS1, ...SESS2], days: [...stepsOnly(DAYS1), ...stepsOnly(DAYS2)], weeks: [ROW2] });
+  const { w, g } = graphAt(p, THU2);
+  // the rows say the app's figures
+  assert.deepEqual(["zone1", "zone2", "zone3", "strength"].map((k) => w.rows.find((r) => r.key === k).figure), ["120", "90", "30", "2"]);
+  // the sessions' days say 56 of zone 2 and 19 above it: not 90 and 30. Zone 1 has no day at all. Steps and strength add up
+  assert.deepEqual([g.days.values.zone2, g.days.values.zone3], [[32, 0, 0, 24], [8, 0, 0, 11]]);
+  assert.deepEqual(g.drawn.strips, { steps: true, zone1: false, zone2: false, zone3: false, strength: true });
+  assert.equal(g.drawn.climb, false);
+  assert.deepEqual(g.drawn.left, ["zone1", "zone2", "zone3"]);
+  assert.equal(g.drawn.line, "Shown as totals only: Zone 1, Zone 2 and Zone 3–5. Their days did not reach Verve in full.");
+  // a zone that is not drawn keeps its figure and loses the bar beside the same days of last week: that bar is counted
+  // from the days, which are not the figure's (the sessions say 19 above zone 2 where the row says 30)
+  assert.deepEqual([g.gains.zone1, g.gains.zone2, g.gains.zone3], [null, null, null]);
+  // steps and strength add up, so their bars stay; and the dose is not one of the five
+  assert.ok(g.gains.steps && g.gains.strength);
+  // on Sunday the week is whole: every bar is the two weeks' own figures, so a zone left out keeps its bar
+  const sun = person({ sessions: [...SESS1, ...SESS2], days: [...stepsOnly(DAYS1), ...stepsOnly(week(W2, 6400, 30, [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]))], weeks: [ROW1, ROW2] });
+  const whole = graphAt(sun, SUN2);
+  assert.equal(whole.w.whole, true);
+  assert.equal(whole.g.drawn.strips.zone2, false);
+  assert.deepEqual(whole.g.gains.zone2, { now: 90, before: 85, delta: 5 });
+});
+
+test("drawnOf: one zone out is the climb out; a rounding apart is still drawn; days beside no figure are not", () => {
+  const d = weekDays(ASHA(), W1, 7), done = doneBetween(ASHA(), W1, W2, true);
+  assert.deepEqual(drawnOf(d, done), { strips: ALL_DRAWN, climb: true, left: [], line: null });
+  const near = drawnOf(d, { ...done, zone2: done.zone2 + DAYS_AGREE_WITHIN });
+  assert.equal(near.climb, true);
+  const off = drawnOf(d, { ...done, zone3: done.zone3 + DAYS_AGREE_WITHIN + 1 });
+  assert.deepEqual([off.strips.zone2, off.strips.zone3, off.climb, off.left], [true, false, false, ["zone3"]]);
+  assert.equal(off.line, "Shown as a total only: Zone 3–5. Its days did not reach Verve in full.");
+  // bars beside a row that says there is nothing would be a contradiction too
+  assert.deepEqual(drawnOf(d, { ...done, zone1: null }).left, ["zone1"]);
+  assert.deepEqual(drawnOf(d, null).left, DAY_KEYS);
+});
+
+test("a past week, opened: drawn where the email draws it, and an empty week keeps its dashes", () => {
+  const g = pastGraph({ horizon: H, person: ASHA(), today: THU2 });
+  const v = pastWeekGraph({ horizon: H, person: ASHA(), week: g.weeks[0] });
+  assert.deepEqual(v.drawn, { strips: ALL_DRAWN, climb: true, left: [], line: null });
+  // the week row says the zones and the days carry no split: the page leaves out what the email leaves out
+  const p = person({ sessions: SESS1, days: stepsOnly(DAYS1), weeks: [ROW1] });
+  const e = endedWeekGraph({ horizon: H, person: p, weekStart: W1 });
+  assert.deepEqual(e.drawn.strips, e.agree);
+  assert.deepEqual([e.drawn.climb, e.drawn.left], [false, ["zone1", "zone2", "zone3"]]);
+  const opened = pastWeekGraph({ horizon: H, person: p, week: pastGraph({ horizon: H, person: p, today: THU2 }).weeks[0] });
+  assert.deepEqual(opened.drawn, e.drawn);
+  // nothing on file for the week: the email draws nothing; the page draws its noughts beside "None", as it did
+  const empty = endedWeekGraph({ horizon: H, person: person(), weekStart: W1 });
+  assert.deepEqual([empty.drawn.strips, empty.drawn.climb, empty.drawn.line], [ALL_DRAWN, true, null]);
+});
+
+test("the dashed line is the week before only where THAT week's days add up to its own figures", () => {
+  // week 1's row says 85 and 0, and its days come from the sessions (60 and 40): no dashed line under week 2's climb
+  const mixed = person({ sessions: [...SESS1, ...SESS2], days: [...stepsOnly(DAYS1), ...DAYS2], weeks: [ROW1] });
+  const { g } = graphAt(mixed, THU2);
+  assert.deepEqual([g.climb.total, g.climb.before, g.climb.delta], [70, null, null]);
+  // this week's own days were sent, so it is drawn
+  assert.equal(g.drawn.climb, true);
+  // sent alike, the week before is the dashed line, as it was
+  const alike = graphAt(ASHA(), THU2).g;
+  assert.deepEqual([alike.climb.before[6], alike.climb.delta], [100, 20]);
+  // and the same for a finished week: week 2 whole, beside a week 1 whose days do not add up
+  const row2 = { ...ROW2, zone2_min: 56, zone3_min: 14, zone1_min: 210 };
+  const days2 = week(W2, 6400, 30, [32, 0, 0, 24, 0, 0, 0], [8, 0, 0, 6, 0, 0, 0]);
+  const e = endedWeekGraph({ horizon: H, person: person({ sessions: [...SESS1, ...SESS2], days: [...stepsOnly(DAYS1), ...days2], weeks: [ROW1, row2] }), weekStart: W2 });
+  assert.deepEqual([e.drawn.climb, e.climb.total, e.climb.before, e.climb.delta], [true, 70, null, null]);
+  // the bar beside the week before is still the two week rows
+  assert.deepEqual(e.gains.zone2, { now: 56, before: 85, delta: -29 });
+});
+
+test("the page draws only what `drawn` allows, and says the line for the rest", () => {
+  const view = readFileSync(new URL("../src/my-health/views/WeekGraphs.tsx", import.meta.url), "utf8");
+  // this week: the climb, the dose's rule, each strip, the axis and the line
+  assert.match(view, /show=\{g\.drawn\.climb\}/);
+  assert.match(view, /rule=\{g\.drawn\.climb\}/);
+  assert.match(view, /g\.drawn\.strips\[k\] \? <DayStrip /);
+  assert.match(view, /<LeftOut line=\{g\.drawn\.line\} \/>/);
+  // an opened past week: the same
+  assert.match(view, /show=\{v\.drawn\.climb\}/);
+  assert.match(view, /const strips = DAY_KEYS\.filter\(\(k\) => v\.drawn\.strips\[k\]\)/);
+  assert.match(view, /<LeftOut line=\{v\.drawn\.line\} \/>/);
+  // the words are the reading's, not the view's
+  assert.doesNotMatch(view.replace(/\/\*[\s\S]*?\*\//g, ""), /did not reach Verve/);
 });
 
 test("no figure to reach is written into the drawing: the flags and the dose's two figures are data", () => {
