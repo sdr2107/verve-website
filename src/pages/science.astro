@@ -27,6 +27,11 @@ import { SUBJECTS, subjectCounts, topicsFor, COUNTS, ANCHOR_TARGET, topicHref } 
 import { VIDEOS, THEMES, BEYOND, BEYOND_HREF, videosInGroup, videosInTheme, readable } from "../data/videos";
 
 const beyond = videosInGroup("wider-picture");
+// The search list is its own file, and the host lets a browser keep any file for ten minutes. A page
+// fresh from a new build could read the list from before it (8 Dec 2026: the new motion sickness
+// video counted in "73 videos" but not found by the search). The list's address carries this build,
+// so a new page always asks for the list built with it.
+const INDEX_URL = `/search-index.json?v=${Date.now().toString(36)}`;
 
 ---
 
@@ -117,7 +122,7 @@ const beyond = videosInGroup("wider-picture");
        thing is read, measured or played, and a threshold shows its numbers
        in the list. No library: the index is small and the ranking is four
        lines. ─────────────────────────────────────────────────────────── */}
-  <script is:inline>
+  <script is:inline define:vars={{ INDEX_URL }}>
     (function () {
       var q = document.getElementById("q");
       var box = document.getElementById("results");
@@ -130,7 +135,7 @@ const beyond = videosInGroup("wider-picture");
 
       function load() {
         if (index || loading) return loading || Promise.resolve(index);
-        loading = fetch("/search-index.json").then(function (r) { return r.json(); }).then(function (j) { index = j; return j; });
+        loading = fetch(INDEX_URL).then(function (r) { return r.json(); }).then(function (j) { index = j; return j; });
         return loading;
       }
       var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
