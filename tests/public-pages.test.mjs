@@ -144,3 +144,14 @@ test("every video is searchable by what it says, and links to itself on YouTube 
   assert.equal(new Set(ids).size, ids.length, "no two videos share a YouTube id");
   assert.ok(Object.keys(words).every((s) => VIDEOS.some((v) => v.slug === s)), "videoWords.json holds only the site's videos");
 });
+
+// 8 Dec 2026: the founder searched "motion sickness" and found the video under Watch but nothing under Read,
+// though its Substack and X posts were in place. A video's post is now a hit of its own, under Read.
+test("a video's written post is found under Read, and opens in a tab of its own", () => {
+  const index = readFileSync(join(SRC, "pages/search-index.json.ts"), "utf8");
+  assert.match(index, /k: "post", t: v\.title/, "each video with a post adds a post hit");
+  const hub = readFileSync(join(SRC, "pages/science.astro"), "utf8");
+  assert.match(hub, /post: "Read"/, "a post is filed under Read");
+  assert.match(hub, /target="_blank" rel="noopener"/, "a post opens in its own tab");
+});
+

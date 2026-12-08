@@ -61,8 +61,9 @@ function textOf(src: string, where: string): { sections: Section[]; text: string
 }
 
 export interface SearchEntry {
-  /** topic · section (a heading inside a topic) · subject · marker · study · threshold (a table of cut-points) · video */
-  k: "topic" | "section" | "subject" | "marker" | "study" | "threshold" | "video";
+  /** topic · section (a heading inside a topic) · subject · marker · study · threshold (a table of cut-points) · video ·
+   *  post (the founder's written post a video was made from, on Substack or X: found under Read, 8 Dec 2026) */
+  k: "topic" | "section" | "subject" | "marker" | "study" | "threshold" | "video" | "post";
   t: string;   // title
   s: string;   // where it sits
   u: string;   // address
@@ -71,7 +72,7 @@ export interface SearchEntry {
   x: string;   // the prose
   /** A threshold's own numbers, so the answer is in the list: "Optimal: ≤ 79 · Borderline: 80–99 · Elevated: > 99". */
   b?: string;
-  /** A video's length and form: "14 s · captions". */
+  /** A video's length and form: "14 s · captions"; a post's place: "Substack ↗". */
   m?: string;
 }
 
@@ -124,6 +125,18 @@ export const GET: APIRoute = () => {
       u: videoHref(v), d: "", h: [], x: [(VIDEO_WORDS as Record<string, string>)[v.slug] ?? "", topic?.label ?? "", topic?.sub ?? "", theme?.label ?? "", theme?.sub ?? "", group.label, group.blurb].join(" "),
       m: `${fmtSeconds(v.seconds)} · captions`,
     });
+    // its post, to read instead (8 Dec 2026, the founder: the motion sickness video showed under Watch but not under
+    // Read, though its Substack and X posts were in place). The post says what the video says, so the same words find
+    // it; it opens on Substack where there is a note there, else on X.
+    const post = v.posts?.substack ?? v.posts?.x;
+    if (post) {
+      const where = v.posts?.substack ? "Substack" : "X";
+      entries.push({
+        k: "post", t: v.title, s: `The written post, on ${where}.`, u: post, d: "", h: [],
+        x: [(VIDEO_WORDS as Record<string, string>)[v.slug] ?? "", topic?.label ?? "", theme?.label ?? "", theme?.sub ?? ""].join(" "),
+        m: `${where} ↗`,
+      });
+    }
   }
 
   return new Response(JSON.stringify(entries), { headers: { "content-type": "application/json; charset=utf-8" } });

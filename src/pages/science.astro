@@ -129,9 +129,9 @@ const INDEX_URL = `/search-index.json?v=${Date.now().toString(36)}`;
       var count = document.getElementById("count");
       if (!q || !box) return;
       var index = null, loading = null, filter = "all";
-      var TAG = { topic: "Read", section: "Read", subject: "Read", study: "Read", marker: "Threshold", threshold: "Threshold", video: "Watch" };
+      var TAG = { topic: "Read", section: "Read", subject: "Read", study: "Read", post: "Read", marker: "Threshold", threshold: "Threshold", video: "Watch" };
       var GROUP = { Read: "read", Threshold: "thresholds", Watch: "watch" };
-      var WHAT = { topic: "topic", section: "section", subject: "subject", study: "study", marker: "body marker", threshold: "table", video: "" };
+      var WHAT = { topic: "topic", section: "section", subject: "subject", study: "study", post: "post", marker: "body marker", threshold: "table", video: "" };
 
       function load() {
         if (index || loading) return loading || Promise.resolve(index);
@@ -172,14 +172,14 @@ const INDEX_URL = `/search-index.json?v=${Date.now().toString(36)}`;
         var start = Math.max(0, at - 70), end = Math.min(src.length, (at < 0 ? 0 : at) + 120);
         return mark((start > 0 ? "\u2026" : "") + src.slice(start, end) + (end < src.length ? "\u2026" : ""), terms);
       }
-      /** The one line under a hit: a threshold's own numbers, a video's place, else the sentence the words were found in. */
+      /** The one line under a hit: a threshold's own numbers, a video's place or a post's, else the sentence the words were found in. */
       function line(e, terms) {
         if (e.b) return mark(e.b, terms);
-        if (e.k === "video") return esc(e.s);
+        if (e.k === "video" || e.k === "post") return esc(e.s);
         return snippet(e, terms);
       }
       function meta(e) {
-        if (e.k === "video") return esc(e.m || "");
+        if (e.k === "video" || e.k === "post") return esc(e.m || "");
         if (e.k === "section" || e.k === "study") return esc(e.s);
         return esc(e.s) + " \u00b7 " + WHAT[e.k];
       }
@@ -192,7 +192,8 @@ const INDEX_URL = `/search-index.json?v=${Date.now().toString(36)}`;
         } else {
           box.innerHTML = list.map(function (e) {
             var terms = e._terms || [];
-            return '<a href="' + esc(e.u) + '" class="flex items-start gap-3.5 border-b border-border px-4 py-3.5 transition-colors last:border-b-0 hover:bg-alt">' +
+            // a post opens on Substack or X, in a tab of its own, so the search stays where it was
+            return '<a href="' + esc(e.u) + '"' + (/^https?:/.test(e.u) ? ' target="_blank" rel="noopener"' : '') + ' class="flex items-start gap-3.5 border-b border-border px-4 py-3.5 transition-colors last:border-b-0 hover:bg-alt">' +
               '<span class="mt-0.5 w-[76px] shrink-0 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-text-tertiary">' + TAG[e.k] + '</span>' +
               '<span class="min-w-0 flex-1"><span class="block text-[15px] font-semibold text-text-primary">' + mark(e.t, terms) + '</span>' +
               '<span class="mt-0.5 block text-[13px] leading-[1.5] text-text-secondary">' + line(e, terms) + '</span></span>' +
