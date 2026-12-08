@@ -27,7 +27,7 @@
 
 export type VideoGroup = "how-verve-works" | "fitness" | "movement" | "sleep-heart" | "body" | "wider-picture";
 
-export type BeyondTheme = "arteries-plaque" | "heart-scans" | "risk-family" | "athletes-heart" | "everyday-habits" | "stroke" | "well-being" | "heart-rhythm" | "travel-health";
+export type BeyondTheme = "arteries-plaque" | "heart-scans" | "risk-family" | "athletes-heart" | "everyday-habits" | "stroke" | "well-being" | "heart-rhythm";
 
 export interface Video {
   slug: string;
@@ -68,11 +68,10 @@ export const THEMES: { key: BeyondTheme; label: string; sub: string }[] = [
   { key: "heart-scans", label: "Heart scans", sub: "What a heart CT shows, and what a normal one can miss" },
   { key: "risk-family", label: "Risk and family history", sub: "How much each risk factor weighs, and what a family history leaves in your hands" },
   { key: "athletes-heart", label: "The athlete’s heart", sub: "What endurance training does to the heart, and the risk on race day" },
-  { key: "everyday-habits", label: "Everyday habits", sub: "Water, coffee, meal timing and smoking: what the studies support" },
+  { key: "everyday-habits", label: "Everyday habits", sub: "Water, coffee, meal timing, smoking and travel: what the studies support" },
   { key: "stroke", label: "Stroke", sub: "The signs to know, and what to do until help arrives" },
   { key: "well-being", label: "Well-being", sub: "How you rate your own life, and where to start moving up" },
   { key: "heart-rhythm", label: "Heart rhythm", sub: "Palpitations: the red flags, and the tests that find the cause" },
-  { key: "travel-health", label: "Travel health", sub: "Motion sickness: why it happens, and what helps" },
 ];
 
 export const VIDEOS: Video[] = [
@@ -149,10 +148,10 @@ export const VIDEOS: Video[] = [
   { slug: "arc-hydration-urine", title: "Your urine color: the simplest hydration test you have", seconds: 179, group: "wider-picture", theme: "everyday-habits", youtube: "hUf1tPZ4Tcs", posts: { substack: "https://substack.com/@roplekarsudeep/note/c-391355233", x: "https://x.com/RoplekarSudeep/status/2123319688876953857" } },
   { slug: "arc-coffee-last-cup", title: "Your last coffee: regular or decaf?", seconds: 179, group: "wider-picture", theme: "everyday-habits", youtube: "mYuxcdeObZU", posts: { substack: "https://substack.com/@roplekarsudeep/note/c-393419714", x: "https://x.com/RoplekarSudeep/status/2124199740711813531" } },
   { slug: "arc-dinner-early", title: "Does eating dinner early make a difference?", seconds: 177, group: "wider-picture", theme: "everyday-habits", youtube: "ZEFiIPYkhIg", posts: { substack: "https://substack.com/@roplekarsudeep/note/c-394895680", x: "https://x.com/RoplekarSudeep/status/2124882471137493239" } },
+  { slug: "arc-motion-sickness", title: "Motion sickness: why it happens, and what helps", seconds: 177, group: "wider-picture", theme: "everyday-habits", youtube: "XOc8rseGFlk", posts: { substack: "https://substack.com/@roplekarsudeep/note/c-407057663", x: "https://x.com/RoplekarSudeep/status/2130156363481502170" } },
   { slug: "arc-stroke-be-fast", title: "BE FAST: the signs of a brain stroke", seconds: 178, group: "wider-picture", theme: "stroke", youtube: "WA306v-Y2xI", posts: { substack: "https://substack.com/@roplekarsudeep/note/c-396340562", x: "https://x.com/RoplekarSudeep/status/2125460603737370963" } },
   { slug: "arc-life-ladder", title: "How is your life on a scale of 0 to 10?", seconds: 171, group: "wider-picture", theme: "well-being", youtube: "T-bhjjIZKKM", posts: { substack: "https://substack.com/@roplekarsudeep/note/c-405549443", x: "https://x.com/RoplekarSudeep/status/2129548469191016878" } },
   { slug: "arc-palpitations", title: "Palpitations: the red flags, and the tests", seconds: 151, group: "wider-picture", theme: "heart-rhythm", youtube: "OkfPlya09G4", posts: { substack: "https://substack.com/@roplekarsudeep/note/c-406185371", x: "https://x.com/RoplekarSudeep/status/2129792121670680960" } },
-  { slug: "arc-motion-sickness", title: "Motion sickness: why it happens, and what helps", seconds: 177, group: "wider-picture", theme: "travel-health", youtube: "XOc8rseGFlk" },
 ];
 
 export const videoSrc = (v: Video) => `/video/${v.slug}/${v.slug}.mp4`;
