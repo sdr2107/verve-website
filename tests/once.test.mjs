@@ -120,5 +120,7 @@ test("a write drops what was kept, and the asks that follow a write are new ones
   assert.match(api, /export function forgetAccess\(\) \{ lastPlan = null;/);
   assert.match(api, /if \(ok\) lastPlan = null;/, "a horizon being set");
   assert.equal(settings.split("await refreshPlan(true)").length - 1, 2, "before and after a trial is started");
-  assert.equal(page.split("settingsView.refreshPlan(true)").length - 1, 2, "and when a number is kept from the landing page");
+  // twice when a number is kept from the landing page; once when a member's one-time link has just switched Pro on (9 December 2026)
+  assert.equal(page.split("settingsView.refreshPlan(true)").length - 1, 3, "a number kept from the landing page, and a member's link");
+  assert.match(page, /function freshenMembership\(\) \{[^}]*forgetAccess\(\); forgetTester\(\);[\s\S]*?void settingsView\.refreshPlan\(true\);\n  \}/);
 });

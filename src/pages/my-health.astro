@@ -136,6 +136,9 @@ const plansLink = planDoor("See the plans", false);
       <div class="mt-6 rounded-[20px] border border-ink/10 bg-ink/[0.03] p-5 sm:p-7 lg:mt-0">
         <!-- a visitor who pressed "Keep it" on the landing page: the number waits in this browser until they are in -->
         <p id="keepline" role="status" class="mb-4 hidden rounded-[10px] border border-accent-border bg-accent-fill px-4 py-3 text-[14px] font-medium leading-snug text-accent-text"></p>
+        <!-- a member who opened their one-time link (my-health/join.ts): which account to sign in with. Drawn only
+             while a code waits in this browser; nothing else on the card changes. -->
+        <p id="joinline" role="status" class="t-body mb-4 hidden rounded-[10px] border border-accent-border bg-accent-fill px-4 py-3 font-medium text-accent-text"></p>
         <div class="flex w-full gap-1 rounded-full border border-ink/10 bg-ink/[0.04] p-1 sm:w-fit">
           <button type="button" data-mode="signin" class="min-h-10 flex-1 rounded-full px-4 py-1.5 text-[13px] font-bold sm:flex-none">Sign in</button>
           <button type="button" data-mode="signup" class="min-h-10 flex-1 rounded-full px-4 py-1.5 text-[13px] font-semibold sm:flex-none">Create account</button>
@@ -410,6 +413,12 @@ const plansLink = planDoor("See the plans", false);
            is shown the page as a member of the community would see it, the team's own page is hidden as it is for a member,
            so the way back stays here, on every tab. Never drawn for any other account. -->
       <p id="previewline" class="mt-5 hidden flex-wrap items-center gap-x-2 gap-y-1 rounded-[10px] border border-border-strong bg-alt px-3 py-1.5 text-[13px] text-text-2" role="status"><span id="previewtext"></span><span aria-hidden="true">·</span><button type="button" id="previewback" class="min-h-8 font-semibold text-accent-text hover:text-text"></button></p>
+
+      <!-- A member's one-time link (my-health/join.ts; the founder, 9 December 2026). Drawn only for a signed-in
+           person whose link's code waits in this browser: which account this is, one button, then what the
+           database answered. It stays above every tab until it is closed. Nothing is here for anyone else, and
+           "See the site as" has no part in it. -->
+      <section id="joinpanel" tabindex="-1" aria-labelledby="joinhead" aria-live="polite" class="mt-5 hidden max-w-3xl rounded-[16px] border border-border-strong bg-alt p-5"></section>
 
       <!-- the greeting: the page's heading, first name from the same
            profile the app greets you with, and the one way to add a report -->
@@ -1114,6 +1123,30 @@ const plansLink = planDoor("See the plans", false);
   import { mountReads } from "../my-health/views/Reads";
   import { depthOf, depthEmpty } from "../my-health/derive/depth";
   import { readDocument, writeDocument, pruneDocuments, clearDocuments, sameDocument } from "../my-health/store";
+  import { JOIN_KEY, JOIN_SIGN_IN, afterClaim, afterState, forgetJoin, isFinal, joinCodeOf, joinPanel, keepJoin, keptJoin, pageStore, type JoinStage, type JoinStore } from "../my-health/join.ts";
+
+  // ── a member's one-time link: the code comes off the address first ─────
+  // https://verve-app.health/my-health#join-<code> (../my-health/join.ts; the
+  // founder, 9 December 2026). Before anything else on the page reads or
+  // copies the address, the code is kept in this browser and taken off the
+  // address, so a refresh, a bookmark or a copied address does not carry it.
+  // It is kept because a sign-in by Apple, Google or an emailed link comes
+  // back without it; where the browser will keep nothing, the page holds it
+  // for as long as it is open. What is done with it is further down ("a
+  // member's one-time link: the line and the panel").
+  const joinStore: JoinStore = (() => {
+    try { const probe = `${JOIN_KEY}-probe`; localStorage.setItem(probe, "1"); localStorage.removeItem(probe); return localStorage; }
+    catch { return pageStore(); }
+  })();
+  /** A member's link on the address: its code is kept and the address is the page's own again. True when there was one. */
+  function takeJoin(restore = ""): boolean {
+    const code = joinCodeOf(location.hash);
+    if (!code) return false;
+    keepJoin(code, joinStore, Date.now());
+    history.replaceState(null, "", location.pathname + location.search + restore);
+    return true;
+  }
+  takeJoin();
 
   // ── the ruler ─────────────────────────────────────────────────────────
   // Six marks on the way to a drawn page, measured from the script's first
@@ -2724,6 +2757,8 @@ const plansLink = planDoor("See the plans", false);
     });
   }
   window.addEventListener("popstate", () => {
+    // a member's link put on the address of a page that is already open: its code is kept and taken off, and it is never read as a tab
+    if (takeJoin(userId ? hashFor(activeTab, sectionSignal.value) : "")) { drawJoin(); return; }
     if (!userId) return;   // signed out, the address is the sign-in card's own
     const wanted = location.hash.replace("#", "");
     if (wanted === "clients" || wanted === "group") { quietly(() => { if (wanted === "clients") { spaceSignal.value = "clients"; renderPeople(); } setTab("group"); }); return; }
@@ -2852,6 +2887,8 @@ const plansLink = planDoor("See the plans", false);
       // signed in: "My health" stays at the top right beside How it works and Science (the page you are on); the app button, where the header carries one, gives way
       appLink?.classList.add("hidden"); signinLink?.classList.remove("hidden");
       showIf("signout", HEADER_SIGN_OUT); show("home", true); show("auth", false);   // Sign out lives in the account menu (data/site HEADER_SIGN_OUT)
+      // a member's one-time link, its code kept in this browser: the panel at the top of the page, for this account (join.ts)
+      void openJoin();
       const wanted = window.location.hash.replace("#", "") || (coachDoor ? "clients" : "");
       // #overview-movement, #depth-sleep, #body-heart, #horizon-<id>, #settings-plan: the tab and its section; the old names still land
       applyHash(wanted);
@@ -2914,6 +2951,8 @@ const plansLink = planDoor("See the plans", false);
       // a visitor who pressed "Keep it" on the landing page: say what signing in will keep
       const waiting = readKeep();
       $("keepline").textContent = waiting ? keepLine(waiting) : ""; show("keepline", !!waiting);
+      // a member who opened their one-time link: one line says which account to sign in with; the last account's panel is gone (join.ts)
+      closeJoin(); showJoinLine();
       if (oauthError) msg("authmsg", `Apple sign-in did not finish: ${oauthError.replace(/\+/g, " ")}.`, true);
       if (door === "coach") {
         $("authkick").textContent = "Coach · the coach's door";
@@ -4702,6 +4741,117 @@ const plansLink = planDoor("See the plans", false);
       if (!alreadyKept(k, filed)) { invalidateDocument(); await refresh(false); }
     } catch { /* the page works without it */ } finally { keeping = false; }
   }
+
+  // ── a member's one-time link: the line and the panel ─────────────────────
+  // The founder, 9 December 2026: one-time link per member in the welcome
+  // message; sharing it should not work, reusing it should not work. The
+  // code was kept and taken off the address as the script began (takeJoin).
+  // Signed out, one line over the sign-in card says which account to use.
+  // Signed in, a panel at the top of the page asks the database what the
+  // link is (member_link_state, which changes nothing) and one press uses
+  // it (claim_member_link). Each answers one word, and ../my-health/join.ts
+  // holds what the page says for it. A call that fails for any reason, the
+  // two functions not being in the database yet among them, reads as "did
+  // not go through": the button comes back and the code stays kept. Nothing
+  // here is drawn for anyone without a kept code.
+  /** What the panel shows; null when there is none on the page. */
+  let joinStage: JoinStage | null = null;
+  /** The code the panel on the page is for, held from the first question to the press. */
+  let joinCode: string | null = null;
+  /** Every sign-in, sign-out and press is a turn: an answer that comes back after a later turn is dropped. */
+  let joinTurn = 0;
+  function paintJoin() {
+    const el = $("joinpanel");
+    if (!joinStage) { el.classList.add("hidden"); el.innerHTML = ""; return; }
+    const p = joinPanel(joinStage, userEmail);
+    // a press replaces the button it was made on: the keyboard's place stays in the panel, on the next thing to press
+    const held = el.contains(document.activeElement);
+    const quietPress = "t-small min-h-9 font-semibold text-text-2 transition-colors hover:text-text disabled:opacity-60";
+    el.innerHTML = `<div class="flex items-start justify-between gap-4"><h2 id="joinhead" class="t-title m-0 text-text">${esc(p.heading)}</h2>${p.close ? `<button type="button" data-join="close" class="${quietPress} -mt-2 shrink-0">${esc(p.close)}</button>` : ""}</div>
+      ${p.lines.map((l) => `<p class="t-body m-0 mt-2 text-text-2">${esc(l)}</p>`).join("")}
+      ${p.trouble ? `<p class="t-body m-0 mt-3 font-medium text-text">${esc(p.trouble)}</p>` : ""}
+      ${p.button || p.signOut ? `<div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+        ${p.button ? `<button type="button" data-join="${p.button.does}"${p.button.disabled ? " disabled" : ""} class="t-body min-h-11 rounded-[10px] bg-accent px-5 font-semibold text-canvas transition-opacity hover:opacity-90 disabled:opacity-60">${esc(p.button.label)}</button>` : ""}
+        ${p.signOut ? `<button type="button" data-join="signout"${p.signOut.disabled ? " disabled" : ""} class="${quietPress}">${esc(p.signOut.label)}</button>` : ""}
+      </div>` : ""}
+      ${p.quiet ? `<p class="t-small m-0 mt-3 text-text-3">${esc(p.quiet)}</p>` : ""}`;
+    el.classList.remove("hidden");
+    if (held) (el.querySelector<HTMLElement>('[data-join="claim"]:not([disabled]), [data-join="horizon"]') ?? el.querySelector<HTMLElement>('[data-join="close"]') ?? el).focus();
+  }
+  $("joinpanel").addEventListener("click", (e) => {
+    const does = (e.target as HTMLElement).closest<HTMLElement>("[data-join]")?.dataset.join;
+    if (does === "claim") void claimJoin();
+    else if (does === "horizon") setUpHorizon();
+    else if (does === "signout") void signOut();   // the page's own sign-out: it clears nothing of the link, so the code is there for the right account
+    else if (does === "close") closeJoin();
+  });
+  /** Take the panel off the page. The code is not touched: a settled link's is already forgotten, any other waits its 24 hours. */
+  function closeJoin() { joinTurn++; joinStage = null; joinCode = null; paintJoin(); }
+  /** Signed out with a code waiting: the one line over the sign-in card. */
+  function showJoinLine() {
+    const waiting = !!keptJoin(joinStore, Date.now());
+    $("joinline").textContent = waiting ? JOIN_SIGN_IN : ""; show("joinline", waiting);
+  }
+  /** One word from the database, or null when it could not be asked. The code travels in the call's body and nowhere else. */
+  async function askJoin(fn: "member_link_state" | "claim_member_link", code: string): Promise<unknown> {
+    try { const { data, error } = await supabase.rpc(fn, { p_code: code }); return error ? null : data; }
+    catch { return null; }
+  }
+  /** An answer on the page; one that settles the link forgets the code. */
+  function settleJoin(stage: JoinStage) {
+    if (isFinal(stage)) forgetJoin(joinStore);
+    joinStage = stage; paintJoin();
+  }
+  /** Signed in: the panel for this account, if a code waits in this browser. The panel is there at once, so nothing moves under the page when the answer comes. */
+  async function openJoin() {
+    const turn = ++joinTurn;
+    joinCode = keptJoin(joinStore, Date.now());
+    joinStage = joinCode ? "checking" : null;
+    paintJoin();
+    if (!joinCode) return;
+    const stage = afterState(await askJoin("member_link_state", joinCode));
+    if (turn === joinTurn) settleJoin(stage);
+  }
+  /** The press: the database puts this account on the members' list, or says why not. */
+  async function claimJoin() {
+    if (!joinCode || joinStage === "claiming") return;
+    const turn = ++joinTurn;
+    joinStage = "claiming"; paintJoin();
+    const stage = afterClaim(await askJoin("claim_member_link", joinCode));
+    if (turn !== joinTurn) return;
+    settleJoin(stage);
+    if (stage === "on") freshenMembership();
+  }
+  /**
+   * The link has just put this account on the members' list. What the page knew of the account was asked before
+   * that, so it is asked again, the way boot asks it: the plan's line reads Pro and the Horizon tab is drawn
+   * without a reload.
+   */
+  function freshenMembership() {
+    const uid = userId;
+    forgetAccess(); forgetTester();
+    void accessAnswer(supabase as any, uid).then((a) => {
+      if (userId !== uid || a == null) return;   // another account meanwhile, or it could not be asked: "Set up Horizon" then reads the page again
+      const flags = accessFlags(a);
+      accountTester.value = flags.tester; accountTeam.value = flags.team; testerState.value = "known"; remember(uid, flags);
+    });
+    horizonView.refresh();
+    void settingsView.refreshPlan(true);
+  }
+  /**
+   * "Set up Horizon": the Horizon tab, once the page knows this account has it. If that answer is not in yet, the
+   * page is loaded again at Horizon's address, where boot waits for it and then opens the tab (applyHash, wantHorizon).
+   */
+  function setUpHorizon() {
+    closeJoin();
+    if (horizonDoor.value) { setSectionState("all"); setTab("horizon"); window.scrollTo({ top: 0 }); return; }
+    history.replaceState(null, "", location.pathname + "#horizon");
+    location.reload();
+  }
+  /** A link that arrived on a page already open (popstate, hashchange): the panel or the line, as on a load. */
+  function drawJoin() { if (userId) void openJoin(); else { closeJoin(); showJoinLine(); } }
+  window.addEventListener("hashchange", () => { if (takeJoin(userId ? hashFor(activeTab, sectionSignal.value) : "")) drawJoin(); });
+
   mountReports({ cards: $("repcards"), imports: $("appimportsroot"), years: $("yearsonfileroot") });
   mountPeople({ menu: $("people"), head: $("personhead"), tabhead: $("tabhead"), space: $("spaceswitch") });
   actions.person = (kind, id) => {
