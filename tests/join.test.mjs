@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import {
   JOIN_KEY, JOIN_KEEP_MS, JOIN_SIGN_IN, JOIN_HEADING, JOIN_CHECK, JOIN_BUTTON, JOIN_WAITING, JOIN_SIGN_OUT, JOIN_NEXT, JOIN_HORIZON_BUTTON,
   JOIN_APP_LINE, JOIN_CLOSE, JOIN_FAILED, JOIN_WORDS, JOIN_FINAL,
-  afterClaim, afterState, forgetJoin, isFinal, joinCodeOf, joinPanel, joinWords, keepJoin, keptJoin, pageStore, signedInAs,
+  afterClaim, afterState, brokenJoinHash, forgetJoin, isFinal, joinCodeOf, joinPanel, joinWords, keepJoin, keptJoin, pageStore, signedInAs,
 } from "../src/my-health/join.ts";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -40,6 +40,22 @@ test("the code is the 32 hex characters after #join-, and nothing else is one", 
   // the page's own addresses, and anything around a code
   for (const other of ["", "#", "#horizon", "#horizon-new", "#overview-movement", "#settings-profile", "#body-heart", "#clients", `#horizon-${CODE}`, `#join-${CODE}-more`, `#join-${CODE}?x=1`, `join-${CODE}`, ` #join-${CODE}`, `#join-${CODE} `]) assert.equal(joinCodeOf(other), null, other);
   for (const nothing of [null, undefined, 7, {}, []]) assert.equal(joinCodeOf(nothing), null);
+});
+
+test("a damaged link is known for what it set out to be, and nothing else is taken for one", () => {
+  // cut short when it was copied, or with the message's full stop on its end
+  for (const cut of ["#join-", `#join-${CODE.slice(0, 20)}`, `#join-${CODE}.`, `#join-${CODE},`, `#JOIN-${CODE}0`, `#join-${"z".repeat(32)}`, `#join-${CODE}%20`]) {
+    assert.equal(brokenJoinHash(cut), true, cut);
+    assert.equal(joinCodeOf(cut), null, cut);
+  }
+  // a good link is not a damaged one, and the page's own addresses are neither
+  assert.equal(brokenJoinHash(`#join-${CODE}`), false);
+  assert.equal(brokenJoinHash(`#JOIN-${CODE.toUpperCase()}`), false);
+  for (const other of ["", "#", "#horizon", "#horizon-new", "#settings-profile", "#joined", "#rejoin-x", `join-${CODE}`, ` #join-${CODE}`]) assert.equal(brokenJoinHash(other), false, other);
+  for (const nothing of [null, undefined, 7, {}, []]) assert.equal(brokenJoinHash(nothing), false);
+  // it is said in the words for a link that is not ours, with Close and nothing to press for it
+  const p = joinPanel("unknown", ASHA);
+  assert.deepEqual([p.lines, p.button, p.signOut, p.close], [[JOIN_WORDS.unknown], null, null, JOIN_CLOSE]);
 });
 
 // ── the 24 hours ────────────────────────────────────────────────────────────
@@ -252,7 +268,9 @@ const script = page.slice(page.lastIndexOf("<script>"));
 
 test("the code comes off the address before anything else on the page runs", () => {
   // kept, then the address is the page's own again: no hash but one the caller restores, never the code
-  assert.match(script, /function takeJoin\(restore = ""\): boolean \{\n\s+const code = joinCodeOf\(location\.hash\);\n\s+if \(!code\) return false;\n\s+keepJoin\(code, joinStore, Date\.now\(\)\);\n\s+history\.replaceState\(null, "", location\.pathname \+ location\.search \+ restore\);\n\s+return true;\n\s+\}\n\s+takeJoin\(\);/);
+  assert.match(script, /function takeJoin\(restore = ""\): boolean \{\n\s+const code = joinCodeOf\(location\.hash\);\n\s+if \(!code && !brokenJoinHash\(location\.hash\)\) return false;\n\s+if \(code\) \{ keepJoin\(code, joinStore, Date\.now\(\)\); joinBroken = false; \} else joinBroken = true;\n\s+history\.replaceState\(null, "", location\.pathname \+ location\.search \+ restore\);\n\s+return true;\n\s+\}\n\s+takeJoin\(\);/);
+  // a damaged link's flag is declared before the first take, so the take at the top of the script can set it
+  assert.equal(script.indexOf("let joinBroken = false;") > 0 && script.indexOf("let joinBroken = false;") < script.indexOf("\n  takeJoin();"), true);
   // straight after the imports: before the ruler, the views and boot
   const taken = script.indexOf("\n  takeJoin();");
   assert.equal(taken > 0, true);
@@ -297,7 +315,7 @@ test("signed out, one line over the sign-in card; signed in, the panel at the to
   const card = page.slice(page.indexOf('<section id="auth"'), page.indexOf('<section id="pwreset"'));
   assert.match(card, /<p id="joinline" role="status" class="t-body mb-4 hidden [^"]*"><\/p>/);
   assert.equal(card.indexOf('id="joinline"') < card.indexOf('data-mode="signin"'), true);
-  assert.match(script, /function showJoinLine\(\) \{\n\s+const waiting = !!keptJoin\(joinStore, Date\.now\(\)\);\n\s+\$\("joinline"\)\.textContent = waiting \? JOIN_SIGN_IN : ""; show\("joinline", waiting\);/);
+  assert.match(script, /function showJoinLine\(\) \{\n\s+const waiting = !!keptJoin\(joinStore, Date\.now\(\)\);\n[^\n]*\n\s+const words = waiting \? JOIN_SIGN_IN : joinBroken \? JOIN_WORDS\.unknown : "";\n\s+\$\("joinline"\)\.textContent = words; show\("joinline", !!words\);/);
   // the panel: in the signed-in page's own column, after the team's strip and before the greeting and the tabs' content
   const home = page.slice(page.indexOf('<section id="home"'));
   const at = home.indexOf('<section id="joinpanel"');
@@ -307,7 +325,7 @@ test("signed out, one line over the sign-in card; signed in, the panel at the to
   assert.match(script, /show\("home", true\); show\("auth", false\);[^\n]*\n[^\n]*\n\s+void openJoin\(\);/);
   assert.match(script, /show\("keepline", !!waiting\);\n[^\n]*\n\s+closeJoin\(\); showJoinLine\(\);/);
   // nothing is drawn for anyone without a kept code, and the team's preview has no part in it
-  assert.match(script, /joinCode = keptJoin\(joinStore, Date\.now\(\)\);\n\s+joinStage = joinCode \? "checking" : null;\n\s+paintJoin\(\);\n\s+if \(!joinCode\) return;/);
+  assert.match(script, /joinCode = keptJoin\(joinStore, Date\.now\(\)\);\n[^\n]*\n\s+const broken = !joinCode && joinBroken;\n\s+joinBroken = false;\n\s+joinStage = joinCode \? "checking" : broken \? "unknown" : null;\n\s+paintJoin\(\);\n\s+if \(!joinCode\) return;/);
   assert.match(script, /if \(!joinStage\) \{ el\.classList\.add\("hidden"\); el\.innerHTML = ""; return; \}/);
   const block = script.slice(script.indexOf("// ── a member's one-time link: the line and the panel"), script.indexOf("mountReports("));
   assert.equal(/seenAs|viewAs|isTeam|previewline/.test(block), false);

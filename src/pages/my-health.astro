@@ -1123,7 +1123,7 @@ const plansLink = planDoor("See the plans", false);
   import { mountReads } from "../my-health/views/Reads";
   import { depthOf, depthEmpty } from "../my-health/derive/depth";
   import { readDocument, writeDocument, pruneDocuments, clearDocuments, sameDocument } from "../my-health/store";
-  import { JOIN_KEY, JOIN_SIGN_IN, afterClaim, afterState, forgetJoin, isFinal, joinCodeOf, joinPanel, keepJoin, keptJoin, pageStore, type JoinStage, type JoinStore } from "../my-health/join.ts";
+  import { JOIN_KEY, JOIN_SIGN_IN, JOIN_WORDS, afterClaim, afterState, brokenJoinHash, forgetJoin, isFinal, joinCodeOf, joinPanel, keepJoin, keptJoin, pageStore, type JoinStage, type JoinStore } from "../my-health/join.ts";
 
   // ── a member's one-time link: the code comes off the address first ─────
   // https://verve-app.health/my-health#join-<code> (../my-health/join.ts; the
@@ -1138,11 +1138,13 @@ const plansLink = planDoor("See the plans", false);
     try { const probe = `${JOIN_KEY}-probe`; localStorage.setItem(probe, "1"); localStorage.removeItem(probe); return localStorage; }
     catch { return pageStore(); }
   })();
-  /** A member's link on the address: its code is kept and the address is the page's own again. True when there was one. */
+  /** A member's link arrived damaged (cut short, or with something stuck on its end) and no good one has come since: said once as "not one of ours". */
+  let joinBroken = false;
+  /** A member's link on the address: its code is kept and the address is the page's own again. A damaged one is taken off too, and remembered as damaged. True when there was one. */
   function takeJoin(restore = ""): boolean {
     const code = joinCodeOf(location.hash);
-    if (!code) return false;
-    keepJoin(code, joinStore, Date.now());
+    if (!code && !brokenJoinHash(location.hash)) return false;
+    if (code) { keepJoin(code, joinStore, Date.now()); joinBroken = false; } else joinBroken = true;
     history.replaceState(null, "", location.pathname + location.search + restore);
     return true;
   }
@@ -4790,7 +4792,9 @@ const plansLink = planDoor("See the plans", false);
   /** Signed out with a code waiting: the one line over the sign-in card. */
   function showJoinLine() {
     const waiting = !!keptJoin(joinStore, Date.now());
-    $("joinline").textContent = waiting ? JOIN_SIGN_IN : ""; show("joinline", waiting);
+    // a damaged link and no good one waiting: there is nothing to sign in for, so the line says what is wrong with it
+    const words = waiting ? JOIN_SIGN_IN : joinBroken ? JOIN_WORDS.unknown : "";
+    $("joinline").textContent = words; show("joinline", !!words);
   }
   /** One word from the database, or null when it could not be asked. The code travels in the call's body and nowhere else. */
   async function askJoin(fn: "member_link_state" | "claim_member_link", code: string): Promise<unknown> {
@@ -4806,7 +4810,10 @@ const plansLink = planDoor("See the plans", false);
   async function openJoin() {
     const turn = ++joinTurn;
     joinCode = keptJoin(joinStore, Date.now());
-    joinStage = joinCode ? "checking" : null;
+    // a damaged link and no good one waiting: its words once, with Close, and the database is not asked
+    const broken = !joinCode && joinBroken;
+    joinBroken = false;
+    joinStage = joinCode ? "checking" : broken ? "unknown" : null;
     paintJoin();
     if (!joinCode) return;
     const stage = afterState(await askJoin("member_link_state", joinCode));

@@ -15,6 +15,9 @@
  *                     page comes from, and the page takes it off the address as soon as it has read it, so a
  *                     refresh, a bookmark or a copied address does not carry it. It goes to the database in the
  *                     body of the two calls and nowhere else: never a query string, a log line or an error report.
+ *   A DAMAGED LINK    "#join-" with a code that is not one: cut short when it was copied, or with a full stop from the
+ *                     message stuck on its end. It is taken off the address like a good one and said once as
+ *                     "not one of ours", so the person is not left on a page that says nothing.
  *   WHILE SIGNING IN  A trip to Apple or Google, or a link in an email, comes back to /my-health/ without the
  *                     "#join-" part. So the code waits in this browser under one key, with the time it was kept,
  *                     and a code kept 24 hours ago or more is not there. Signing out does not clear it: a person
@@ -44,6 +47,9 @@ export function joinCodeOf(hash: unknown): string | null {
   const found = /^#join-([0-9a-f]{32})$/i.exec(typeof hash === "string" ? hash : "");
   return found ? found[1].toLowerCase() : null;
 }
+
+/** An address that set out to be a member's link ("#join-…") and whose code is not one. Nothing is kept for it. */
+export const brokenJoinHash = (hash: unknown): boolean => typeof hash === "string" && /^#join-/i.test(hash) && joinCodeOf(hash) === null;
 
 /** Keep the code for the sign-in's round trip, with the time it was kept. Anything that is not a code is not kept. */
 export function keepJoin(code: string, store: JoinStore | null, nowMs: number): void {
