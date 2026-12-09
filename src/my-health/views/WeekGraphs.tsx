@@ -3,8 +3,8 @@
  * a graph or a chart thats easy to understand at a glance ... visually picking it rather than reading it"; the second
  * mock, approved with "Yes, build it").
  *
- *   ThisWeekGraphs   the week's climb and its weekly dose in one box; under it the five figures, each Monday to
- *                    Sunday, with one bar beside the same days of last week.
+ *   ThisWeekGraphs   the weekly dose in a box; steps and the zones, each Monday to Sunday with one bar beside the
+ *                    same days of last week; the week's climb; then strength.
  *   PastWeekGraphs   the numbered weeks as six strips, the week before week 1 as a hollow first bar; one week is
  *                    chosen, its figures are beside the strips, and it opens day by day.
  *
@@ -27,6 +27,10 @@
  * ascent line and then strength"). The strips across the weeks run dose, steps, the three zones, strength (PAST_ORDER).
  * An opened week runs the same way: steps and the zones day by day, then the climb the two training zones add up to,
  * then strength. Where the climb is left out the days stay in one block.
+ *
+ * THIS WEEK RUNS THE SAME WAY (the same day, later: "can we reorder it as weekly dose, then steps, then zones, then
+ * ascent line, then strength - this matches what we have for the past weeks tab"). The dose's bar leads in its own
+ * box; steps and the zones follow day by day; then the climb; then strength.
  *
  * A DAY'S NUMBER (the same day: "If i hover the mouse over the day by day ... can i see the daily numbers there"). A
  * day of a strip shows its number over its bar: by resting a mouse on it, or with a tap. One at a time (useHot).
@@ -59,6 +63,8 @@ const FLAG_COLOURS = ["#F59E0B", "#8B5CF6", "#0EA5E9"];
 const MARK_COLOURS = ["#8B5CF6", "#0EA5E9"];
 const AMBER = "#C99A2E";
 
+/** The box round the weekly dose and round the climb. */
+const BOX = "rounded-[12px] border border-border p-3 @[600px]:p-4";
 const ROW = "grid grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 border-t border-border @[600px]:grid-cols-[156px_minmax(0,1fr)_250px] @[600px]:gap-x-4";
 const ROW_BARE = "grid grid-cols-1 border-t border-border @[600px]:grid-cols-[156px_minmax(0,1fr)] @[600px]:gap-x-4";
 const NAME = "col-start-1 row-start-1 flex min-w-0 flex-col self-start pb-0.5 pt-[11px] @[600px]:self-center @[600px]:py-[13px]";
@@ -172,16 +178,13 @@ function ClimbSvg({ c, days, today, line, narrow, label }: { c: Climb; days: Wee
   );
 }
 
-/**
- * The climb's box: its name, where it stands, the drawing and its key; the weekly dose under a rule when the week has
- * one drawn. Where the climb is not drawn (`show` false) the box holds the dose alone, and without a dose there is no box.
- */
-function Hero({ title, c, days, today, line, keyWord, empty, show = true, children }: { title: string; c: Climb; days: WeekDays; today: number | null; line: string; keyWord: string; empty: string; show?: boolean; children?: ComponentChildren }) {
-  if (!show) return children ? <div class="rounded-[12px] border border-border p-3 @[600px]:p-4" data-graph="hero">{children}</div> : null;
+/** The climb's box: its name, where it stands, the drawing and its key. Where the climb is not drawn (`show` false) there is no box. */
+function Hero({ title, c, days, today, line, keyWord, empty, show = true }: { title: string; c: Climb; days: WeekDays; today: number | null; line: string; keyWord: string; empty: string; show?: boolean }) {
+  if (!show) return null;
   const label = `Zone 2 and zone 3 to 5 minutes added up day by day: ${n(c.total)} minutes${c.before ? `, with ${line} as a dashed line` : ""}.`;
   const sw = "mr-1.5 inline-block h-2.5 w-2.5 rounded-[2px] align-[-1px]";
   return (
-    <div class="rounded-[12px] border border-border p-3 @[600px]:p-4" data-graph="hero">
+    <div class={BOX} data-graph="hero">
       <div class="flex items-start justify-between gap-3" data-graph="climb">
         <div class="min-w-0"><p class={head3}>{title}</p><p class={`${small} mt-px`}>Zone 2 and Zone 3–5 minutes, added up day by day</p></div>
         <div class="whitespace-nowrap text-right">
@@ -196,19 +199,17 @@ function Hero({ title, c, days, today, line, keyWord, empty, show = true, childr
         <span><i class={`${sw} bg-z3`} />Zone 3–5</span>
         {c.before ? <span><i class="mr-1.5 inline-block w-4 border-t-2 border-dashed border-text-3 align-[3px]" />{keyWord}</span> : null}
       </div>
-      {children}
     </div>
   );
 }
 
 /** The weekly dose as one bar: amber up to the weekly goal and green from it, the guideline's two figures as flags once passed, the stretch before as a tick under it. */
-function Dose({ d, row, than, rule = true }: { d: DoseBar; row: DoseRow; than: string; rule?: boolean }) {
+function Dose({ d, row, than }: { d: DoseBar; row: DoseRow; than: string }) {
   const pct = (m: number) => Math.min(100, (m / d.scale) * 100);
   const done = d.done ?? 0, over = done >= d.goal;
   const p = d.before != null ? pct(d.before) : null;
   return (
     <div data-graph="dose">
-      {rule ? <hr class="my-4 border-0 border-t border-border" /> : null}
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0"><p class={head3}>{DONE_LABEL.dose}</p>{!over ? <p class={`${small} mt-px`} data-dose-goal>Weekly goal {n(d.goal)}</p> : null}</div>
         <div class="whitespace-nowrap text-right">
@@ -312,41 +313,58 @@ function DayAxis({ days, today, wide }: { days: WeekDays; today: number | null; 
 }
 
 /**
- * "This week": the climb and the dose, then the five figures day by day. `rows` are weekDone's six; the dose is the
- * bar in the box and not a sixth row (the founder: "Weekly dose can be removed from below the strength line as its
- * duplicated").
+ * "This week", in the order of Past weeks: the weekly dose, steps and the zones day by day, the climb the two training
+ * zones add up to, then strength. `rows` are weekDone's six; the dose is the bar in its box and not a sixth row (the
+ * founder: "Weekly dose can be removed from below the strength line as its duplicated"). Where the climb is not drawn
+ * the five rows stay in one block.
  */
 export function ThisWeekGraphs({ g, rows, sub }: { g: WeekGraph; rows: DoneRow[]; sub: Record<DoneKey, string> }) {
   const rowOf = (k: DoneKey) => rows.find((r) => r.key === k);
-  const strips = DAY_KEYS.filter((k) => g.drawn.strips[k]);
   const [hot, setHot] = useHot();
+  // the rows that come after the climb, and those before it; with no climb drawn they stay together
+  const after = g.drawn.climb ? DAY_KEYS.filter((k) => AFTER_CLIMB.includes(k)) : [];
+  const lead = DAY_KEYS.filter((k) => !after.includes(k));
+  // a block of rows under its own line of days; today's column ends at the block's last strip
+  const block = (keys: DayKey[]) => {
+    const strips = keys.filter((k) => g.drawn.strips[k]);
+    return (
+      <div>
+        {strips.length ? <DayAxis days={g.days} today={g.today} wide={false} /> : null}
+        {keys.map((k) => {
+          const r = rowOf(k), gain = g.gains[k];
+          return (
+            <div key={k} class={ROW} data-done={k}>
+              <Name k={k} sub={sub[k]} />
+              {/* a row whose days are not drawn keeps its figure; the gap under it stands in for the strip where the row is two lines tall */}
+              {g.drawn.strips[k] ? <DayStrip k={k} days={g.days} today={g.today} wide={false} last={k === strips[strips.length - 1]} hot={hot} onHot={setHot} /> : <span class="col-span-2 row-start-2 h-2.5 @[600px]:hidden" />}
+              <span class={VALUE}>
+                {r ? <Figure r={r} empty={NOTHING_YET} /> : null}
+                {gain ? <GainBar g={gain} tint={TINT[k]} blocks={k === "strength"} beside={g.beside} /> : null}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
   return (
     <div class="@container flex flex-col gap-5" data-five="week-graphs">
-      <Hero title="This week's climb" c={g.climb} days={g.days} today={g.today} line={g.line} keyWord="Last week" empty={NOTHING_YET} show={g.drawn.climb}>
-        <Dose d={g.dose} row={rowOf("dose")} than={g.beside === "Last week" ? "last week" : "this time last week"} rule={g.drawn.climb} />
-      </Hero>
+      <div class={BOX} data-graph="dose-box">
+        <Dose d={g.dose} row={rowOf("dose")} than={g.beside === "Last week" ? "last week" : "this time last week"} />
+      </div>
       <div class="flex flex-col gap-1.5" data-graph="days">
         <span class={head3}>Day by day</span>
         <Legend base={g.beside} />
-        <div>
-          {strips.length ? <DayAxis days={g.days} today={g.today} wide={false} /> : null}
-          {DAY_KEYS.map((k) => {
-            const r = rowOf(k), gain = g.gains[k];
-            return (
-              <div key={k} class={ROW} data-done={k}>
-                <Name k={k} sub={sub[k]} />
-                {/* a row whose days are not drawn keeps its figure; the gap under it stands in for the strip where the row is two lines tall */}
-                {g.drawn.strips[k] ? <DayStrip k={k} days={g.days} today={g.today} wide={false} last={k === strips[strips.length - 1]} hot={hot} onHot={setHot} /> : <span class="col-span-2 row-start-2 h-2.5 @[600px]:hidden" />}
-                <span class={VALUE}>
-                  {r ? <Figure r={r} empty={NOTHING_YET} /> : null}
-                  {gain ? <GainBar g={gain} tint={TINT[k]} blocks={k === "strength"} beside={g.beside} /> : null}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-        <LeftOut line={g.drawn.line} />
+        {block(lead)}
+        {after.length ? null : <LeftOut line={g.drawn.line} />}
       </div>
+      <Hero title="This week's climb" c={g.climb} days={g.days} today={g.today} line={g.line} keyWord="Last week" empty={NOTHING_YET} show={g.drawn.climb} />
+      {after.length ? (
+        <div data-graph="days-after">
+          {block(after)}
+          <LeftOut line={g.drawn.line} />
+        </div>
+      ) : null}
     </div>
   );
 }

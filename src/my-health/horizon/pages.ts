@@ -70,8 +70,9 @@ export const SETUP_TODO_LIST: boolean = false;
 /**
  * "This week" and "Past weeks" are DRAWN (the founder, 5 December 2026: "can we make it like a graph or a chart thats
  * easy to understand at a glance ... visually picking it rather than reading it"; he approved the second mock with
- * "Yes, build it"). This week is the week's climb and its weekly dose, then each figure Monday to Sunday with one bar
- * beside the same days of last week. Past weeks is the twelve weeks as six strips, one week chosen, and that week
+ * "Yes, build it"). This week is the weekly dose, then steps and the zones Monday to Sunday with one bar beside the
+ * same days of last week, then the week's climb, then strength (his order, 9 December 2026, the same as Past weeks).
+ * Past weeks is the twelve weeks as six strips, one week chosen, and that week
  * opens day by day. The figures are the ones the page already showed (horizon/weekDone.ts); the days and the weeks
  * that are drawn are horizon/weekGraphs.ts. false brings back the rows of words, which are kept and not shown.
  */
