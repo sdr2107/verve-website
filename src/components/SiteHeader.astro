@@ -70,7 +70,7 @@ const link = (key: NavKey) =>
 const sessionKey = `sb-${SUPABASE_URL.replace("https://", "").split(".")[0]}-auth-token`;
 ---
 
-<header class="relative z-40 border-b border-border bg-canvas" transition:name="site-header" transition:animate="none">
+<header class="relative z-40 border-b border-border bg-canvas" transition:name="site-header" transition:animate="none" data-session-key={sessionKey}>
   <div class="mx-auto max-w-6xl px-6 sm:px-10">
     <div class="flex min-h-[64px] items-center justify-between gap-4 py-3 md:min-h-[76px] md:gap-6">
       <div class:list={["min-w-0 items-center gap-2.5 text-sm", back ? "hidden md:flex" : "flex"]}>
@@ -201,4 +201,39 @@ const sessionKey = `sb-${SUPABASE_URL.replace("https://", "").split(".")[0]}-aut
     name();
     document.addEventListener("astro:page-load", name);
   })();
+</script>
+
+<!-- The early read (docs/my-health-architecture.md, step 6). A signed-in person's numbers are read while they are
+     still on this page, so My health opens on them at once. The gate is a few lines and costs a stranger one look
+     at local storage; the read itself (src/my-health/early.ts, and the Supabase client with it) is fetched only
+     when the gate says a read is due: a signed-in device, not My health itself, and not yet read today. -->
+<script>
+  import { EARLY_KEY, PERSON_KEY, dayOf, earlyDue, savedSession } from "../my-health/earlyGate";
+
+  const sessionKey = document.querySelector<HTMLElement>("[data-session-key]")?.dataset.sessionKey ?? "";
+  const kept = (s: () => Storage, k: string): string | null => { try { return s().getItem(k); } catch { return null; } };
+
+  function ask() {
+    if (!sessionKey) return;
+    const person = kept(() => sessionStorage, PERSON_KEY) ?? "";
+    const due = earlyDue({
+      path: location.pathname, search: location.search, hash: location.hash,
+      session: savedSession(kept(() => localStorage, sessionKey)),
+      stamp: kept(() => localStorage, EARLY_KEY),
+      day: dayOf(new Date()),
+      person,
+      online: navigator.onLine !== false,
+      saveData: !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData,
+    });
+    if (!due) return;
+    // a failed read is nobody's trouble: My health reads as it always did
+    void import("../my-health/early").then((m) => m.readEarly({ sessionKey, person })).catch(() => {});
+  }
+  // once the page has had its turn, and only for a page someone is looking at: a tab opened behind waits until it is shown
+  function soon() {
+    const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+    if (idle) idle(ask, { timeout: 1000 }); else setTimeout(ask, 300);
+  }
+  if (document.visibilityState === "visible") soon();
+  else document.addEventListener("visibilitychange", function shown() { if (document.visibilityState !== "visible") return; document.removeEventListener("visibilitychange", shown); soon(); });
 </script>

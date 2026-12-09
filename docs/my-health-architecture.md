@@ -184,6 +184,26 @@ DOM, rendered once per document and shown or hidden on navigation.
   parse of that HTML, so by the time the bundle lands, the document is
   usually already in.
 
+### 6. Read the numbers before the click
+
+- Steps 2 and 4 leave one visit slow: the first after a gap. The store
+  paints only numbers kept the same day, and the head start leaves only
+  while the saved sign-in is still valid (an hour). So that visit renews
+  the sign-in, then asks for the document, one after the other, with the
+  skeleton on screen.
+- `src/my-health/earlyGate.ts` (pure, no imports) is asked by a small
+  script in `SiteHeader.astro` on every page: a signed-in device, not My
+  health itself, no sign-in on its way back, and no read stamped today
+  (`mh-early` in local storage: day, account, person).
+- When it says yes, `src/my-health/early.ts` is fetched. It looks in the
+  store first; if today's numbers are there it only stamps. Otherwise it
+  loads the site's own client, which renews the sign-in, asks for
+  `my_health_document` once, and keeps the answer under the two names My
+  health keeps it under.
+- My health then finds today's numbers kept, paints them, and reads again
+  behind them as it does on any same-day return.
+- Not covered: a first visit of the day that lands on My health itself.
+
 ## What does not change
 
 - Sign-in: email, Apple, Google, magic link, the invite token in the URL,
@@ -512,3 +532,20 @@ the server in one load:
 |---|---|---|---|---|---|
 | Overview | 12 | 8 | 3 to 1 | 3 to 1 | 1 |
 | Settings | 15 | 9 | 4 to 1 | 3 to 1 | 2 to 1 |
+
+**Step 6, the early read** (2026-12-09): the founder's recording showed
+about two seconds of skeleton from Science to My health, and none between
+the pages inside My health. Measured on the dev server with a signed-in
+session, the saved sign-in marked run out and the kept numbers cleared
+(the first visit after a gap):
+
+| | straight to My health | Science first, then My health |
+|---|---|---|
+| sign-in renewed | on My health, 1.2 s | on Science, behind the page, 0.5 s |
+| document asked | after the renewal, 3.4 s that minute | on Science, 0.9 s |
+| My health painted, from its script | 4.6 s | 56 ms, from the kept numbers |
+
+A page view with today's numbers already kept made no request and did not
+load the client. The gate's rule is tested in `tests/early-read.test.mjs`.
+A device asks this way at most once a day for an account and person.
+
