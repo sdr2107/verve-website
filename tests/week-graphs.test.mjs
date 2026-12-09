@@ -433,9 +433,8 @@ test("the dashed line is the week before only where THAT week's days add up to i
 
 test("the page draws only what `drawn` allows, and says the line for the rest", () => {
   const view = readFileSync(new URL("../src/my-health/views/WeekGraphs.tsx", import.meta.url), "utf8");
-  // this week: the climb, the dose's rule, each strip, the axis and the line
+  // this week: the climb, each strip, the axis and the line
   assert.match(view, /show=\{g\.drawn\.climb\}/);
-  assert.match(view, /rule=\{g\.drawn\.climb\}/);
   assert.match(view, /g\.drawn\.strips\[k\] \? <DayStrip /);
   assert.match(view, /<LeftOut line=\{g\.drawn\.line\} \/>/);
   // an opened past week: the same
@@ -453,8 +452,6 @@ test("past weeks lead with the weekly dose; an opened week runs steps, the zones
   assert.deepEqual(order, ["dose", "steps", "zone1", "zone2", "zone3", "strength"]);
   assert.deepEqual([...order].sort(), [...DONE_KEYS].sort());
   assert.match(view, /\{PAST_ORDER\.map\(\(k\) => \{/);
-  // this week keeps weekDone's own order under its climb and dose
-  assert.match(view, /\{DAY_KEYS\.map\(\(k\) => \{/);
   // an opened week: the days before the climb, the climb, the days after it; strength is the one that comes after
   assert.deepEqual(JSON.parse(view.match(/const AFTER_CLIMB: DayKey\[\] = (\[[^\]]+\]);/)[1]), ["strength"]);
   const opened = view.slice(view.indexOf('data-graph="week-open"'));
@@ -463,6 +460,30 @@ test("past weeks lead with the weekly dose; an opened week runs steps, the zones
   assert.ok(at("{after.map(dayRow)}") < at("Sessions that week"));
   // with no climb drawn nothing comes after it: the days stay in one block
   assert.match(view, /const after = v\.drawn\.climb \? strips\.filter\(\(k\) => AFTER_CLIMB\.includes\(k\)\) : \[\];/);
+});
+
+test("this week runs as past weeks do: the dose, steps and the zones, the climb, then strength", () => {
+  const view = readFileSync(new URL("../src/my-health/views/WeekGraphs.tsx", import.meta.url), "utf8");
+  const from = view.indexOf("export function ThisWeekGraphs"), to = view.indexOf("export function PastWeekGraphs");
+  assert.ok(from > 0 && to > from);
+  const week = view.slice(from, to), drawn = week.slice(week.indexOf('data-five="week-graphs"'));
+  const at = (x) => { const i = drawn.indexOf(x); assert.ok(i >= 0, x); return i; };
+  // top to bottom: the dose in its own box, the rows before the climb, the climb, the rows after it
+  assert.ok(at("<Dose ") < at("{block(lead)}"));
+  assert.ok(at("{block(lead)}") < at(`<Hero title="This week's climb"`));
+  assert.ok(at(`<Hero title="This week's climb"`) < at("{block(after)}"));
+  // the dose is not inside the climb's box any more: the climb's box holds the climb alone
+  assert.match(drawn, /<Hero title="This week's climb"[^>]*show=\{g\.drawn\.climb\} \/>/);
+  // the same split as an opened past week (AFTER_CLIMB), and one block where the climb is not drawn
+  assert.match(week, /const after = g\.drawn\.climb \? DAY_KEYS\.filter\(\(k\) => AFTER_CLIMB\.includes\(k\)\) : \[\];/);
+  assert.match(week, /const lead = DAY_KEYS\.filter\(\(k\) => !after\.includes\(k\)\);/);
+  // every row keeps its figure, drawn or not: the rows are DAY_KEYS, never only the strips that are drawn
+  assert.match(week, /\{keys\.map\(\(k\) => \{/);
+  // what is left out is said once, under the last block
+  assert.equal(week.split("<LeftOut line={g.drawn.line} />").length - 1, 2);
+  assert.match(week, /\{after\.length \? null : <LeftOut line=\{g\.drawn\.line\} \/>\}/);
+  // weekDone's own order of the five has strength last, so the two tabs read alike
+  assert.deepEqual([...DAY_KEYS], ["steps", "zone1", "zone2", "zone3", "strength"]);
 });
 
 test("a day of a strip shows its number: under a mouse, or with a tap, one at a time", () => {
