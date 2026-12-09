@@ -446,6 +446,43 @@ test("the page draws only what `drawn` allows, and says the line for the rest", 
   assert.doesNotMatch(view.replace(/\/\*[\s\S]*?\*\//g, ""), /did not reach Verve/);
 });
 
+test("past weeks lead with the weekly dose; an opened week runs steps, the zones, the climb, then strength", () => {
+  const view = readFileSync(new URL("../src/my-health/views/WeekGraphs.tsx", import.meta.url), "utf8");
+  // the strips across the weeks: the dose first, and every one of weekDone's six, once
+  const order = JSON.parse(view.match(/const PAST_ORDER: DoneKey\[\] = (\[[^\]]+\]);/)[1]);
+  assert.deepEqual(order, ["dose", "steps", "zone1", "zone2", "zone3", "strength"]);
+  assert.deepEqual([...order].sort(), [...DONE_KEYS].sort());
+  assert.match(view, /\{PAST_ORDER\.map\(\(k\) => \{/);
+  // this week keeps weekDone's own order under its climb and dose
+  assert.match(view, /\{DAY_KEYS\.map\(\(k\) => \{/);
+  // an opened week: the days before the climb, the climb, the days after it; strength is the one that comes after
+  assert.deepEqual(JSON.parse(view.match(/const AFTER_CLIMB: DayKey\[\] = (\[[^\]]+\]);/)[1]), ["strength"]);
+  const opened = view.slice(view.indexOf('data-graph="week-open"'));
+  const at = (x) => { const i = opened.indexOf(x); assert.ok(i >= 0, x); return i; };
+  assert.ok(at("{lead.map(dayRow)}") < at(`<Hero title="The week's climb"`) && at(`<Hero title="The week's climb"`) < at("{after.map(dayRow)}"));
+  assert.ok(at("{after.map(dayRow)}") < at("Sessions that week"));
+  // with no climb drawn nothing comes after it: the days stay in one block
+  assert.match(view, /const after = v\.drawn\.climb \? strips\.filter\(\(k\) => AFTER_CLIMB\.includes\(k\)\) : \[\];/);
+});
+
+test("a day of a strip shows its number: under a mouse, or with a tap, one at a time", () => {
+  const view = readFileSync(new URL("../src/my-health/views/WeekGraphs.tsx", import.meta.url), "utf8");
+  // both weeks hand their strips the one day on show
+  assert.equal((view.match(/hot=\{hot\} onHot=\{setHot\}/g) ?? []).length, 2);
+  assert.equal((view.match(/const \[hot, setHot\] = useHot\(\);/g) ?? []).length, 2);
+  // a mouse shows it by resting and puts it away by leaving; a finger with a tap; a day still to come shows nothing
+  assert.match(view, /onPointerEnter=\{v == null \? undefined : \(e\) => \{ if \(e\.pointerType === "mouse"\) onHot\(\{ k, i \}\); \}\}/);
+  assert.match(view, /onPointerLeave=\{v == null \? undefined : \(e\) => \{ if \(e\.pointerType === "mouse"\) onHot\(null\); \}\}/);
+  assert.match(view, /onPointerDown=\{v == null \? undefined : \(e\) => \{ if \(e\.pointerType !== "mouse"\) onHot\(on \? null : \{ k, i \}\); \}\}/);
+  // the number is the site's row figure, with the day and the unit; a day with none says None
+  const tip = view.slice(view.indexOf("function DayTip("), view.indexOf("function DayStrip("));
+  assert.match(tip, /<span class="t-figure-row text-text">\{n\(v\)\}<\/span>/);
+  assert.match(tip, /\{NONE\}/);
+  assert.match(view, /unit = k === "steps" \? "steps" : "min"/);
+  // the browser's own slow label is gone from a day: the number is the one above
+  assert.doesNotMatch(view.slice(view.indexOf("function DayStrip("), view.indexOf("function DayAxis(")), /title=/);
+});
+
 test("no figure to reach is written into the drawing: the flags and the dose's two figures are data", () => {
   const view = readFileSync(new URL("../src/my-health/views/WeekGraphs.tsx", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
   for (const n of ["150", "300", "610", "500", "1000", "1,000"]) assert.doesNotMatch(view, new RegExp(`(?<![\\d.#])${n}(?![\\d.%])`), n);
