@@ -115,16 +115,21 @@ test("Settings has six sections and knows its own links", () => {
   assert.equal(isSettingsSection("billing"), false);
 });
 
-test("a founding member: the line names the last day, the rows say it was given and does not renew", () => {
+test("a member of the community: the line carries no date, and the rows say it is paid for and cancelled on Skool", () => {
   const today = new Date("2026-11-25T08:00:00Z");
+  // the server's word for the list is still "founding"
   const info = parsePlan({ plan: "pro", through: "founding", until: "2027-02-23T12:00:00Z", trial: { available: true, ends_at: null } });
   assert.equal(info.through, "founding");
-  assert.equal(planLine(info, today), "Pro · founding member, until 23 February 2027");
-  assert.equal(planLine({ ...info, until: null }, today), "Pro · founding member");
-  // a last day in this year carries no year
-  assert.equal(planLine({ ...info, until: "2026-12-20T12:00:00Z" }, today), "Pro · founding member, until 20 December");
-  const rows = planRows(info, today);
-  assert.equal(rows.renews.value, "Does not renew");
-  assert.match(rows.renews.note, /founding members, until 23 February 2027/);
-  assert.match(rows.payment.note, /No card/);
+  // the same words whatever the last day is: far off, in this year, or not given
+  for (const until of ["2027-02-23T12:00:00Z", "2036-12-09T12:00:00Z", "2026-12-20T12:00:00Z", null]) {
+    assert.equal(planLine({ ...info, until }, today), "Pro · community member", String(until));
+    assert.deepEqual(planRows({ ...info, until }, today), {
+      renews: { value: "On Skool", note: "Included with your membership of the community. You pay and cancel on Skool. Nothing free is taken away when it ends." },
+      payment: { value: "—", note: "Paid on Skool. No card is held here." },
+      receipts: "Your receipts are on Skool. None are kept here.",
+    }, String(until));
+  }
+  // nothing of the first offer is left in what a member reads here: no "founding", no free weeks, no date
+  const read = [planLine(info, today), ...Object.values(planRows(info, today)).map((r) => (typeof r === "string" ? r : `${r.value} ${r.note}`))].join(" ");
+  assert.doesNotMatch(read, /founding|free weeks|Given by Verve|Does not renew|until|20\d\d|February|\bmet\b/i);
 });

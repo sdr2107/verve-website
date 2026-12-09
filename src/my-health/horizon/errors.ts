@@ -19,8 +19,9 @@ export function mapError(status: number, out: any): ApiError {
   // a new horizon, asked for by an account Horizon is not open to (the function's `start`, 26 November 2026). The page
   // draws no door to it for such an account, so these words are for an address typed by hand or an old page left open.
   if (code === "horizon_members_only") return "members_only";
-  // a founding member asked for a horizon longer than three months (the function's length.ts, 27 November 2026). The
-  // set-up draws those lengths with a lock, so these words are for an old page left open.
+  // a member asked for a horizon longer than 3 months and the function refused it (its length.ts, 27 November
+  // 2026). The set-up draws those lengths with a lock until the member has completed a horizon (./member.ts
+  // lengthLocked); the function decides for itself, and these are the words for its refusal.
   if (code === "horizon_length_locked") return "length_locked";
   // a second horizon while one is open, asked for by a member (the function's one.ts, 29 November 2026). The page draws
   // no "Set another" for a member, so these words are for an old page left open or an address typed by hand.
@@ -53,8 +54,8 @@ export const ERROR_WORDS: Record<ApiError, string> = {
   pause_refused: "That week cannot be paused.",
   pause_not_offered: "Pausing a horizon is not switched on for this account yet.",
   pause_changed: "The horizon changed while this was being kept. Look again, then try once more.",
-  members_only: "Horizon is not open to new members at the moment. Nothing was set.",
-  length_locked: "Longer horizons open after your 12 weeks, with a subscription. Nothing was set.",
+  members_only: "Horizon is open to members of the community. Nothing was set.",
+  length_locked: "Longer horizons open once you complete your first 12 weeks. Nothing was set.",
   already_open: "You already have a horizon under way. A new one can be set once it reaches its date. Nothing was set.",
 };
 

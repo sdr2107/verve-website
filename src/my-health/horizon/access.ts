@@ -77,6 +77,7 @@ export function maySetHorizon(a: { open: boolean; programme: boolean; owner: boo
 
 /**
  * What a person reads where the plan would be once their Pro has ended and Horizon is not offered to everyone: no
- * price and no button, because there is nothing to buy yet. Their horizon is not taken away.
+ * price and no button, because nothing is sold on this page (a membership of the community is paid for on Skool).
+ * Their horizon is not taken away.
  */
-export const HORIZON_KEPT = "Your horizon stays here to read, with its targets and your readings. The Guide's plan and the Monday check-in have stopped, and Horizon is not open to new members at the moment.";
+export const HORIZON_KEPT = "Your horizon stays here to read, with its targets and your readings. The Guide's plan and the Monday check-in have stopped. Horizon is open to members of the community.";

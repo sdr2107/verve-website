@@ -19,10 +19,12 @@
  * call Settings makes), with the browser's zone. It is their own tick to take off, and every email has a way out.
  *
  * AND THE LOCKS (the founder, the same day: "6 months and 12 months should be locked with a lock sign for skool
- * founders - that opens up after the 12 weeks and once they pay monthly subscription"). For a founding member three
- * months is the choice: the two longer lengths are drawn with a lock, cannot be chosen, and one line under them says
- * when they open (../horizon/member.ts). No price and no link: there is no way to pay yet. "More choices" is not
- * drawn for them either: it leads to the set-up of 18 November. The horizon function refuses a longer one as well.
+ * founders - that opens up after the 12 weeks and once they pay monthly subscription"). For a member's first horizon
+ * 3 months is the choice: the 2 longer lengths are drawn with a lock, cannot be chosen, and one line under them
+ * says when they open (../horizon/member.ts). No price and no link. Since 9 December 2026 they open once the member
+ * has completed a horizon (`completedFirst`): all 3 lengths can then be chosen, and neither a lock nor the line is
+ * drawn. "More choices" is not drawn for a member either: it leads to the set-up of 18 November. The horizon function
+ * decides a longer one for itself (errors.ts length_locked has the words for its refusal).
  */
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -50,20 +52,23 @@ const small = "m-0 text-[13px] font-medium text-text-2";
 const linkClass = "min-h-9 text-[13px] font-semibold text-accent-text hover:text-text";
 const inputClass = "t-figure-row min-h-10 w-[104px] rounded-[10px] border border-border bg-alt px-3 text-right text-text outline-none focus:border-accent-border disabled:opacity-50";
 
-export function QuickSetup({ sb, person, today, personId, guideOn, hasOthers, userId, onStarted, onError, onCancel, onMore, onNote, founding = false, waiting = false }: {
+export function QuickSetup({ sb, person, today, personId, guideOn, hasOthers, userId, onStarted, onError, onCancel, onMore, onNote, founding = false, completedFirst = false, waiting = false }: {
   sb: SupabaseClient; person: PersonData | null; today: string; personId: string;
   /** The Guide's plan can be kept for this project (api.ts guidePlanReady): only then are its three questions asked. */ guideOn: boolean;
   hasOthers: boolean; userId: () => Promise<string | null>;
   onStarted: (id: string) => Promise<void>; onError: (e: ApiError, retry: () => void) => boolean; onCancel: () => void;
   /** The set-up with every choice, as it was. */ onMore: () => void;
   onNote?: (words: string) => void;
-  /** The page is drawn for a founding member (state.ts isFounding): three months only, and no "More choices". */ founding?: boolean;
+  /** The page is drawn for a member of the community (state.ts isFounding): 3 months until a horizon is completed, and no "More choices". */ founding?: boolean;
+  /** One of the person's horizons has reached its date (horizon/member.ts hasCompletedHorizon): a member's longer lengths are open. */ completedFirst?: boolean;
   /** The page is still on the copy this browser kept (horizon/kept.ts): Start waits for the server's own answer. */ waiting?: boolean;
 }) {
   const wayIn = useMemo(readWayIn, []);
   const [picked, setLength] = useState<Length>(3);
-  // a founding member's horizon is three months, whatever was pressed before the page knew who it is drawn for
-  const length: Length = lengthLocked(picked, founding) ? 3 : picked;
+  // a member's first horizon is 3 months, whatever was pressed before the page knew who it is drawn for
+  const length: Length = lengthLocked(picked, founding, completedFirst) ? 3 : picked;
+  // the one line is drawn only while a length is locked: not for the team, and not once a member has completed a horizon
+  const anyLocked = LENGTHS.some((m) => lengthLocked(m, founding, completedFirst));
   const endsOn = addMonths(today, length);
   const weeks = Math.max(1, Math.floor(daysBetween(today, endsOn) / 7));
   // the method a fitness number is kept to, and the reading it starts from (the set-up's own choice: programme.ts)
@@ -150,7 +155,7 @@ export function QuickSetup({ sb, person, today, personId, guideOn, hasOthers, us
           <h2 class={small}>How long</h2>
           <div class="grid w-full grid-cols-3 gap-1 rounded-[12px] border border-border bg-alt p-1 sm:w-auto sm:self-start" role="radiogroup" aria-label="How long">
             {LENGTHS.map((m) => (
-              lengthLocked(m, founding)
+              lengthLocked(m, founding, completedFirst)
                 ? <button type="button" role="radio" aria-checked={false} aria-disabled="true" disabled key={m} data-quick-length={m} data-quick-locked="yes"
                     class="inline-flex min-h-10 cursor-not-allowed items-center justify-center gap-1 whitespace-nowrap rounded-[9px] border border-transparent px-1 text-[13px] font-medium text-text-3 sm:gap-1.5 sm:px-4 sm:text-[14px]">
                     <svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
@@ -160,7 +165,7 @@ export function QuickSetup({ sb, person, today, personId, guideOn, hasOthers, us
                 class={`min-h-10 whitespace-nowrap rounded-[9px] px-1 text-[13px] sm:px-4 sm:text-[14px] ${length === m ? "border border-border bg-card font-semibold text-text" : "border border-transparent font-medium text-text-2 hover:text-text"}`}>{m} months</button>
             ))}
           </div>
-          {founding ? <p class="m-0 text-[13px] text-text-2" data-quick="locked-line">{LENGTH_LOCKED_LINE}</p> : null}
+          {anyLocked ? <p class="m-0 text-[13px] text-text-2" data-quick="locked-line">{LENGTH_LOCKED_LINE}</p> : null}
         </div>
 
         <div class="flex flex-col gap-1 border-t border-border pt-4">

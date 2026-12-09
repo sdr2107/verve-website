@@ -118,8 +118,9 @@ test("the other doors: a line of the Guide's, Settings, and the weekly email's w
 });
 
 test("once Pro has ended, a person who keeps a horizon reads one line and is shown nothing to buy", () => {
-  assert.equal(HORIZON_KEPT, "Your horizon stays here to read, with its targets and your readings. The Guide's plan and the Monday check-in have stopped, and Horizon is not open to new members at the moment.");
-  assert.doesNotMatch(HORIZON_KEPT, /plans?\b.*(see|buy)|upgrade|subscri|[$€£₹]|price|\bmet\b/i);
+  assert.equal(HORIZON_KEPT, "Your horizon stays here to read, with its targets and your readings. The Guide's plan and the Monday check-in have stopped. Horizon is open to members of the community.");
+  // it says who Horizon is for and sells nothing: no price, no subscription, no way to pay, and nothing of the first offer
+  assert.doesNotMatch(HORIZON_KEPT, /plans?\b.*(see|buy)|upgrade|subscri|[$€£₹]|price|\bpa(y|id)\b|\bmet\b|founding|free weeks/i);
   const view = read("../src/my-health/views/Horizon.tsx"), plan = read("../src/my-health/views/GuidePlan.tsx");
   assert.match(view, /if \(!HORIZON_PUBLIC\) return <Card><p [^>]*data-horizon-kept>\{HORIZON_KEPT\}<\/p><\/Card>;/, "in place of 'Horizon is part of Pro'");
   assert.match(plan, /if \(!HORIZON_PUBLIC\) return <p [^>]*data-horizon-kept>\{HORIZON_KEPT\}<\/p>;/, "in place of the locked plan's card");
