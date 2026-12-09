@@ -150,6 +150,9 @@ test("every video is searchable by what it says, and links to itself on YouTube 
 test("a video's written post is found under Read, and opens in a tab of its own", () => {
   const index = readFileSync(join(SRC, "pages/search-index.json.ts"), "utf8");
   assert.match(index, /k: "post", t: v\.title/, "each video with a post adds a post hit");
+  // 9 Dec 2026: the low back pain post was on Substack and X, and the search showed only Substack
+  assert.match(index, /\["Substack", v\.posts\?\.substack\], \["X", v\.posts\?\.x\]/, "a post on Substack and X is a hit on each");
+  assert.doesNotMatch(index, /v\.posts\?\.substack \?\? v\.posts\?\.x/, "never one place standing for both");
   const hub = readFileSync(join(SRC, "pages/science.astro"), "utf8");
   assert.match(hub, /post: "Read"/, "a post is filed under Read");
   assert.match(hub, /target="_blank" rel="noopener"/, "a post opens in its own tab");

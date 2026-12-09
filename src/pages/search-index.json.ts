@@ -127,10 +127,11 @@ export const GET: APIRoute = () => {
     });
     // its post, to read instead (8 Dec 2026, the founder: the motion sickness video showed under Watch but not under
     // Read, though its Substack and X posts were in place). The post says what the video says, so the same words find
-    // it; it opens on Substack where there is a note there, else on X.
-    const post = v.posts?.substack ?? v.posts?.x;
-    if (post) {
-      const where = v.posts?.substack ? "Substack" : "X";
+    // it. One hit for each place it was posted (9 Dec 2026, the founder: the low back pain post showed on Substack in
+    // the search but not on X, though the card links both), Substack first, then X.
+    const places: [string, string | undefined][] = [["Substack", v.posts?.substack], ["X", v.posts?.x]];
+    for (const [where, post] of places) {
+      if (!post) continue;
       entries.push({
         k: "post", t: v.title, s: `The written post, on ${where}.`, u: post, d: "", h: [],
         x: [(VIDEO_WORDS as Record<string, string>)[v.slug] ?? "", topic?.label ?? "", theme?.label ?? "", theme?.sub ?? ""].join(" "),
