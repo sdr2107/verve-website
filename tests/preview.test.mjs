@@ -1,6 +1,7 @@
 // "See the site as" (26 November 2026; src/my-health/horizon/preview.ts): one of Verve's own accounts is shown the
-// page as a founding member would see it. A preview of what the page shows, through the same functions as the real
-// thing, honoured for a team account only, and changing nothing on the server. `npm test`.
+// page as a member of the community would see it (the keys still say "founding", the labels say "Member"). A preview
+// of what the page shows, through the same functions as the real thing, honoured for a team account only, and
+// changing nothing on the server. `npm test`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -28,7 +29,7 @@ const seen = (view) => {
 };
 
 test("the control: four choices in the founder's order, and its words", () => {
-  assert.deepEqual(VIEW_AS.map((v) => v.label), ["Team", "Founding member", "Founding member, last week", "After the 12 weeks"]);
+  assert.deepEqual(VIEW_AS.map((v) => v.label), ["Team", "Member", "Member, last week", "After the last day"]);
   assert.deepEqual(VIEW_AS.map((v) => v.key), ["team", "founding", "founding_last_week", "after"]);
   assert.equal(VIEW_AS_HEAD, "See the site as");
   assert.equal(VIEW_AS_NOTE, "A preview of what the page shows. Your account stays the team's.");
@@ -44,28 +45,29 @@ test("Team: the page as the server says it, nothing touched", () => {
   assert.equal(previewLine("team"), null, "no line on the page");
 });
 
-test("Founding member: the programme, nothing that is the team's, and a last day far off", () => {
+test("Member: the programme, nothing that is the team's, and a last day far off that no line names", () => {
   const s = seen("founding");
   assert.deepEqual(s.flags, { tester: true, team: false });
   assert.equal(s.plan.plan, "pro"); assert.equal(s.plan.through, "founding");
   assert.equal(sampleUntil("founding", TODAY), "2027-01-21");
-  assert.equal(s.line, "Pro · founding member, until 21 January 2027");
+  assert.equal(s.line, "Pro · community member");
   assert.equal(s.lastWeek, null, "not in the last week: no sentence");
-  assert.match(planRows(s.plan, NOW).renews.note, /Given by Verve to its founding members, until 21 January 2027\./);
+  assert.equal(planRows(s.plan, NOW).renews.value, "On Skool");
+  assert.match(planRows(s.plan, NOW).renews.note, /^Included with your membership of the community\. You pay and cancel on Skool\./);
   assert.equal(s.access.pro, true);
   assert.equal(previewLine("founding"), "Member view");
 });
 
-test("Founding member, last week: the same person inside the last seven days, reading the one sentence", () => {
+test("Member, last week: the same person inside the last 7 days, reading the one sentence", () => {
   const s = seen("founding_last_week");
   assert.deepEqual(s.flags, { tester: true, team: false });
   assert.equal(sampleUntil("founding_last_week", TODAY), "2026-11-29");
-  assert.equal(s.line, "Pro · founding member, until 29 November");
-  assert.equal(s.lastWeek, "Your 12 free weeks ended on 22 November. You keep everything until 29 November.");
-  assert.equal(previewLine("founding_last_week"), "Previewing as a founding member in the last week");
+  assert.equal(s.line, "Pro · community member");
+  assert.equal(s.lastWeek, "Your membership ends on 29 November. You keep everything until then.");
+  assert.equal(previewLine("founding_last_week"), "Previewing as a member in the last week");
 });
 
-test("After the 12 weeks: Free, no programme, nothing of the team's, the plan locked; a horizon already set stays", () => {
+test("After the last day: Free, no programme, nothing of the team's, the plan locked; a horizon already set stays", () => {
   const s = seen("after");
   assert.deepEqual(s.flags, { tester: false, team: false });
   assert.equal(s.plan.plan, "free"); assert.equal(s.plan.through, null);
@@ -73,7 +75,7 @@ test("After the 12 weeks: Free, no programme, nothing of the team's, the plan lo
   assert.equal(s.lastWeek, null);
   assert.deepEqual(s.access, { pro: false, free: { available: false, until: null, running: false }, asks: { limit: 0, left: 0 } });
   assert.equal(sampleUntil("after", TODAY), null);
-  assert.equal(previewLine("after"), "Previewing as a member after the 12 weeks");
+  assert.equal(previewLine("after"), "Previewing as a member after the last day");
   // the doors that follow from it, while Horizon is not offered to everyone: the tab only if a horizon is on file, and no new one
   assert.equal(hasHorizon({ open: false, programme: s.flags.tester, horizons: 1 }), true);
   assert.equal(hasHorizon({ open: false, programme: s.flags.tester, horizons: 0 }), false);
@@ -123,8 +125,8 @@ test("the strip: only for the team's account, it says which view is on and leads
   assert.deepEqual(viewStrip("founding", true), { text: "Member view", action: "Switch to Admin view", to: "team" });
   assert.deepEqual(viewStrip("team", true), { text: "Admin view", action: "Switch to Member view", to: "founding" });
   // the two rarer previews keep their own line and lead to the team's view, where their control is
-  assert.deepEqual(viewStrip("founding_last_week", true), { text: "Previewing as a founding member in the last week", action: PREVIEW_BACK, to: "team" });
-  assert.deepEqual(viewStrip("after", true), { text: "Previewing as a member after the 12 weeks", action: PREVIEW_BACK, to: "team" });
+  assert.deepEqual(viewStrip("founding_last_week", true), { text: "Previewing as a member in the last week", action: PREVIEW_BACK, to: "team" });
+  assert.deepEqual(viewStrip("after", true), { text: "Previewing as a member after the last day", action: PREVIEW_BACK, to: "team" });
   // 29 November 2026, the founder: "admin view" and "member view"
   assert.deepEqual([MEMBER_VIEW, TEAM_VIEW, SEE_TEAM, SEE_MEMBER], ["Member view", "Admin view", "Switch to Admin view", "Switch to Member view"]);
   // pressing it twice comes back to where it started

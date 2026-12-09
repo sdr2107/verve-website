@@ -14,7 +14,7 @@ test("the function's answers, in the page's words", () => {
   // a new horizon refused to an account Horizon is not open to (26 November 2026): its own code, read before the status
   assert.equal(mapError(403, { error: "horizon_members_only" }), "members_only");
   assert.equal(mapError(403, {}), "forbidden");
-  assert.equal(ERROR_WORDS.members_only, "Horizon is not open to new members at the moment. Nothing was set.");
+  assert.equal(ERROR_WORDS.members_only, "Horizon is open to members of the community. Nothing was set.");
   // a second horizon while one is open, for a member (29 November 2026): its own code, read before the status
   assert.equal(mapError(409, { error: "horizon_already_open" }), "already_open");
   assert.equal(mapError(409, {}), "horizon_closed");

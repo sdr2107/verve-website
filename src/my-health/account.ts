@@ -54,10 +54,9 @@ export function planLine(info: PlanInfo | null, today = new Date()): string {
   if (!info || info.plan !== "pro") return "Free";
   if (info.through === "app") return "Pro · through the app";
   if (info.through === "vip") return "Pro · on the VIP list";
-  if (info.through === "founding") {
-    const end = longDay(info.until, today);
-    return end ? `Pro · founding member, until ${end}` : "Pro · founding member";
-  }
+  // a member of the community (the list the code calls founding). No date: the member pays monthly on Skool, and the
+  // list's last day is set far ahead until they cancel (./horizon/founding.ts says the last 7 days)
+  if (info.through === "founding") return "Pro · community member";
   if (info.through === "trial") {
     const end = longDay(info.until ?? info.trial.ends_at, today);
     return end ? `Pro · 14-day trial on the website, until ${end}` : "Pro · 14-day trial on the website";
@@ -80,14 +79,12 @@ export function planRows(info: PlanInfo | null, today = new Date()): PlanRows {
     payment: { value: "—", note: "No card is held here." },
     receipts: none,
   };
-  if (info?.plan === "pro" && info.through === "founding") {
-    const end = longDay(info.until, today);
-    return {
-      renews: { value: "Does not renew", note: end ? `Given by Verve to its founding members, until ${end}. Nothing free is taken away when it ends.` : "Given by Verve to its founding members. Nothing free is taken away when it ends." },
-      payment: { value: "—", note: "No card is held here." },
-      receipts: none,
-    };
-  }
+  // a member of the community: paid for, renewed and cancelled on Skool, so no date, no card and no receipt is here
+  if (info?.plan === "pro" && info.through === "founding") return {
+    renews: { value: "On Skool", note: "Included with your membership of the community. You pay and cancel on Skool. Nothing free is taken away when it ends." },
+    payment: { value: "—", note: "Paid on Skool. No card is held here." },
+    receipts: "Your receipts are on Skool. None are kept here.",
+  };
   if (info?.plan === "pro" && info.through === "trial") {
     const end = longDay(info.until ?? info.trial.ends_at, today);
     return {

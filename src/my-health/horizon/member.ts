@@ -11,14 +11,21 @@
  *                      strip on the Overview, no "ask the Guide" on In depth, and its address opens the Overview. The
  *                      team and every other account keep it. GUIDE_FOR_FOUNDING turns it back on.
  *   HOW LONG           "6 months and 12 months should be locked with a lock sign for skool founders - that opens up
- *                      after the 12 weeks and once they pay monthly subscription". A founding member sets a horizon of
- *                      three months; the longer ones are drawn with a lock and one line. There is nothing to pay with
- *                      yet, so the line names no price and carries no link. The horizon function refuses the same
- *                      (METTracker supabase/functions/horizon/length.ts, which holds its own copy of the three months:
- *                      change both together).
+ *                      after the 12 weeks and once they pay monthly subscription". A member's first horizon is 3
+ *                      months; the longer ones are drawn with a lock and one line. Members pay monthly on Skool now, so
+ *                      the lock opens on one thing (the founder, 9 December 2026): once one of the member's own horizons
+ *                      has reached its date, the next may be 3, 6 or 12 months (hasCompletedHorizon, lengthLocked). The
+ *                      line names no price and carries no link. The horizon function decides for itself, from its
+ *                      own copy of the 3 months (METTracker supabase/functions/horizon/length.ts: change both
+ *                      together). On 9 December 2026 it still refused every longer length to a member; it is taught
+ *                      this rule in a pull request of its own, and until then such a Start reads its refusal's words.
  *
  * Pure; tests/member.test.mjs runs it under node. The horizon function does not copy this file.
  */
+import { isShownHorizon } from "./access.ts";
+import { unfinishedStart } from "./fiveSteps.ts";
+import { onTheDate } from "./offer.ts";
+
 export type AccountFlags = { /** The programme is on for the account. */ tester: boolean; /** It is one of Verve's own. */ team: boolean };
 
 /** A founding member: the programme is on, and the account is not the team's. */
@@ -76,12 +83,25 @@ export const sharingShown = (f: AccountFlags): boolean => SHARING_FOR_FOUNDING |
  */
 export const SETUP_MORE_CHOICES: boolean = false;
 
-/** The longest horizon a founding member sets, in months. The horizon function holds the same figure (length.ts). */
+/** The longest horizon a member sets before they have completed one, in months. The horizon function holds the same figure (length.ts). */
 export const FOUNDING_LONGEST_MONTHS = 3;
-/** Whether a length is drawn with a lock for this account. */
-export const lengthLocked = (months: number, founding: boolean): boolean => founding && months > FOUNDING_LONGEST_MONTHS;
-/** The one line under the locked lengths. No price and no link: there is no way to pay yet. */
-export const LENGTH_LOCKED_LINE = "Longer horizons open after your 12 weeks, with a subscription.";
+/**
+ * Whether the person has completed a horizon: one of their own has reached its date (./offer.ts onTheDate, so the
+ * day is read here as it is read there). Not counted: a horizon whose Start did not finish (./fiveSteps.ts
+ * unfinishedStart), and one stopped under the old "Stop this horizon", which the page draws nowhere (./access.ts
+ * isShownHorizon). A deleted horizon has no row, so it is not in the list at all.
+ */
+export type CompletedLike = Parameters<typeof onTheDate>[0] & Parameters<typeof isShownHorizon>[0] & Parameters<typeof unfinishedStart>[0];
+export const hasCompletedHorizon = (horizons: readonly CompletedLike[] | null | undefined, today: string): boolean =>
+  (horizons ?? []).some((h) => isShownHorizon(h) && !unfinishedStart(h) && onTheDate(h, today));
+/**
+ * Whether a length is drawn with a lock for this account: a member's longer lengths, until they have completed a
+ * horizon (`completedFirst`: hasCompletedHorizon above). Never for anyone who is not a member.
+ */
+export const lengthLocked = (months: number, founding: boolean, completedFirst: boolean = false): boolean =>
+  founding && !completedFirst && months > FOUNDING_LONGEST_MONTHS;
+/** The one line under the locked lengths. No price and no link: nothing is paid for on this page. */
+export const LENGTH_LOCKED_LINE = "Longer horizons open once you complete your first 12 weeks.";
 
 /**
  * Whether a member may delete a horizon or set another beside it (the founder, 29 November 2026: "User should not be

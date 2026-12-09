@@ -79,7 +79,7 @@ import { cardOfRoute, routeOfCard } from "../horizon/setupCards.ts";
 import { HORIZON_FIVE_STEPS, HORIZON_MESSAGING, HORIZON_OLD_PAGES, HORIZON_PAGES, horizonRoute, isOldPage, isTab, routeOfPage, shownPage, type HorizonPage } from "../horizon/pages.ts";
 import { TeamAnswers } from "./TeamAnswers.tsx";
 import { readKept, writeKept } from "../horizon/kept.ts";
-import { SETUP_MORE_CHOICES, deleteShown, emailAtFoot, endOrAddShown, settingsLinkShown, setupOpens } from "../horizon/member.ts";
+import { SETUP_MORE_CHOICES, deleteShown, emailAtFoot, endOrAddShown, hasCompletedHorizon, settingsLinkShown, setupOpens } from "../horizon/member.ts";
 import { withStarted } from "../horizon/startNow.ts";
 import { firstWeekLine, fitnessLine, headLine, pastWeeks, sessionRows, thisWeek } from "../horizon/simple.ts";
 import { SimpleHorizon, SimpleSettings } from "./SimpleHorizon.tsx";
@@ -531,7 +531,8 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
       {consent && <ConsentBox onAgree={() => void agreeConsent()} busy={busy === "consent"} />}
       {lastWeek && <p class="m-0 rounded-[10px] border border-border-strong bg-alt px-4 py-3 text-[14px] leading-relaxed text-text-2" data-continuity>{lastWeek}</p>}
       {/* the set-up is the short one for everyone while "More choices" is hidden (../horizon/member.ts SETUP_MORE_CHOICES, 27 November 2026),
-          the set-up after a horizon read to its date among them; with it back, a founding member's is still always the short one */}
+          the set-up after a horizon read to its date among them; with it back, a founding member's is still always the short one.
+          Its longer lengths open for a member once one of the person's horizons in `list` has reached its date (hasCompletedHorizon) */}
       {fiveSetup && fiveReady === true
         ? <FiveSetup sb={deps.supabase} person={person} today={today} personId={personId} hasOthers={open.length > 0 || done.length > 0} userId={userId} onNote={setNotice} waiting={waiting}
             onStarted={async (id, started) => {
@@ -545,7 +546,7 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
         : fiveSetup && fiveReady == null
         ? calm   /* which set-up to draw is not known until the server has answered: neither is drawn and then swapped */
         : showSetup && tester && owner && (isFounding.value || !SETUP_MORE_CHOICES || (!ownTargets && !fullSetup && setupCard <= 1 && (open.length > 0 || !done[0])))
-        ? <QuickSetup sb={deps.supabase} person={person} today={today} personId={personId} guideOn={guideOn} hasOthers={open.length > 0 || done.length > 0} userId={userId} onNote={setNotice} founding={isFounding.value} waiting={waiting}
+        ? <QuickSetup sb={deps.supabase} person={person} today={today} personId={personId} guideOn={guideOn} hasOthers={open.length > 0 || done.length > 0} userId={userId} onNote={setNotice} founding={isFounding.value} completedFirst={hasCompletedHorizon(list, today)} waiting={waiting}
             onStarted={async (id) => { setPro("yes"); await load(); route.value = id; history.replaceState(null, "", `#horizon-${id}`); try { window.scrollTo({ top: 0 }); } catch { /* the page stays where it is */ } }}
             onError={onApiError} onCancel={() => { route.value = ""; history.replaceState(null, "", "#horizon"); }} onMore={() => setFullSetup(true)} />
         : waiting && (showSetup || readToDate)

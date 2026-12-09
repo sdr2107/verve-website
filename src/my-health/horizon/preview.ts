@@ -32,9 +32,9 @@ export type ViewAs = "team" | "founding" | "founding_last_week" | "after";
 /** The control, in the order it is drawn. */
 export const VIEW_AS: { key: ViewAs; label: string }[] = [
   { key: "team", label: "Team" },
-  { key: "founding", label: "Founding member" },
-  { key: "founding_last_week", label: "Founding member, last week" },
-  { key: "after", label: "After the 12 weeks" },
+  { key: "founding", label: "Member" },
+  { key: "founding_last_week", label: "Member, last week" },
+  { key: "after", label: "After the last day" },
 ];
 export const VIEW_AS_HEAD = "See the site as";
 export const VIEW_AS_NOTE = "A preview of what the page shows. Your account stays the team's.";
@@ -75,15 +75,15 @@ export function writeViewAs(view: ViewAs, store: ViewStore | null = browserStore
 /** The line that stays on the page while a preview is on; null on the team's view. */
 export function previewLine(view: ViewAs): string | null {
   if (view === "founding") return MEMBER_VIEW;
-  if (view === "founding_last_week") return "Previewing as a founding member in the last week";
-  if (view === "after") return "Previewing as a member after the 12 weeks";
+  if (view === "founding_last_week") return "Previewing as a member in the last week";
+  if (view === "after") return "Previewing as a member after the last day";
   return null;
 }
 
 /**
  * The strip at the top of every tab, for one of the team's accounts only: which view is on, and the one press to the
  * other. On the member's view it leads to the team's; on the team's view it leads back to the member's; on one of
- * the two rarer previews (the last week, after the 12 weeks: chosen under Settings › For the team) it leads to the
+ * the two rarer previews (the last week, after the last day: chosen under Settings › For the team) it leads to the
  * team's view, where that control is. Null for any other account: nothing is drawn for a real member.
  */
 export type ViewStrip = { text: string; action: string; to: ViewAs };
@@ -102,16 +102,16 @@ export function viewStrip(view: ViewAs, team: boolean): ViewStrip | null {
 }
 
 /**
- * The two flags the page keeps (../known.ts accessFlags), as the previewed person would hold them: a founding
- * member has the programme and nothing that is the team's; after the 12 weeks, neither. An account that is not
- * the team's is returned as it is.
+ * The two flags the page keeps (../known.ts accessFlags), as the previewed person would hold them: a member has
+ * the programme and nothing that is the team's; after the last day, neither. An account that is not the team's is
+ * returned as it is.
  */
 export function seenFlags(real: { tester: boolean; team: boolean }, view: ViewAs): { tester: boolean; team: boolean } {
   if (view === "team" || !real.team) return real;
   return { tester: view !== "after", team: false };
 }
 
-/** The sample last day: far off for a founding member, three days off inside the last week, none once it has passed. */
+/** The sample last day: far off for a member, three days off inside the last week, none once it has passed. */
 export function sampleUntil(view: ViewAs, today: string): string | null {
   if (view === "founding") return shiftDay(today, 56);
   if (view === "founding_last_week") return shiftDay(today, 3);
@@ -125,7 +125,7 @@ export function seenPlan(real: PlanInfo | null, view: ViewAs, today: string): Pl
   return { plan: "pro", through: "founding", until: `${sampleUntil(view, today)}T12:00:00Z`, trial: { available: false, ends_at: null } };
 }
 
-/** What the previewed person may do on Horizon (./access.ts HorizonAccess): Pro while a founding member, and after the 12 weeks Free with no free week left. */
+/** What the previewed person may do on Horizon (./access.ts HorizonAccess): Pro while a member, and after the last day Free with no free week left. */
 export function seenAccess(real: HorizonAccess | null, view: ViewAs): HorizonAccess | null {
   if (view === "team") return real;
   if (view === "after") return { pro: false, free: { available: false, until: null, running: false }, asks: { limit: 0, left: 0 } };
@@ -138,7 +138,7 @@ export function seenAccess(real: HorizonAccess | null, view: ViewAs): HorizonAcc
  * member view - keep it easy to access in the left bar column"). Two segments, Admin view and Member view: Admin view is
  * the team's view ("team"), Member view is what a founding member sees ("founding"). It reads and writes the SAME kept
  * choice the strip does (VIEW_AS_KEY, through state.ts setViewAs), so the two can never disagree. While one of the rarer
- * previews is on (the last week, after the 12 weeks), Member view is the one marked: it is a member's page that shows.
+ * previews is on (the last week, after the last day), Member view is the one marked: it is a member's page that shows.
  * Null for any other account: a member never sees it.
  */
 export type AdminSwitch = { segments: { label: string; to: ViewAs; on: boolean }[] };
