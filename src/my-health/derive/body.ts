@@ -176,6 +176,14 @@ export function bodyListOf(d: PersonData): BodyList {
   return { sections, total: all.length, recorded: all.filter(isRead).length, watch: all.filter((r) => r.watch).length, outside: all.filter((r) => r.watch), latestLab };
 }
 
+/**
+ * How many rows of the list sit outside their range: the figure beside "Body" in the sidebar. The same rows the
+ * headline names and the Overview's Body card counts. The sidebar once counted every lab value against its lab's
+ * printed range (labs.ts labsJudged, from when the tab was Labs) and said "6 outside" over a page that named three
+ * (the founder's recording, 11 December 2026).
+ */
+export const bodyOutsideCount = (d: PersonData | null | undefined): number => (d ? bodyListOf(d).outside.length : 0);
+
 /** The band a value of one marker falls in, in the app's words: for the snapshot's "reads as" column. */
 export function judgeValue(d: PersonData, key: string, v: number, unit: string | null): { label: string | null; tone: Tone } {
   const def = BODY_DEFS.find((x) => x.key === key);

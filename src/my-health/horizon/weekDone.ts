@@ -79,12 +79,20 @@ const inDays = (d: string, from: string, toExclusive: string) => d >= from && d 
 const strengthMinutes = (person: Person, from: string, toExclusive: string) =>
   dedupeSessions(person.acts).filter((s) => inDays(localDay(s.timestamp), from, toExclusive) && s.activity_type === "strength")
     .reduce((t, s) => t + Math.max(0, Math.round(Number(s.duration_minutes) || 0)), 0);
-const stepDays = (person: Person, from: string, toExclusive: string): number[] =>
-  (person.signals ?? []).filter((s) => s?.steps != null && inDays(String(s?.day ?? "").slice(0, 10), from, toExclusive)).map((s) => Number(s.steps));
-const stepsAverage = (person: Person, from: string, toExclusive: string): number | null => {
-  const days = stepDays(person, from, toExclusive);
+const stepCounts = (signals: any[] | null | undefined, from: string, toExclusive: string): number[] =>
+  (signals ?? []).filter((s) => s?.steps != null && inDays(String(s?.day ?? "").slice(0, 10), from, toExclusive)).map((s) => Number(s.steps));
+const stepDays = (person: Person, from: string, toExclusive: string): number[] => stepCounts(person.signals, from, toExclusive);
+/**
+ * Steps a day over a stretch: the average of the days in it that carry a count. THE reading of "steps a day" for a
+ * week. The rows here are written from it, and so is the Steps row of the Overview's Movement page, which averaged
+ * the last seven days under a heading that named Monday to Sunday: two figures for one week on one screen (the
+ * founder's recording, 11 December 2026).
+ */
+export const stepsADay = (signals: any[] | null | undefined, from: string, toExclusive: string): number | null => {
+  const days = stepCounts(signals, from, toExclusive);
   return days.length ? Math.round(days.reduce((t, v) => t + v, 0) / days.length) : null;
 };
+const stepsAverage = (person: Person, from: string, toExclusive: string): number | null => stepsADay(person.signals, from, toExclusive);
 /** The steps of the same days the average reads (guidePlan.ts doneOf), added up. */
 const stepsTotal = (person: Person, from: string, toExclusive: string): number | null => {
   const days = stepDays(person, from, toExclusive);
