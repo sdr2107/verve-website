@@ -16,13 +16,14 @@ const SAT = { ...twelveWeeksFrom("2026-11-28"), title: "Lose weight" };         
 
 /**
  * Asha, invented. A week is { monday, steps a day, z1, z2, z3 (minutes a day, seven), strength: [day, minutes], rhr, hrv,
- * sleep, shown }: `shown` days of it have arrived. Each day with zone minutes is one logged walk of that length.
+ * sleep, shown }: `shown` days of it have arrived. Each day with zone minutes is one logged walk of that length. `sent`
+ * is when the app last sent her days, a local time: from nine in the evening that day counts as whole.
  */
-function person(weeks, { source = "Band", rows = [] } = {}) {
+function person(weeks, { source = "Band", rows = [], sent = null } = {}) {
   const activities = [], signals = [];
   for (const w of weeks) for (let i = 0; i < (w.shown ?? 7); i++) {
     const day = addDays(w.monday, i), z = [w.z1?.[i] ?? 0, w.z2?.[i] ?? 0, w.z3?.[i] ?? 0], min = z[0] + z[1] + z[2];
-    signals.push({ day, steps: w.steps, zone1_min: z[0], zone2_min: z[1], zone3_min: z[2], ...(w.rhr ? { resting_hr: w.rhr } : {}), ...(w.hrv ? { hrv_night_ms: w.hrv, hrv_source: w.source ?? source, hrv_method: "rmssd" } : {}), ...(w.sleep ? { sleep_minutes: w.sleep } : {}) });
+    signals.push({ day, ...(sent ? { updated_at: sent } : {}), steps: w.steps, zone1_min: z[0], zone2_min: z[1], zone3_min: z[2], ...(w.rhr ? { resting_hr: w.rhr } : {}), ...(w.hrv ? { hrv_night_ms: w.hrv, hrv_source: w.source ?? source, hrv_method: "rmssd" } : {}), ...(w.sleep ? { sleep_minutes: w.sleep } : {}) });
     if (min) activities.push({ timestamp: `${day}T07:00:00`, activity_name: "Walk", activity_type: "aerobic", intensity_category: "moderate", duration_minutes: min, met_minutes: min * 5, zone2_minutes: z[1] });
   }
   for (const w of weeks) for (const [i, m] of w.strength ?? []) activities.push({ timestamp: `${addDays(w.monday, i)}T18:00:00`, activity_name: "Strength", activity_type: "strength", intensity_category: "moderate", duration_minutes: m, met_minutes: m * 4 });
@@ -40,7 +41,7 @@ const before = (over = {}) => [0, 1, 2, 3].map((k) => ({ monday: addDays(BEFORE,
 const ONE = { monday: W1, steps: 8000, z1: on({ 1: 40, 5: 40 }), z2: on({ 1: 30, 5: 42 }), z3: on({ 5: 18 }), strength: [[0, 30], [3, 32]], rhr: 59, hrv: 38, sleep: 396 };
 const TWO = { monday: W2, steps: 8600, z1: on({ 0: 40, 5: 40 }), z2: on({ 0: 44, 5: 44 }), z3: on({ 0: 6, 5: 20 }), strength: [[1, 34], [4, 37]], rhr: 57, hrv: 37, sleep: 398 };
 const THREE = { monday: W3, steps: 8800, z1: on({ 0: 25 }), z2: on({ 0: 34, 2: 22 }), z3: on({ 0: 9, 2: 6 }), strength: [[1, 36]], shown: 3 };
-const ASHA = () => person([...before(), ONE, TWO, THREE]);
+const ASHA = (sent = `${WED3}T21:30:00`) => person([...before(), ONE, TWO, THREE], { sent });
 const at = (p, today, h = H, you = true) => snapshotOf({ horizon: h, person: p, today, you });
 const sum = (s, k) => s.sums.find((x) => x.key === k);
 
@@ -110,10 +111,12 @@ test("between Start and the first Monday: the week so far, whole, and nothing is
 });
 
 test("once the weeks are over the totals stand, with nothing added this week", () => {
-  const s = at(ASHA(), "2027-03-01");
+  const s = at(ASHA("2027-02-28T09:00:00"), "2027-03-01");
   assert.deepEqual([s.phase, s.title, s.climbTitle], ["over", "Added up over your 12 weeks", "Your climb"]);
   for (const x of s.sums) assert.equal(x.add, null);
   assert.match(s.ahead.line, /^An average week of the 12, beside the 4 weeks before you started\.$/);
+  // a phone that went quiet in week 3 has sent two whole weeks, and the average is not called the twelve's
+  assert.match(at(ASHA(), "2027-03-01").ahead.line, /^An average week so far, /);
 });
 
 // ── the climb ──
@@ -257,7 +260,7 @@ test("Monday's email after the short first week: the week, and that week 1 start
 });
 
 test("Monday's email says how far the week was counted when its last days have not arrived, and opens plainly when none has", () => {
-  const p = person([...before(), ONE, { ...TWO, shown: 5 }]);
+  const p = person([...before(), ONE, { ...TWO, shown: 5 }], { sent: "2026-12-11T21:30:00" });
   assert.equal(leadOf({ horizon: H, person: p, weekStart: W2 }).upto, "Counted up to Friday 11 December.");
   assert.equal(leadOf({ horizon: H, person: person([...before(), ONE]), weekStart: W2 }), null);
   assert.equal(leadOf({ horizon: H, person: ASHA(), weekStart: addDays(BEFORE, 0) }), null, "a week before the horizon");
