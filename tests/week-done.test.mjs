@@ -56,8 +56,8 @@ test("each zone says its intensity, in the founder's words: zone 2 moderate, zon
 test("each row is what was done, with the same days of last week under it", () => {
   const w = weekDone({ horizon: H, person: ASHA(), today: THU2 });
   assert.deepEqual(w.rows.map(say), [
-    // 6,400 a day so far against 6,000 a day over the same four days; four days of 6,400 against four of 6,000
-    ["Steps", "6,400", "a day", "25,600 in total", "400 more a day than this time last week · 1,600 more in total"],
+    // the total leads (16 December 2026): four days of 6,400 against four of 6,000, and then the day's average
+    ["Steps", "25,600", "in total", "6,400 a day", "1,600 more in total than this time last week · 400 more a day"],
     // four days of 30 against four days of 20
     ["Zone 1", "120", "min", null, "40 more than this time last week"],
     // 32 against Monday to Thursday of week 1: 20 and 10. Saturday's 30 is not in the comparison
@@ -90,7 +90,7 @@ test("nothing is counted a second way: a whole week is the plan's own reader", (
   assert.deepEqual([d.zone1, d.strengthMin, d.stepsTotal], [140, 25, 42000]);
   // and the week in progress shows that reader's figure for the week, not a count of its own
   const w = weekDone({ horizon: H, person: p, today: THU2 }), now = doneOf(p, W2);
-  assert.deepEqual([w.rows[0].figure, w.rows[2].figure, w.rows[3].figure, w.rows[4].figure, w.rows[5].figure], ["6,400", String(now.zone2), String(now.harder), String(now.strength), String(now.dose)]);
+  assert.deepEqual([w.rows[0].figure, w.rows[2].figure, w.rows[3].figure, w.rows[4].figure, w.rows[5].figure], ["25,600", String(now.zone2), String(now.harder), String(now.strength), String(now.dose)]);
 });
 
 test("zone 1 and the strength minutes are the app's own week row when it carries them", () => {
@@ -108,10 +108,10 @@ test("a finished week is set beside the whole of the week before", () => {
   const p = person({ sessions: [...WEEK1, ...WEEK2, [addDays(W2, 5), "Cycle", "aerobic", 40, 30]], days: [...daysOf(W1, 7, 6000, 20), ...daysOf(W2, 7, 6000, 20)] });
   const w = weekDone({ horizon: H, person: p, today: SUN2 });
   assert.equal(w.whole, true);
-  assert.deepEqual(w.rows.map((r) => r.compare), ["Same a day as last week · the same in total", "Same as last week", "2 more than last week", "22 fewer than last week", "1 more session than last week · 25 more minutes", "100 fewer than last week"]);
+  assert.deepEqual(w.rows.map((r) => r.compare), ["Same in total as last week · the same a day", "Same as last week", "2 more than last week", "22 fewer than last week", "1 more session than last week · 25 more minutes", "100 fewer than last week"]);
   assert.equal(compareWords("zone2", 62, 60, true), "2 more than last week");
-  assert.equal(compareWords("steps", 6000, 6000, true), "Same a day as last week");
-  assert.equal(compareWords("steps", 7250, 6000, false), "1,250 more a day than this time last week");
+  assert.equal(compareWords("steps", 42000, 42000, true), "Same in total as last week");
+  assert.equal(compareWords("steps", 29000, 24000, false), "5,000 more in total than this time last week");
   assert.equal(compareWords("strength", 2, 2, true), "Same sessions as last week");
   assert.equal(compareWords("strength", 1, 3, true), "2 fewer sessions than last week");
 });
@@ -133,7 +133,7 @@ test("nothing on file for last week: the figures stand alone", () => {
   const p = person({ sessions: WEEK2, days: daysOf(W2, 4, 6400, 30) });
   const w = weekDone({ horizon: H, person: p, today: THU2 });
   assert.deepEqual(w.rows.map((r) => r.compare), [null, null, null, null, null, null]);
-  assert.deepEqual(w.rows.map((r) => r.figure), ["6,400", "120", "32", "8", "2", "200"]);
+  assert.deepEqual(w.rows.map((r) => r.figure), ["25,600", "120", "32", "8", "2", "200"]);
 });
 
 test("before anything has arrived the week says so, and every row is empty", () => {
@@ -178,7 +178,7 @@ test("past weeks: each finished week, newest first, with the same six", () => {
   const past = pastDone({ horizon: H, person: p, today: "2026-12-16" });
   assert.deepEqual(past.map((w) => [w.week, w.dates]), [[2, "Mon 7 to Sun 13 Dec"], [1, "Mon 30 Nov to Sun 6 Dec"]]);
   assert.deepEqual(past[1].cells.map((c) => [c.key, c.label, c.text, c.extra]), [
-    ["steps", "Steps", "6,000", null], ["zone1", "Zone 1", "140", null], ["zone2", "Zone 2", "60", null], ["zone3", "Zone 3–5", "40", null], ["strength", "Strength", "1", "25 min"], ["dose", "Weekly dose", "500", null],
+    ["steps", "Steps", "42,000", null], ["zone1", "Zone 1", "140", null], ["zone2", "Zone 2", "60", null], ["zone3", "Zone 3–5", "40", null], ["strength", "Strength", "1", "25 min"], ["dose", "Weekly dose", "500", null],
   ]);
   assert.equal(past[1].sessions.length, 4);
   // a week with nothing on file is listed, with every figure left out
@@ -203,7 +203,7 @@ test("Monday's email: a finished week is the page's rows, each beside the whole 
   const past = pastDone({ horizon: H, person: asha, today: addDays(SUN2, 1) })[0];
   assert.deepEqual(e.rows.map((r) => r.figure), past.cells.map((c) => c.text));
   assert.deepEqual(e.rows.map(say), [
-    ["Steps", "6,400", "a day", "44,800 in total", "400 more a day than last week · 2,800 more in total"],
+    ["Steps", "44,800", "in total", "6,400 a day", "2,800 more in total than last week · 400 more a day"],
     ["Zone 1", "210", "min", null, "70 more than last week"],
     ["Zone 2", "52", "min", null, "8 fewer than last week"],
     ["Zone 3–5", "18", "min", null, "22 fewer than last week"],
@@ -233,7 +233,7 @@ test("Monday's email: the week the horizon was set in is the whole week from its
   // the email's figures are the page's; a nought the page leaves as "Nothing yet" the finished week says as "None"
   assert.deepEqual(e.rows.map((r) => (r.figure === NONE ? null : r.figure)), page.rows.map((r) => r.figure), "the email's figures are the page's");
   assert.deepEqual(e.rows.filter((r) => r.figure).map(say).slice(0, 3), [
-    ["Steps", "6,000", "a day", "12,000 in total", "1,000 more a day than last week · 2,000 more in total"],
+    ["Steps", "12,000", "in total", "6,000 a day", "2,000 more in total than last week · 1,000 more a day"],
     ["Zone 1", "30", "min", null, "10 fewer than last week"],
     ["Zone 2", "20", "min", null, "8 more than last week"],
   ]);
@@ -291,7 +291,7 @@ test("Monday's email: a figure that was not measured at the start has no line", 
 test("Monday's email: a row's figure as one phrase, and none where nothing arrived", () => {
   const asha = person({ sessions: [...WEEK1, ...WEEK2], days: [...daysOf(W1, 7, 6000, 20), ...daysOf(W2, 7, 6400, 30)] });
   const rows = weekEnded({ horizon: H, person: asha, weekStart: W2 }).rows;
-  assert.deepEqual(rows.filter((r) => DONE_KEYS_EMAIL.includes(r.key)).map(figureWords), ["6,400 a day · 44,800 in total", "210 min", "32 min", "8 min", "2 sessions · 50 min"]);
+  assert.deepEqual(rows.filter((r) => DONE_KEYS_EMAIL.includes(r.key)).map(figureWords), ["44,800 in total · 6,400 a day", "210 min", "32 min", "8 min", "2 sessions · 50 min"]);
   assert.equal(figureWords({ key: "zone1", label: "Zone 1", figure: null, unit: "min", extra: null, compare: null }), null);
   assert.equal(figureWords({ key: "zone3", label: "Zone 3–5", figure: NONE, unit: "", extra: null, compare: null }), "None");
 });

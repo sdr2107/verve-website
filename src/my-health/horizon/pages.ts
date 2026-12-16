@@ -18,8 +18,18 @@
  *                HORIZON_OLD_PAGES below turns them back on.
  *
  * An address someone kept, or an email linked to, still lands somewhere sensible: the old plan and science pages
- * open "Your plan", the old notes open "Settings", the old glance and targets open "This week". Monday's email links
- * to "-week" (the function's week.ts): it opens "This week".
+ * open "Your plan", the old notes open "Settings", the old glance and targets open the page a horizon opens on.
+ * Monday's email links to "-week" (the function's week.ts): it opens "This week".
+ *
+ * 16 December 2026, the founder: "should we lead the horizon with the snapshot page once the questionnaire, initial
+ * assessment and set target are done - these three cards and the final assessment can stay in the left side bar of
+ * horizon and snapshot becomes the default page where each user lands - then come this week and prior weeks after
+ * snapshot?" So since then (HORIZON_SNAPSHOT):
+ *
+ *   FOUR TABS    "Snapshot", "This week", "Past weeks", "Your plan". Snapshot is the horizon's own address.
+ *   FOUR STEPS   Questionnaire, Initial assessment, Set target and Final assessment: pages of their own, each with an
+ *                address, opened from the sidebar (from the foot of Snapshot on a phone). While a horizon is being set
+ *                up they are still the row of five, as before.
  *
  * Pure; tests/horizon-pages.test.mjs runs it under node.
  */
@@ -78,47 +88,68 @@ export const SETUP_TODO_LIST: boolean = false;
  */
 export const HORIZON_WEEK_GRAPHS: boolean = true;
 
-/** The three tabs a horizon opens on. */
-export const HORIZON_TABS = [["now", "This week"], ["past", "Past weeks"], ["plan", "Your plan"]] as const;
+/**
+ * A horizon that has started opens on its Snapshot (the founder, 16 December 2026; the header says it in his words;
+ * approved with "yes, build it, website first and then the email"). On with HORIZON_FIVE_STEPS only. The Snapshot is
+ * views/Snapshot.tsx over horizon/snapshot.ts. false brings back the row of five over "Weeks 1 to 12" and its three
+ * tabs, as they were until then: that code is kept in views/FiveSteps.tsx.
+ */
+export const HORIZON_SNAPSHOT: boolean = true;
+
+export type HorizonTab = "snapshot" | "now" | "past" | "plan";
+/** The steps of a started horizon that are pages of their own (./fiveSteps.ts StepKey, without the weeks: those are the tabs). */
+export type HorizonStep = "questions" | "start" | "target" | "final";
+export const HORIZON_STEPS: HorizonStep[] = ["questions", "start", "target", "final"];
+const SNAPSHOT_ON = HORIZON_FIVE_STEPS && HORIZON_SNAPSHOT;
+/** The tabs a horizon has, in their order. */
+export const HORIZON_TABS: readonly (readonly [HorizonTab, string])[] = [...(SNAPSHOT_ON ? [["snapshot", "Snapshot"] as const] : []), ["now", "This week"], ["past", "Past weeks"], ["plan", "Your plan"]];
+/** The page a horizon opens on: its own address, with nothing after the id. */
+export const HORIZON_HOME: HorizonTab = HORIZON_TABS[0][0];
 /** The hidden pages (HORIZON_OLD_PAGES), in the order of their small menu. The third was "This week" until the tab took that name. */
 export const HORIZON_PAGES = [["glance", "Glance"], ["targets", "Targets"], ["week", "The week's plan"], ["science", "The science"]] as const;
-export type HorizonTab = (typeof HORIZON_TABS)[number][0];
 export type OldPage = (typeof HORIZON_PAGES)[number][0] | "notes";
-export type HorizonPage = HorizonTab | "settings" | OldPage;
-/** One of the three tabs. */
-export const isTab = (p: HorizonPage): p is HorizonTab => p === "now" || p === "past" || p === "plan";
+export type HorizonPage = HorizonTab | HorizonStep | "settings" | OldPage;
+/** One of the tabs. */
+export const isTab = (p: HorizonPage): p is HorizonTab => p === "snapshot" || p === "now" || p === "past" || p === "plan";
+/** One of the four steps. */
+export const isStep = (p: HorizonPage): p is HorizonStep => (HORIZON_STEPS as HorizonPage[]).includes(p);
 /** One of the hidden pages. */
 export const isOldPage = (p: HorizonPage): p is OldPage => p === "glance" || p === "targets" || p === "week" || p === "science" || p === "notes";
 
-/** A page's word in an address. "This week" has none: it is the horizon's own address. */
-const WORD: Record<Exclude<HorizonPage, "now">, string> = { past: "past", plan: "plan", settings: "settings", glance: "more", targets: "targets", week: "weekplan", science: "science", notes: "notes" };
+/**
+ * A page's word in an address. The page a horizon opens on has none: it is the horizon's own address. "This week" is
+ * "week", which is what Monday's email has always linked to.
+ */
+const WORD: Record<Exclude<HorizonPage, "snapshot">, string> = { now: "week", questions: "questionnaire", start: "initial", target: "target", final: "final", past: "past", plan: "plan", settings: "settings", glance: "more", targets: "targets", week: "weekplan", science: "science", notes: "notes" };
 /**
  * An address's word, read back. The longer word is read before a shorter one that ends it ("weekplan" before "plan").
  * "week" is what Monday's email links to: it opens "This week". While the old pages are hidden, each of their words
- * opens the tab that took its place.
+ * opens the tab that took its place. While there is no Snapshot, a step's word opens the page the horizon opens on.
  */
-const READ: [string, HorizonPage][] = HORIZON_OLD_PAGES
+const STEP_WORDS: [string, HorizonPage][] = HORIZON_STEPS.map((s) => [WORD[s], SNAPSHOT_ON ? s : HORIZON_HOME]);
+const READ: [string, HorizonPage][] = [...STEP_WORDS, ...(HORIZON_OLD_PAGES
   ? [["past", "past"], ["weekplan", "week"], ["plan", "plan"], ["settings", "settings"], ["more", "glance"], ["targets", "targets"], ["science", "science"], ["notes", "notes"], ["week", "now"]]
-  : [["past", "past"], ["weekplan", "plan"], ["plan", "plan"], ["science", "plan"], ["settings", "settings"], ["notes", "settings"], ["more", "now"], ["targets", "now"], ["week", "now"]];
+  : [["past", "past"], ["weekplan", "plan"], ["plan", "plan"], ["science", "plan"], ["settings", "settings"], ["notes", "settings"], ["more", HORIZON_HOME], ["targets", HORIZON_HOME], ["week", "now"]]) as [string, HorizonPage][]];
 /**
  * A horizon's route inside the pane: its id, and the page after it ("<id>-past"). An id holds hyphens of its own, so
- * the page is read from the end. A route that names no page is "This week".
+ * the page is read from the end. A route that names no page is the one the horizon opens on (HORIZON_HOME).
  */
 export function horizonRoute(route: string): { id: string; page: HorizonPage } {
   for (const [k, page] of READ) if (route.endsWith(`-${k}`) && route.length > k.length + 1) return { id: route.slice(0, -(k.length + 1)), page };
-  return { id: route, page: "now" };
+  return { id: route, page: HORIZON_HOME };
 }
 /** The route of one of a horizon's pages. A hidden page has no route of its own: it is the tab that took its place. */
 export function routeOfPage(id: string, page: HorizonPage): string {
   const to = !HORIZON_OLD_PAGES && isOldPage(page) ? horizonRoute(`${id}-${WORD[page]}`).page : page;
-  return to === "now" ? id : `${id}-${WORD[to]}`;
+  return to === HORIZON_HOME || to === "snapshot" ? id : `${id}-${WORD[to]}`;
 }
 /**
- * The page a reader is shown. Settings are the owner's: anyone else asking for them is shown "This week". While the
- * old pages are hidden nobody is shown one, whatever was asked for.
+ * The page a reader is shown. Settings are the owner's: anyone else asking for them is shown the page the horizon
+ * opens on. While the old pages are hidden nobody is shown one, whatever was asked for.
  */
 export function shownPage(page: HorizonPage, owner: boolean): HorizonPage {
-  if (page === "settings") return owner ? "settings" : "now";
-  if (isOldPage(page) && !HORIZON_OLD_PAGES) return page === "week" || page === "science" ? "plan" : page === "notes" ? (owner ? "settings" : "now") : "now";
+  if (page === "settings") return owner ? "settings" : HORIZON_HOME;
+  if (isOldPage(page) && !HORIZON_OLD_PAGES) return page === "week" || page === "science" ? "plan" : page === "notes" && owner ? "settings" : HORIZON_HOME;
+  if (!SNAPSHOT_ON && (page === "snapshot" || isStep(page))) return HORIZON_HOME;
   return page;
 }

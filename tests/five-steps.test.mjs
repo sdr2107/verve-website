@@ -13,7 +13,7 @@ import { SCREEN_QUESTIONS } from "../src/my-health/horizon/guidePlan.ts";
 import { HORIZON_FIVE_STEPS, HORIZON_OLD_PAGES, HORIZON_TABS } from "../src/my-health/horizon/pages.ts";
 import { loadAsked } from "../src/my-health/horizon/fiveReady.ts";
 import {
-  STEPS, WEEKS, NOT_ASKED, SCREEN_LINE, SCREEN_HELP, PAIN_LINE, stepStates, openStep, twelveWeeksFrom, finalOpensOn, finalOpen, effortLines, effortOnly, outcomeOf,
+  STEPS, WEEKS, NOT_ASKED, SCREEN_LINE, SCREEN_HELP, PAIN_LINE, stepItems, stepStates, openStep, twelveWeeksFrom, finalOpensOn, finalOpen, effortLines, effortOnly, outcomeOf,
   emptyDraft, typedNumber, fieldOf, startOf, targetOf, targetProblem, missingOf, setupDone, answersOfDraft, startTargets, startPayload,
   bodyRows, endsWritten, lockedWords, finalWaits, unfinishedStart, UNFINISHED_WORDS,
 } from "../src/my-health/horizon/fiveSteps.ts";
@@ -34,8 +34,8 @@ test("one switch turns the page on, and nothing of the older page was removed", 
   assert.equal(HORIZON_FIVE_STEPS, true);
   assert.equal(HORIZON_OLD_PAGES, false);
   const view = read("../src/my-health/views/Horizon.tsx");
-  // a horizon: the five steps are drawn where the three tabs were, and the three tabs are still there behind them
-  assert.match(view, /if \(HORIZON_FIVE_STEPS && simpleOn && isTab\(seen\)\) \{\s+return \(\s+<FiveHorizon /);
+  // a horizon: its tabs and its steps are drawn where the three tabs were, and the three tabs are still there behind them
+  assert.match(view, /if \(HORIZON_FIVE_STEPS && simpleOn && \(isTab\(seen\) \|\| isStep\(seen\)\)\) \{\s+return \(\s+<FiveHorizon /);
   assert.ok(view.indexOf("<FiveHorizon ") < view.indexOf("<SimpleHorizon "), "the switch is read before the three tabs");
   assert.match(view, /<SimpleHorizon title=/);
   // a set-up: the five steps only once a horizon can be started on them; until the answer is known, neither set-up
@@ -58,6 +58,45 @@ test("a horizon can be started on the page only when the database and the functi
   assert.match(code, /catch \{ return false; \}/);
 });
 
+// ── the steps of a horizon that has started, as a list (16 December 2026) ──
+
+test("the sidebar's steps: the three it was set with ticked, the final one with its week, then open, then ticked", () => {
+  const h = { starts_on: "2026-11-30", ends_on: "2027-02-21" };
+  const at = (today, ends = 0, aim = "lose") => stepItems(stepStates({ horizon: h, aim, today, ends }), 12).map((i) => [i.title, i.state, i.note]);
+  const set = [["Questionnaire", "done", null], ["Initial assessment", "done", null], ["Set target", "done", null]];
+  assert.deepEqual(at("2026-12-16"), [...set, ["Final assessment", "ahead", "week 12"]]);
+  assert.deepEqual(at("2027-02-15"), [...set, ["Final assessment", "open", "Open"]]);
+  assert.deepEqual(at("2027-02-16", 3), [...set, ["Final assessment", "done", null]]);
+  // a horizon set before those steps existed lists the one it has
+  assert.deepEqual(at("2026-12-16", 0, null), [["Set target", "done", null]]);
+});
+
+test("the steps are in the sidebar for everyone, at the foot of the Snapshot on a phone, and nowhere while a horizon is being set up", () => {
+  const view = read("../src/my-health/views/Horizon.tsx"), five = read("../src/my-health/views/FiveSteps.tsx"), snap = read("../src/my-health/views/Snapshot.tsx"), page = read("../src/pages/my-health.astro");
+  assert.match(view, /const withSteps = HORIZON_FIVE_STEPS && HORIZON_SNAPSHOT && simpleOn;/);
+  assert.match(view, /return \(\) => \{ actions\.quietHead\(false\); deps\.onSteps\?\.\(null\); \};/);
+  // a member, who has no list of horizons there, has the steps
+  assert.match(page, /const steps = horizonStepRows\(\);[^]{0,260}if \(!horizonListOn\.value\) \{ fillHorizonSlot\(steps\); return; \}/);
+  // hidden in the phone's row of chips, where the list at the foot of the Snapshot takes their place, at the same width
+  assert.match(page, /@media \(max-width: 1023\.98px\) \{[^]*?#tabbar \.mh-step \{ display: none; \}/);
+  assert.match(snap, /lg:hidden" data-snapshot="steps"/);
+  assert.match(five, /<StartAndFinish items=\{items\} onOpen=\{go\} you=\{owner\} \/>/);
+  // the set-up keeps its row of five and is handed no steps for the sidebar
+  const setup = five.slice(five.indexOf("export function FiveSetup("), five.indexOf("export function FiveHorizon("));
+  assert.match(setup, /<StepsRow /);
+  assert.doesNotMatch(setup, /onSteps|StartAndFinish|HORIZON_SNAPSHOT/);
+});
+
+test("no card holds another on the page with the Snapshot, and the three body figures are named in no headline of it", () => {
+  const snap = read("../src/my-health/views/Snapshot.tsx"), words = snap.replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.doesNotMatch(words, /start_value|target_value|bodyRows|BodyTable/);
+  // "Weight, waist and hip here" is the one line that says what the final assessment asks, in its last week
+  assert.equal((words.match(/Weight, waist and hip/g) ?? []).length, 1);
+  assert.doesNotMatch(words, /—|\bmet\b/);
+  // every figure is one of the site's two styles
+  assert.doesNotMatch(words, /font-mono|text-\[2[1-9]px\]/);
+});
+
 // ── the five steps ──
 
 test("five steps, in one order, each with a full name and one word for a phone", () => {
@@ -66,8 +105,8 @@ test("five steps, in one order, each with a full name and one word for a phone",
   assert.deepEqual(STEPS.map((s) => s.short), ["Questions", "Start", "Target", "Weeks", "Final"]);
   for (const s of STEPS) assert.doesNotMatch(s.short, /\s/, "one word");
   assert.equal(WEEKS, 12);
-  // the weeks step keeps the three tabs it always had
-  assert.deepEqual(HORIZON_TABS.map((t) => t[1]), ["This week", "Past weeks", "Your plan"]);
+  // the weeks keep the three tabs they always had, after the Snapshot (16 December 2026)
+  assert.deepEqual(HORIZON_TABS.map((t) => t[1]), ["Snapshot", "This week", "Past weeks", "Your plan"]);
 });
 
 test("a set-up: a step is done when it holds what it asks, and the first one that does not is the one in play", () => {
@@ -97,9 +136,11 @@ test("a horizon set on the page: its three set-up steps are done, its weeks are 
   assert.equal(openStep(at("2027-02-22", 3)), "weeks");
 });
 
-test("an address that names a tab of the weeks opens the weeks, whatever step is in play", () => {
+test("a step is a page with an address, and every tab is the weeks'; the row of five and its rule are kept behind the switch", () => {
   const view = read("../src/my-health/views/FiveSteps.tsx");
-  assert.match(view, /const open = picked \?\? \(tab !== "now" \? "weeks" : openStep\(states\)\);/);
+  assert.match(view, /const open: StepKey = HORIZON_SNAPSHOT \? \(isTab\(page\) \? "weeks" : page\) : picked \?\? \(tab !== "now" \? "weeks" : openStep\(states\)\);/);
+  // the page with the Snapshot is drawn first, and the row of five is what is left when the switch is off
+  assert.ok(view.indexOf("  if (HORIZON_SNAPSHOT) {") > 0 && view.indexOf("  if (HORIZON_SNAPSHOT) {") < view.indexOf("<StepsRow states={states} open={open} onOpen={setPicked} />"));
   // a new horizon is looked at from its own steps again
   assert.match(view, /useEffect\(\(\) => \{ setPicked\(null\); \}, \[h\.id\]\);/);
 });
@@ -340,7 +381,7 @@ test("eating: one sentence, and one fixed link that is drawn only when it has be
   for (const no of ["http://example.com", "javascript:alert(1)", "https://a b", "www.skool.com", " "]) assert.equal(eatingLinkOf({ eatingLink: no }), null, no);
   const view = read("../src/my-health/views/FiveSteps.tsx");
   assert.match(view, /\{COMMUNITY\.eatingLine\}\{link \? <>: <a href=\{link\}/);
-  assert.equal(view.split("<EatingLine />").length - 1, 2, "once under a set-up, once under a horizon");
+  assert.equal(view.split("<EatingLine />").length - 1, 3, "once under a set-up, once under a horizon, and once under the row of five kept behind the switch");
 });
 
 test("the page's figures are the site's two figure styles, and weight, waist and hip are never headlines", () => {

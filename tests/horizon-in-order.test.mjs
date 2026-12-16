@@ -104,7 +104,8 @@ test("who reads the answers is said before the person types, and after", () => {
   const five = read("../src/my-health/views/FiveSteps.tsx");
   assert.doesNotMatch(five, /Only you can read/);
   assert.match(five, /<p class=\{small\} data-five="who-reads">\{WHO_READS\}<\/p>/);
-  assert.match(five, /As you answered when you started\. \{WHO_READS_AFTER\}/);
+  assert.match(five, /data-five="answers"/);
+  assert.match(five, /"As you answered when you started\. "\}\{WHO_READS_AFTER\}<\/p>/);
 });
 
 test("the team's list: one function, read in the team's view only, and nothing drawn when it cannot be read", async () => {

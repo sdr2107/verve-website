@@ -37,7 +37,7 @@ import { actsByDay } from "../derive/activity.ts";
 // figuresAsOf, not asOfLine: View has a helper of that name for a check-in's own line, and a second one in the
 // same function is read before it exists (the page stopped drawing, 25 to 26 November 2026)
 import { asOfLine as figuresAsOf, lastAppSync } from "../derive/asOf.ts";
-import { horizons as horizonsSignal, guideDraft, setGuideDraft, isTester, isTeam, isFounding, testerState, doc as docSignal, accountTester, accountTeam, horizonDoor, seenAs } from "../state.ts";
+import { horizons as horizonsSignal, guideDraft, setGuideDraft, isTester, isTeam, isFounding, testerState, doc as docSignal, accountTester, accountTeam, horizonDoor, horizonRemembered, seenAs, actions } from "../state.ts";
 import { HORIZON_PUBLIC } from "../../data/story.ts";
 import { HORIZON_KEPT, maySetHorizon } from "../horizon/access.ts";
 import { continuityLine } from "../horizon/founding.ts";
@@ -76,7 +76,7 @@ import { WhereLine } from "./Doors.tsx";
 import { doorsFor, storeOf, type Who } from "../horizon/doors.ts";
 import type { WatchedRow } from "../horizon/watch.ts";
 import { cardOfRoute, routeOfCard } from "../horizon/setupCards.ts";
-import { HORIZON_FIVE_STEPS, HORIZON_MESSAGING, HORIZON_OLD_PAGES, HORIZON_PAGES, horizonRoute, isOldPage, isTab, routeOfPage, shownPage, type HorizonPage } from "../horizon/pages.ts";
+import { HORIZON_FIVE_STEPS, HORIZON_HOME, HORIZON_MESSAGING, HORIZON_OLD_PAGES, HORIZON_PAGES, HORIZON_SNAPSHOT, HORIZON_TABS, horizonRoute, isOldPage, isStep, isTab, routeOfPage, shownPage, type HorizonPage, type HorizonStep } from "../horizon/pages.ts";
 import { TeamAnswers } from "./TeamAnswers.tsx";
 import { readKept, writeKept } from "../horizon/kept.ts";
 import { SETUP_MORE_CHOICES, deleteShown, emailAtFoot, endOrAddShown, hasCompletedHorizon, settingsLinkShown, setupOpens } from "../horizon/member.ts";
@@ -91,8 +91,10 @@ import { loadWeekly, saveWeekly } from "../accountApi.ts";
 import type { WeeklyState } from "../account.ts";
 import { QuickSetup } from "./QuickSetup.tsx";
 import { FiveHorizon, FiveSetup } from "./FiveSteps.tsx";
+import { SnapshotCalm } from "./Snapshot.tsx";
+import { placeOf } from "../horizon/snapshot.ts";
 import { aimOf } from "../horizon/bodyTargets.ts";
-import { unfinishedStart } from "../horizon/fiveSteps.ts";
+import { endsWritten, stepItems, stepStates, unfinishedStart, type StepItem } from "../horizon/fiveSteps.ts";
 import { fiveStepsReady } from "../horizon/fiveReady.ts";
 import { mayTellNone, readReady, writeReady } from "../horizon/firstDraw.ts";
 import { loadSetup } from "../horizon/setupCards.ts";
@@ -110,9 +112,16 @@ export type HorizonDeps = {
   goTab: (t: string) => void;
   /** The open horizons and the ones read to their date ("done"), for the sidebar's sub-links; called after every load. */
   onHorizons?: (list: { id: string; title: string; ends_on: string; done?: boolean }[]) => void;
+  /**
+   * The steps of the horizon on the page, for the sidebar (the founder, 16 December 2026: "these three cards and the final
+   * assessment can stay in the left side bar of horizon"), and the one that is open. Null while a horizon is being set up
+   * (the steps are then the row on the page) and when none is drawn.
+   */
+  onSteps?: (steps: HorizonSteps | null) => void;
   /** The backend is not in place for this project yet (tables missing, or the function answers 404): the page says so and the sidebar dims the door. */
   onOff?: (off: boolean) => void;
 };
+export type HorizonSteps = { id: string; items: StepItem[]; /** The step whose page is open. */ open: HorizonStep | null };
 export type HorizonHandle = { refresh: () => void; open: (hash: string) => void };
 
 /** The route inside the pane: "" (the first open horizon), an id, or "new"; "new-4" is the fourth card of the programme's set-up (../horizon/setupCards.ts). */
@@ -455,7 +464,8 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
   if (!personId) return <Quiet>Choose a person first.</Quiet>;
   // Quiet while the page does not know what to draw: the shape of the five steps' row and a card under it, no words
   // (29 November 2026). Never "No horizon set" while that is not known (../horizon/firstDraw.ts mayTellNone).
-  const calm = HORIZON_FIVE_STEPS ? <FiveCalm /> : <div class="h-40 rounded-[16px] border border-border bg-card" aria-busy="true" />;
+  // With a horizon known from the last visit, the shape is the Snapshot's, which is what it opens on (16 December 2026).
+  const calm = HORIZON_FIVE_STEPS && HORIZON_SNAPSHOT && horizonRemembered.value && !!deps.isSelf?.() && !cardOfRoute(r) ? <SnapshotCalm /> : HORIZON_FIVE_STEPS ? <FiveCalm /> : <div class="h-40 rounded-[16px] border border-border bg-card" aria-busy="true" />;
   if (list == null) return calm;
   // a kept copy is drawn only with the person's figures beside it: the horizons alone would draw rows with nothing in them
   if (waiting && !person) return calm;
@@ -567,7 +577,7 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
               onStarted={async (id) => { setPro("yes"); await load(); route.value = id; history.replaceState(null, "", `#horizon-${id}`); }} onError={onApiError} />
         : current
           ? <View deps={deps} h={current} person={person} today={today} owner={owner} nav={nav} busy={busy} setBusy={setBusy} onError={onApiError} setNotice={setNotice} reload={load} userId={userId} access={access} guideOn={guideOn} tester={tester} watchOn={watchOn}
-              waiting={waiting} page={at.id === current.id ? at.page : "now"} goPage={(pg) => goPage(current.id, pg)}
+              waiting={waiting} page={at.id === current.id ? at.page : HORIZON_HOME} goPage={(pg) => goPage(current.id, pg)}
               navMany={navMany} onSetAnother={canSet && endOrAddShown(isTeam.value) ? () => { route.value = "new"; history.replaceState(null, "", "#horizon-new"); } : undefined} />
           : !mayTellNone({ waiting, tester: testerState.value })
           ? calm   /* a kept copy, or no answer yet to "may this account set a horizon": nothing is said until it is known */
@@ -634,6 +644,16 @@ function View({ deps, h, person, today, owner, nav, busy, setBusy, onError, setN
   // are switched back on (pages.ts HORIZON_OLD_PAGES) the tabs are the owner's and a shared page is the long one again.
   const simpleOn = owner || !HORIZON_OLD_PAGES;
   const seen = shownPage(page, owner);
+  // The page with the Snapshot (pages.ts HORIZON_SNAPSHOT): its steps are in the sidebar, whichever of its pages is open,
+  // and its own heading is the page's, so the greeting is not drawn above it.
+  const withSteps = HORIZON_FIVE_STEPS && HORIZON_SNAPSHOT && simpleOn;
+  const stepList = withSteps ? stepItems(stepStates({ horizon: h, aim: aimOf(h), today, ends: endsWritten(h.targets) }), placeOf(h, today).weeks) : [];
+  useEffect(() => { if (withSteps) deps.onSteps?.({ id: h.id, items: stepList, open: isStep(seen) ? seen : null }); }, [withSteps, h.id, seen, JSON.stringify(stepList)]);
+  useEffect(() => {
+    if (!withSteps) return;
+    actions.quietHead(true);
+    return () => { actions.quietHead(false); deps.onSteps?.(null); };
+  }, [withSteps]);
   /** The reader is the person the plan is for, not only the horizon's owner. */
   const selfPlan = owner && !!deps.isSelf?.();
   // "Your plan": the app's own zone 2 band, from the person's own profile row, for the Intensity line. Asked only
@@ -1011,7 +1031,7 @@ function View({ deps, h, person, today, owner, nav, busy, setBusy, onError, setN
   // then. It is kept, and nothing leads to it while pages.ts HORIZON_OLD_PAGES is off.
   if (simpleOn && seen === "settings") {
     return (
-      <SimpleSettings title={h.title} head={`${headLine(h, today)}${closed ? " · stopped" : ""}`} onBack={() => goPage("now")}
+      <SimpleSettings title={h.title} head={`${headLine(h, today)}${closed ? " · stopped" : ""}`} onBack={() => goPage(HORIZON_HOME)} backTo={HORIZON_TABS[0][1]}
         weekly={weekly} weeklyBusy={weeklyBusy} onWeekly={(on) => void setWeeklyEmail(on)}
         pause={pause && !(HORIZON_FIVE_STEPS && aimOf(h)) ? { open: pause.left > 0 && pause.open, note: pause.left > 0 && !pause.open ? pauseWhyWords(pause.choices.find((c) => c.key === "this")?.why) || pause.words : pause.words } : null}
         pauseAsk={pause && pauseAsk ? <PauseAsk h={h} state={pause} pick={pauseAsk} setPick={setPauseAsk} busy={busy === "pause"} onPause={(c) => void setAside(c)} onCancel={() => setPauseAsk(null)} /> : null}
@@ -1022,9 +1042,10 @@ function View({ deps, h, person, today, owner, nav, busy, setBusy, onError, setN
   // ── the page in five steps (the founder, 28 November 2026; ../horizon/pages.ts HORIZON_FIVE_STEPS) ──
   // A horizon opens on five steps in a row (views/FiveSteps.tsx). Its weeks are what was done, beside the person's
   // own last week; nothing is asked of one. The three tabs below are kept, and are what is drawn with the switch off.
-  if (HORIZON_FIVE_STEPS && simpleOn && isTab(seen)) {
+  // Since 16 December 2026 it opens on the Snapshot, and the steps are pages of their own (pages.ts HORIZON_SNAPSHOT).
+  if (HORIZON_FIVE_STEPS && simpleOn && (isTab(seen) || isStep(seen))) {
     return (
-      <FiveHorizon sb={deps.supabase} h={h} person={person} today={today} owner={owner} self={selfPlan} userId={userId} tab={seen} goTab={(t) => goPage(t)}
+      <FiveHorizon sb={deps.supabase} h={h} person={person} today={today} owner={owner} self={selfPlan} userId={userId} page={seen} go={(p) => goPage(p)}
         heart={selfPlan ? heart : null} reload={reload} setNotice={setNotice} kept={keptOnly ? HORIZON_KEPT : null} nothing={NOTHING_ARRIVED} nav={navMany} waiting={waiting}
         onSettings={owner && settingsLinkShown(holds) ? () => goPage("settings") : undefined} onSetAnother={owner ? onSetAnother : undefined}
         email={footEmail ? { weekly, busy: weeklyBusy, onWeekly: (on) => void setWeeklyEmail(on) } : null} />

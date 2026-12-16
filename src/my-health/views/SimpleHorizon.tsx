@@ -264,8 +264,8 @@ export function SimpleHorizon({ title, head, tab, goTab, now, sessions, past, fi
  * accountApi.ts). A pause and delete are the horizon's existing controls: pressing "Pause" opens the existing ask,
  * handed in as `pauseAsk`. The horizon's older switches are not shown here; what they are set to is left as it is.
  */
-export function SimpleSettings({ title, head, onBack, weekly, weeklyBusy, onWeekly, pause, pauseAsk, onPause, onDelete, deleting, waiting = false }: {
-  title: string; head: string; onBack: () => void;
+export function SimpleSettings({ title, head, onBack, backTo = "This week", weekly, weeklyBusy, onWeekly, pause, pauseAsk, onPause, onDelete, deleting, waiting = false }: {
+  title: string; head: string; onBack: () => void; /** The page the way back leads to: the one a horizon opens on. */ backTo?: string;
   /** The Monday email's switch; null while it is being read. */ weekly: WeeklyState | null; weeklyBusy: boolean; onWeekly: (on: boolean) => void;
   /** A pause, where the horizon can still be paused: whether one can be asked for today, and one small line (what is left, or why not). Null where no pause is offered. */
   pause: { open: boolean; note: string } | null;
@@ -277,7 +277,7 @@ export function SimpleSettings({ title, head, onBack, weekly, weeklyBusy, onWeek
   const press = "inline-flex min-h-10 shrink-0 items-center justify-center rounded-[10px] border border-border-strong bg-card px-4 text-[14px] font-semibold text-text hover:border-text-3 disabled:opacity-50";
   return (
     <section class="flex max-w-[640px] flex-col gap-5" data-simple="settings">
-      <div><button type="button" onClick={onBack} class={linkClass} data-simple-back>← This week</button></div>
+      <div><button type="button" onClick={onBack} class={linkClass} data-simple-back>← {backTo}</button></div>
       <header class="flex flex-col gap-1">
         <h1 class="m-0 text-[24px] font-semibold leading-tight tracking-[-0.01em] text-text">Settings</h1>
         <span class="text-[14px] text-text-2">{title} · {head}</span>

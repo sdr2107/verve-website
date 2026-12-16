@@ -52,7 +52,7 @@ import ASCENT from "../../data/weekly-ascent.ts";
 import { countedFigures, daysWords, dedupeSessions, horizonSpans, lastCompleteMonday, weekFigures, type HorizonLike, type Person } from "./derive.ts";
 import { arrived } from "./midweek.ts";
 import { sessionRows, type SessionRow } from "./simple.ts";
-import { DONE_KEYS, DONE_LABEL, doneBetween, weekEnded, type Done, type DoneKey, type DoneRow, type DoneWeek, type EndedWeek } from "./weekDone.ts";
+import { DONE_KEYS, DONE_LABEL, doneBetween, valueOf, weekEnded, type Done, type DoneKey, type DoneRow, type DoneWeek, type EndedWeek } from "./weekDone.ts";
 
 /** The five that are drawn day by day, in the page's order. The weekly dose is the bar above them. */
 export type DayKey = "steps" | "zone1" | "zone2" | "zone3" | "strength";
@@ -61,7 +61,6 @@ export const DAY_KEYS: DayKey[] = ["steps", "zone1", "zone2", "zone3", "strength
 const ZONE_KEYS: DayKey[] = ["zone1", "zone2", "zone3"];
 
 const pos = (x: unknown): number => { const v = Number(x); return Number.isFinite(v) && v > 0 ? v : 0; };
-const valueOf = (d: Done | null, key: DoneKey): number | null => (d ? (key === "strength" ? d.strength : d[key]) : null);
 const dayName = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short" });
 
 // ── the days of a week ───────────────────────────────────────────────────────────────────────────────────────────
@@ -297,7 +296,7 @@ export type Strip = {
   /** One figure a numbered week, in order; null for a week that is not over, and for a figure not on file. */ weeks: (number | null)[];
   /** The tallest of them, never under 1: a bar's height is its share of this. */ max: number;
 };
-/** One of the six across the weeks: steps a day, a zone's minutes, strength sessions, the weekly dose. */
+/** One of the six across the weeks: steps in total, a zone's minutes, strength sessions, the weekly dose. */
 export function stripOf(g: PastGraph, key: DoneKey): Strip {
   const before = valueOf(g.before, key), weeks = g.weeks.map((w) => (w.finished ? valueOf(w.done, key) : null));
   return { before, weeks, max: Math.max(1, before ?? 0, ...weeks.map((v) => v ?? 0)) };
