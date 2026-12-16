@@ -484,3 +484,18 @@ is offered no pause (its dates are locked), by the page and by the function.
 
 **Not built here:** Monday's email for such a horizon (the build plan's step 6). Until then its owner's email is
 "Your week" alone. The eating link is empty (`data/community.ts`): the sentence is drawn without one.
+
+## The Snapshot, and the steps in the sidebar (16 December 2026)
+
+The founder's canvas "Verve, Horizon Snapshot", approved with "yes, build it, website first and then the email".
+
+- A horizon that has started opens on the **Snapshot** (`#horizon`, `#horizon-<id>`), then This week (`-week`), Past weeks
+  (`-past`) and Your plan (`-plan`). `pages.ts` holds the addresses. An email's `-week` link opens This week, as it did.
+- `snapshot.ts` (pure) works the page out from the person's record: nothing is stored, and a week of it is the same
+  week the other tabs draw (`weekDone.ts`, `weekGraphs.ts`). It also makes the first lines of Monday's email (`leadOf`),
+  so the function takes the file with the others (METTracker `tools/sync-horizon-web.sh`).
+- The steps are pages: `-questionnaire`, `-initial`, `-target`, `-final`. `views/Horizon.tsx` hands them to the page
+  (`onSteps`), which lists them under Horizon in the sidebar; under 1024 px they are at the foot of the Snapshot.
+- While a horizon is being set up the row of five is on the page as before, and the sidebar lists no steps.
+- Steps lead with the total: "58,520 in total · 8,360 a day".
+- `HORIZON_SNAPSHOT = false` in `pages.ts` brings back the row of five with its three tabs.

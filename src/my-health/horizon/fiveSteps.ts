@@ -134,6 +134,20 @@ export function pageWeekLine(week: { week: number | null; from: string; to: stri
   return week.line;
 }
 
+/** A step of a started horizon as the sidebar and the foot of the Snapshot list it. */
+export type StepItem = { key: Exclude<StepKey, "weeks">; title: string; state: "done" | "open" | "ahead"; /** Beside it: "week 12", "Open". */ note: string | null };
+/**
+ * The steps of a started horizon, as a list (the founder, 16 December 2026: "these three cards and the final assessment
+ * can stay in the left side bar of horizon"): the three it was set with, ticked, and the final assessment, which says
+ * the week it opens in until it is open. A step a horizon was never asked (set before 28 November 2026) is not listed.
+ */
+export function stepItems(states: Record<StepKey, StepState>, weeks: number): StepItem[] {
+  return STEPS.filter((s) => s.key !== "weeks" && states[s.key] !== "not-asked").map((s) => {
+    const st = states[s.key], state = st === "done" ? "done" : st === "current" ? "open" : "ahead";
+    return { key: s.key as StepItem["key"], title: s.title, state, note: state === "open" ? "Open" : state === "ahead" ? `week ${weeks}` : null };
+  });
+}
+
 export function openStep(states: Record<StepKey, StepState>): StepKey {
   if (states.weeks === "ahead") return (STEPS.find((s) => states[s.key] === "current")?.key ?? "questions");
   return states.final === "current" ? "final" : "weeks";

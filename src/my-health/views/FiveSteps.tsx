@@ -36,6 +36,12 @@
  * THE WEEK IT IS SET IN (the founder, 29 November 2026). "This week" of a horizon set mid-week shows the whole
  * calendar week from its Monday, sessions before Start too, and says the twelve weeks begin the Monday after
  * (horizon/weekDone.ts keepWeekLine).
+ *
+ * A HORIZON THAT HAS STARTED OPENS ON ITS SNAPSHOT (the founder, 16 December 2026; horizon/pages.ts HORIZON_SNAPSHOT;
+ * ./Snapshot.tsx). The set-up is as it was: the row of five, its first three steps filled in order. Once it has
+ * started, FiveHorizon draws the aim, the day and the twelve weeks, four tabs (Snapshot, This week, Past weeks, Your
+ * plan) with every card on its own, and the steps are pages opened from the sidebar, or on a phone from the foot of
+ * the Snapshot. The row of five over "Weeks 1 to 12" and its three tabs are kept here behind the switch.
  */
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
@@ -49,15 +55,17 @@ import { LIMITS, OBSTACLE_MAX, QUESTIONS, TEXT_MAX, type Answers, type Limit } f
 import { SCREEN_QUESTIONS, screenOutcome, type ScreenAnswers } from "../horizon/guidePlan.ts";
 import {
   NOT_ASKED, SCREEN_HELP, STATE_WORDS, STEPS, UNFINISHED_WORDS, WEEKS, answersOfDraft, bodyRows, effortLines, effortOnly, emptyDraft, endsWritten, fieldOf, finalOpen, finalWaits, lockedWords, missingOf, openStep, outcomeOf,
-  pageWeekLine, setupDone, shownStep, mayOpen, stepComplete, startOf, startPayload, startTargets, stepOf, stepStates, targetOf, targetProblem, twelveWeeksFrom, typedNumber, unfinishedStart,
+  pageWeekLine, setupDone, shownStep, mayOpen, stepComplete, stepItems, startOf, startPayload, startTargets, stepOf, stepStates, targetOf, targetProblem, twelveWeeksFrom, typedNumber, unfinishedStart,
   type BodyRow, type Draft, type KnownFigures, type StepKey, type StepState,
 } from "../horizon/fiveSteps.ts";
 import { DONE_INTENSITY, DONE_KEYS, DONE_KEYS_NARROW, DONE_LABEL, NOTHING_YET, pastDone, weekDone, type DoneKey, type DoneRow, type PastDoneWeek } from "../horizon/weekDone.ts";
 import { waysFor, waysWords, type Ways } from "../horizon/ways.ts";
 import { NO_SESSIONS, headLine, sessionRows, type SessionRow } from "../horizon/simple.ts";
 import { STEADY_FEEL, heartSource, type Heart } from "../horizon/heartBand.ts";
-import { HORIZON_TABS, HORIZON_WEEK_GRAPHS, type HorizonTab } from "../horizon/pages.ts";
+import { HORIZON_HOME, HORIZON_SNAPSHOT, HORIZON_TABS, HORIZON_WEEK_GRAPHS, isTab, type HorizonStep, type HorizonTab } from "../horizon/pages.ts";
 import { pastGraph, thisWeekGraph } from "../horizon/weekGraphs.ts";
+import { placeOf, snapshotOf } from "../horizon/snapshot.ts";
+import { HORIZON_CARD, HorizonTabs, HorizonTop, SnapshotCards, StartAndFinish, StepTop } from "./Snapshot.tsx";
 import { PastWeekGraphs, ThisWeekGraphs } from "./WeekGraphs.tsx";
 import {
   ERROR_WORDS, forgetAccess, keepBodyDay, saveAnswers, saveEndFigure, saveScreen, setAim, startHorizon,
@@ -177,8 +185,17 @@ export function StepsRow({ states, open, onOpen, settingUp = false }: { states: 
   );
 }
 
-/** The open step: its full name, a word for where it stands, and what it holds. */
-function Panel({ step, state, children }: { step: StepKey; state: StepState; children: ComponentChildren }) {
+/** The open step: its full name, a word for where it stands, and what it holds. On a step's own page (`head`) the name is over the card, and the card opens with its first line. */
+function Panel({ step, state, head, children }: { step: StepKey; state: StepState; head?: string; children: ComponentChildren }) {
+  if (head != null) return (
+    <section class={`${HORIZON_CARD} flex flex-col gap-4`} data-five="panel" data-panel={step}>
+      <div class="flex items-baseline justify-between gap-x-3">
+        <h2 class={head3}>{head}</h2>
+        {state === "done" ? <span class="flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-good"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M3 7.5 L6 10.2 L11 4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>Done</span> : null}
+      </div>
+      {children}
+    </section>
+  );
   return (
     <section class={`${card} flex flex-col gap-4`} role="tabpanel" data-five="panel" data-panel={step}>
       <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -586,7 +603,7 @@ function Sessions({ rows, none }: { rows: SessionRow[]; none: string }) {
  * vigorous intensity in the horizon - show in the set target page"). Names and words only: no number to reach.
  */
 const WEEK_SHOWS: Record<DoneKey, string> = {
-  steps: "A day, and in total", zone1: DONE_INTENSITY.zone1!, zone2: DONE_INTENSITY.zone2!, zone3: DONE_INTENSITY.zone3!, strength: "Sessions and minutes", dose: "MET-minutes",
+  steps: "In total, and a day", zone1: DONE_INTENSITY.zone1!, zone2: DONE_INTENSITY.zone2!, zone3: DONE_INTENSITY.zone3!, strength: "Sessions and minutes", dose: "MET-minutes",
 };
 function WeekShows() {
   return (
@@ -627,11 +644,11 @@ function Done({ r }: { r: DoneRow }) {
 }
 
 /** "Ways to do your zone 2": a few names for this person, where the band came from, and what decides on the day. */
-function WaysBlock({ ways, lines }: { ways: Ways; lines: string[] }) {
+function WaysBlock({ ways, lines, card: own = false }: { ways: Ways; lines: string[]; /** A card of its own on the page, and not a box inside one. */ card?: boolean }) {
   const w = waysWords(ways);
   const notes = ways.state === "list" ? [...w.notes, ...lines] : w.notes;
   return (
-    <div class="flex flex-col gap-2 rounded-[12px] border border-border bg-alt p-4" data-five="ways" data-ways={ways.state}>
+    <div class={`flex flex-col gap-2 border border-border p-4 ${own ? "rounded-[16px] bg-card sm:px-5" : "rounded-[12px] bg-alt"}`} data-five="ways" data-ways={ways.state}>
       <span class="text-[14px] font-semibold text-text">Ways to do your zone 2</span>
       <p class={small}>{w.lead}</p>
       {w.names.length ? <ul class="m-0 flex list-none flex-wrap gap-2 p-0" data-five="way-names">{w.names.map((n) => <li key={n} class="rounded-full border border-border bg-card px-3 py-1 text-[13px] font-medium text-text">{n}</li>)}</ul> : null}
@@ -689,11 +706,11 @@ function BodyTable({ rows, end }: { rows: BodyRow[]; end: boolean }) {
   );
 }
 
-export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, goTab, heart, reload, setNotice, kept, nothing, nav, onSettings, onSetAnother, email = null, waiting = false }: {
+export function FiveHorizon({ sb, h, person, today, owner, self, userId, page, go, heart, reload, setNotice, kept, nothing, nav, onSettings, onSetAnother, email = null, waiting = false }: {
   sb: SupabaseClient; h: HorizonFull; person: PersonData | null; today: string;
   /** The reader owns the horizon; and is the person it is for, not only someone who looks after them. */ owner: boolean; self: boolean;
   userId: () => Promise<string | null>;
-  /** The tab of "Weeks 1 to 12" in view, from the address, and the way to another. */ tab: HorizonTab; goTab: (t: HorizonTab) => void;
+  /** The tab or the step in view, from the address, and the way to another. */ page: HorizonTab | HorizonStep; go: (p: HorizonTab | HorizonStep) => void;
   /** The zone 2 band in beats, from the person's own profile row (horizon/heartBand.ts): read by the page for the person the plan is for; null while it is being read, and for anyone else. */ heart: Heart | null;
   reload: () => Promise<void>; setNotice: (s: string) => void;
   /** The horizon is kept and no longer run: the one sentence that says so. */ kept: string | null;
@@ -709,10 +726,23 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
 }) {
   const aim = aimOf(h);
   const states = stepStates({ horizon: h, aim, today, ends: endsWritten(h.targets) });
+  const tab: HorizonTab = isTab(page) ? page : HORIZON_HOME;
   const [picked, setPicked] = useState<StepKey | null>(null);
   useEffect(() => { setPicked(null); }, [h.id]);
-  // An address that names a tab of the weeks ("-past", "-plan") opens the weeks on it; any other opens the step in play.
-  const open = picked ?? (tab !== "now" ? "weeks" : openStep(states));
+  // With the Snapshot a step is a page of its own, named by the address, and every tab is the weeks'. Without it: an address
+  // that names a tab of the weeks ("-past", "-plan") opens the weeks on it; any other opens the step in play.
+  const open: StepKey = HORIZON_SNAPSHOT ? (isTab(page) ? "weeks" : page) : picked ?? (tab !== "now" ? "weeks" : openStep(states));
+  // A step is a page: it opens at its top, with its name read out first. A tab changes in place and nothing moves (BELOW).
+  const top = useRef<HTMLDivElement>(null), pageHead = useRef<HTMLHeadingElement>(null), before = useRef(page);
+  useEffect(() => {
+    const was = before.current; before.current = page;
+    if (was === page || (isTab(was) && isTab(page))) return;
+    try {
+      if ((top.current?.getBoundingClientRect().top ?? 0) < 0) top.current?.scrollIntoView({ block: "start" });
+      // back on the Snapshot the press that did it is gone with the step's page: the keyboard goes to the heading, unless it is still somewhere
+      if (!isTab(page) || document.activeElement === document.body || !document.activeElement) pageHead.current?.focus({ preventScroll: true });
+    } catch { /* an old browser: the page stays where it is */ }
+  }, [page]);
 
   // The four answers and the three health questions: the person's alone, read once for the horizon. Until both have
   // answered, and whenever a horizon that has them cannot be read, no activity is named (horizon/ways.ts).
@@ -741,7 +771,8 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
   const read = readOk && (!aim || (!!answers && !!screen));
   // Named for the horizon's owner alone: the answers that rule a name out are theirs, and nobody else is given them.
   const ways = useMemo<Ways | null>(() => (asked && owner ? waysFor({ mets: fitness?.value ?? null, limit: answers?.limits ?? null, outcome, read }) : null), [asked, owner, fitness?.value, answers?.limits, outcome, read]);
-  const week = useMemo(() => (person && open === "weeks" ? weekDone({ horizon: h, person, today }) : null), [person, h, today, open]);
+  const week = useMemo(() => (person && open === "weeks" && tab !== "snapshot" ? weekDone({ horizon: h, person, today }) : null), [person, h, today, open, tab]);
+  const snap = useMemo(() => (person && open === "weeks" && tab === "snapshot" ? snapshotOf({ horizon: h, person, today, you: owner }) : null), [person, h, today, open, tab, owner]);
   // the weeks drawn (pages.ts HORIZON_WEEK_GRAPHS): this week from weekDone's own reading of it, the past ones as strips; the list of words is read only when they are not
   const graph = useMemo(() => (HORIZON_WEEK_GRAPHS && person && week ? thisWeekGraph({ person, today, week }) : null), [person, today, week]);
   const strips = useMemo(() => (HORIZON_WEEK_GRAPHS && person && open === "weeks" && tab === "past" ? pastGraph({ horizon: h, person, today }) : null), [person, h, today, open, tab]);
@@ -774,27 +805,21 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
   }
 
   const closed = !!h.closed_at;
-  return (
-    <div class="flex max-w-[760px] flex-col gap-4" data-five="horizon" data-aim={aim ?? "none"}>
-      {nav ?? null}
-      <div class="flex flex-col gap-1" data-five="head">
-        <h1 class="m-0 text-[20px] font-semibold text-text">{h.title}</h1>
-        <p class={small}>{headLine(h, today)}{closed ? " · stopped" : today > h.ends_on ? " · ended" : ""}</p>
-        {kept ? <p class={small} data-five="kept">{kept}</p> : null}
-        {owner && unfinishedStart(h) ? <p class="m-0 text-[13px] leading-snug text-text" data-five="unfinished">{UNFINISHED_WORDS}</p> : null}
-      </div>
-      <StepsRow states={states} open={open} onOpen={setPicked} />
-
-      <div class={BELOW} data-five="below">
+  // What each step and each tab holds. A tab's parts are cards of their own on the page with the Snapshot (`cards`), and
+  // sit in the one card of "Weeks 1 to 12" without it.
+  const cards: boolean = HORIZON_SNAPSHOT;
+  const planBox = cards ? "rounded-[16px] border border-border bg-card p-4 sm:px-5" : "rounded-[12px] border border-border p-4";
+  const steps = (
+    <>
       {open === "questions" ? (
-        <Panel step="questions" state={states.questions}>
+        <Panel step="questions" state={states.questions} head={HORIZON_SNAPSHOT ? (owner ? "Your answers when you started" : "The answers at the start") : undefined}>
           {!aim ? <p class={small} data-five="not-asked">{NOT_ASKED}</p>
             : !owner ? <p class={small}>These answers are the person's own. They are not shown to anyone else.</p>
             : !asked ? <div class="h-24 rounded-[12px] bg-alt" aria-busy="true" />
             : !answers ? <p class={small} data-five="unread">Your answers could not be read just now. Open the page again to try once more.</p>
             : (
               <>
-                <p class={small}>As you answered when you started. {WHO_READS_AFTER}</p>
+                <p class={small}>{HORIZON_SNAPSHOT ? "" : "As you answered when you started. "}{WHO_READS_AFTER}</p>
                 <dl class="m-0 flex flex-col gap-4" data-five="answers">
                   <div class="flex flex-col gap-1"><dt class={head3}>{QUESTIONS.health_now}</dt><dd class={ANSWER}>{answers.health_now ?? "Left empty"}</dd></div>
                   <div class="flex flex-col gap-1"><dt class={head3}>{QUESTIONS.health_wanted}</dt><dd class={ANSWER}>{answers.health_wanted ?? "Left empty"}</dd></div>
@@ -816,10 +841,10 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
       ) : null}
 
       {open === "start" ? (
-        <Panel step="start" state={states.start}>
+        <Panel step="start" state={states.start} head={HORIZON_SNAPSHOT ? `Where ${owner ? "you" : "they"} started, on ${dayMonthLong(h.starts_on)}` : undefined}>
           {!aim ? <p class={small} data-five="not-asked">{NOT_ASKED}</p> : (
             <>
-              <p class={small}>Where you started, on {dayMonthLong(h.starts_on)}.</p>
+              {HORIZON_SNAPSHOT ? null : <p class={small}>Where you started, on {dayMonthLong(h.starts_on)}.</p>}
               <ul class="m-0 flex list-none flex-col divide-y divide-border p-0" data-five="start-figures">
                 {body.map((r) => (
                   <li key={r.key} class="grid grid-cols-[104px_minmax(0,1fr)] items-baseline gap-x-4 py-2.5" data-body={r.key}>
@@ -836,7 +861,7 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
       ) : null}
 
       {open === "target" ? (
-        <Panel step="target" state={states.target}>
+        <Panel step="target" state={states.target} head={HORIZON_SNAPSHOT ? (owner ? "Your aim and your targets" : "The aim and the targets") : undefined}>
           {aim ? (
             <>
               <div class="flex flex-col gap-1"><span class="text-[13px] text-text-2">Your aim</span><span class="text-[17px] font-semibold text-text" data-five="aim">{AIMS.find((a) => a.key === aim)?.title}</span></div>
@@ -865,91 +890,8 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
         </Panel>
       ) : null}
 
-      {open === "weeks" ? (
-        <Panel step="weeks" state={states.weeks}>
-          <div class="grid w-full grid-cols-3 gap-1 rounded-[12px] border border-border bg-alt p-1" role="tablist" aria-label="Your weeks" data-five="tabs">
-            {HORIZON_TABS.map(([key, label]) => (
-              <button type="button" role="tab" aria-selected={tab === key} key={key} onClick={() => goTab(key)} data-five-tab={key}
-                class={`min-h-10 rounded-[9px] px-1 text-[14px] font-semibold ${tab === key ? "bg-card text-text shadow-sm" : "text-text-2 hover:text-text"}`}>{label}</button>
-            ))}
-          </div>
-
-          {tab === "now" ? (
-            <div class="flex flex-col gap-4" data-five="now">
-              {week ? (
-                <>
-                  {/* one line in the short first week, and none in a whole one (the founder, 29 November 2026): each figure says what it is beside */}
-                  {weekLine ? <p class={small} data-five="week-days">{weekLine}</p> : null}
-                  {!week.arrived ? <p class={small} data-five="nothing">{nothing}</p> : null}
-                  {/* "Ways to do your zone 2" is under Your plan, and no longer here (the founder, 29 November 2026) */}
-                  {graph ? <ThisWeekGraphs g={graph} rows={week.rows} sub={WEEK_SHOWS} /> : (
-                    <ul class="m-0 flex list-none flex-col divide-y divide-border p-0" data-five="done">
-                      {week.rows.map((r) => <Done r={r} key={r.key} />)}
-                    </ul>
-                  )}
-                  <div class="flex flex-col gap-2 border-t border-border pt-4">
-                    <span class={head3}>{owner ? "Your sessions this week" : "Sessions this week"}</span>
-                    <Sessions rows={person ? sessionRows(person, week.from, addDay(week.to)) : []} none={NO_SESSIONS} />
-                  </div>
-                </>
-              ) : <p class={small}>This week cannot be shown yet.</p>}
-            </div>
-          ) : null}
-
-          {tab === "past" ? (
-            <div class="flex flex-col gap-2" data-five="past">
-              {strips && person ? (
-                strips.finished.length
-                  ? <PastWeekGraphs g={strips} horizon={h} person={person} sub={WEEK_SHOWS} owner={owner} sessions={(rows) => <Sessions rows={rows} none="No session was logged that week." />} />
-                  : <p class={small} data-five="no-past">No week is finished yet. Each one is drawn here once it ends, Week 1 to Week {week?.weeks ?? WEEKS}.</p>
-              ) : past.length ? (
-                <>
-                  <p class={small}>Each finished week, as {owner ? "you did it" : "it was done"}. <span class="sm:hidden">Press a week for all six figures and its sessions.</span><span class="hidden sm:inline">Press a week for its sessions.</span></p>
-                  <ul class="m-0 flex list-none flex-col p-0">{past.map((w) => <PastRow key={w.week} w={w} open={openWeek === w.week} onToggle={() => setOpenWeek(openWeek === w.week ? null : w.week)} />)}</ul>
-                </>
-              ) : <p class={small} data-five="no-past">No week is finished yet. Each one is listed here once it ends, Week 1 to Week {week?.weeks ?? WEEKS}.</p>}
-            </div>
-          ) : null}
-
-          {tab === "plan" ? (
-            <div class="flex flex-col gap-4" data-five="plan">
-              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div class="flex flex-col gap-1 rounded-[12px] border border-border p-4" data-plan="fitness">
-                  <span class="text-[13px] text-text-2">{self ? "Your" : "Their"} fitness</span>
-                  {fitness ? <span class="flex items-baseline gap-1.5"><span class="t-figure text-text">{fitness.value.toFixed(1)}</span><span class="text-[13px] text-text-2">METs</span></span> : <span class="text-[15px] font-medium text-text">No test on file</span>}
-                  <span class={small}>{fitness ? `From the fitness test of ${dayMonthLong(fitness.on)}. The retest is in the Verve app.` : "A fitness test is taken in the Verve app."}</span>
-                </div>
-                <div class="flex flex-col gap-1 rounded-[12px] border border-border p-4" data-plan="aim">
-                  <span class="text-[13px] text-text-2">{self ? "Your" : "Their"} aim</span>
-                  <span class="text-[17px] font-semibold leading-snug text-text">{aim ? AIMS.find((a) => a.key === aim)?.title : h.title}</span>
-                  <span class={small}>{aim ? AIM_LINE[aim] : "Set before Horizon had aims."}</span>
-                </div>
-              </div>
-              {ways && ways.state === "doctor" ? null : (
-                <div class="flex flex-col gap-1 rounded-[12px] border border-border p-4" data-plan="zone2">
-                  <span class="text-[13px] text-text-2">Zone 2, by heart rate</span>
-                  {!self ? <span class={small}>The range in beats is shown to the person the plan is for.</span>
-                    : heart?.kind === "beats" ? <span class="flex flex-wrap items-baseline gap-x-1.5"><span class="t-figure text-text">{heart.band.low} to {heart.band.high}</span><span class="text-[13px] text-text-2">beats a minute</span></span>
-                    : heart?.kind === "effort" ? <span class="text-[17px] font-semibold text-text">A steady effort</span>
-                    : heart ? <span class="text-[15px] font-medium text-text">No range in beats yet</span>
-                    : <span class="block h-7 w-40 rounded-[8px] bg-alt" aria-busy="true" />}
-                  <span class={small}>{STEADY_FEEL}</span>
-                  {self && heart && heartSource(heart) ? <span class={small}>{heartSource(heart)}</span> : null}
-                </div>
-              )}
-              {ways ? <WaysBlock ways={ways} lines={effort} /> : null}
-            </div>
-          ) : null}
-
-          {/* "Email me my week on Mondays" sits under the three tabs, the same whichever is open, and only here: not
-              under Final (the founder, 29 November 2026: "keep email me my monday under all three tabs as static even
-              if i switch between this week, past week or your plan" and "remove from final assessment") */}
-          {email ? <EmailFoot email={email} waiting={waiting} /> : null}
-        </Panel>
-      ) : null}
-
       {open === "final" ? (
-        <Panel step="final" state={states.final}>
+        <Panel step="final" state={states.final} head={HORIZON_SNAPSHOT ? "Weight, waist and hip, measured again" : undefined}>
           {!aim ? <p class={small} data-five="not-asked">{NOT_ASKED}</p>
             : !finalOpen(h, today) ? <p class={small} data-five="final-waits">{finalWaits(h)}</p>
             : (
@@ -985,14 +927,152 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, tab, go
             )}
         </Panel>
       ) : null}
-
-      <EatingLine />
-      {onSettings || onSetAnother ? (
-        <div class="flex flex-wrap items-center gap-x-5 gap-y-1" data-five="links">
-          {onSettings ? <button type="button" onClick={onSettings} class={linkClass} data-five-link="settings">Settings</button> : null}
-          {onSetAnother ? <button type="button" onClick={onSetAnother} class={quietLink} data-five-link="another">Set another horizon</button> : null}
+    </>
+  );
+  const tabs = (
+    <>
+      {tab === "now" ? (
+        <div class="flex flex-col gap-4" data-five="now">
+          {week ? (
+            <>
+              {/* one line in the short first week, and none in a whole one (the founder, 29 November 2026): each figure says what it is beside */}
+              {weekLine ? <p class={small} data-five="week-days">{weekLine}</p> : null}
+              {!week.arrived ? <p class={small} data-five="nothing">{nothing}</p> : null}
+              {/* "Ways to do your zone 2" is under Your plan, and no longer here (the founder, 29 November 2026) */}
+              {graph ? <ThisWeekGraphs g={graph} rows={week.rows} sub={WEEK_SHOWS} cards={cards} /> : (
+                <ul class={`m-0 flex list-none flex-col divide-y divide-border ${cards ? "rounded-[16px] border border-border bg-card px-3 py-1 sm:px-5" : "p-0"}`} data-five="done">
+                  {week.rows.map((r) => <Done r={r} key={r.key} />)}
+                </ul>
+              )}
+              <div class={cards ? `${HORIZON_CARD} flex flex-col gap-2` : "flex flex-col gap-2 border-t border-border pt-4"} data-five="week-sessions">
+                <span class={head3}>{owner ? "Your sessions this week" : "Sessions this week"}</span>
+                <Sessions rows={person ? sessionRows(person, week.from, addDay(week.to)) : []} none={NO_SESSIONS} />
+              </div>
+            </>
+          ) : <p class={small}>This week cannot be shown yet.</p>}
         </div>
       ) : null}
+
+      {tab === "past" ? (
+        <div class="flex flex-col gap-2" data-five="past">
+          {strips && person ? (
+            strips.finished.length
+              ? <PastWeekGraphs g={strips} horizon={h} person={person} sub={WEEK_SHOWS} owner={owner} cards={cards} sessions={(rows) => <Sessions rows={rows} none="No session was logged that week." />} />
+              : <p class={cards ? `${HORIZON_CARD} text-[13px] leading-snug text-text-2 m-0` : small} data-five="no-past">No week is finished yet. Each one is drawn here once it ends, Week 1 to Week {week?.weeks ?? WEEKS}.</p>
+          ) : past.length ? (
+            <>
+              <p class={small}>Each finished week, as {owner ? "you did it" : "it was done"}. <span class="sm:hidden">Press a week for all six figures and its sessions.</span><span class="hidden sm:inline">Press a week for its sessions.</span></p>
+              <ul class="m-0 flex list-none flex-col p-0">{past.map((w) => <PastRow key={w.week} w={w} open={openWeek === w.week} onToggle={() => setOpenWeek(openWeek === w.week ? null : w.week)} />)}</ul>
+            </>
+          ) : <p class={small} data-five="no-past">No week is finished yet. Each one is listed here once it ends, Week 1 to Week {week?.weeks ?? WEEKS}.</p>}
+        </div>
+      ) : null}
+
+      {tab === "plan" ? (
+        <div class="flex flex-col gap-4" data-five="plan">
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div class={`${planBox} flex flex-col gap-1`} data-plan="fitness">
+              <span class="text-[13px] text-text-2">{self ? "Your" : "Their"} fitness</span>
+              {fitness ? <span class="flex items-baseline gap-1.5"><span class="t-figure text-text">{fitness.value.toFixed(1)}</span><span class="text-[13px] text-text-2">METs</span></span> : <span class="text-[15px] font-medium text-text">No test on file</span>}
+              <span class={small}>{fitness ? `From the fitness test of ${dayMonthLong(fitness.on)}. The retest is in the Verve app.` : "A fitness test is taken in the Verve app."}</span>
+            </div>
+            <div class={`${planBox} flex flex-col gap-1`} data-plan="aim">
+              <span class="text-[13px] text-text-2">{self ? "Your" : "Their"} aim</span>
+              <span class="text-[17px] font-semibold leading-snug text-text">{aim ? AIMS.find((a) => a.key === aim)?.title : h.title}</span>
+              <span class={small}>{aim ? AIM_LINE[aim] : "Set before Horizon had aims."}</span>
+            </div>
+          </div>
+          {ways && ways.state === "doctor" ? null : (
+            <div class={`${planBox} flex flex-col gap-1`} data-plan="zone2">
+              <span class="text-[13px] text-text-2">Zone 2, by heart rate</span>
+              {!self ? <span class={small}>The range in beats is shown to the person the plan is for.</span>
+                : heart?.kind === "beats" ? <span class="flex flex-wrap items-baseline gap-x-1.5"><span class="t-figure text-text">{heart.band.low} to {heart.band.high}</span><span class="text-[13px] text-text-2">beats a minute</span></span>
+                : heart?.kind === "effort" ? <span class="text-[17px] font-semibold text-text">A steady effort</span>
+                : heart ? <span class="text-[15px] font-medium text-text">No range in beats yet</span>
+                : <span class="block h-7 w-40 rounded-[8px] bg-alt" aria-busy="true" />}
+              <span class={small}>{STEADY_FEEL}</span>
+              {self && heart && heartSource(heart) ? <span class={small}>{heartSource(heart)}</span> : null}
+            </div>
+          )}
+          {ways ? <WaysBlock ways={ways} lines={effort} card={cards} /> : null}
+        </div>
+      ) : null}
+    </>
+  );
+  const links = onSettings || onSetAnother ? (
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-1" data-five="links">
+      {onSettings ? <button type="button" onClick={onSettings} class={linkClass} data-five-link="settings">Settings</button> : null}
+      {onSetAnother ? <button type="button" onClick={onSetAnother} class={quietLink} data-five-link="another">Set another horizon</button> : null}
+    </div>
+  ) : null;
+
+  if (HORIZON_SNAPSHOT) {
+    const place = placeOf(h, today), items = stepItems(states, place.weeks), finalWaiting = owner && states.final === "current";
+    return (
+      <div ref={top} class="flex max-w-[760px] flex-col gap-4" data-five="horizon" data-aim={aim ?? "none"} data-page={page}>
+        {open !== "weeks" ? (
+          <>
+            <StepTop title={stepOf(open).title} onBack={() => go(HORIZON_HOME)} headRef={pageHead} />
+            <div class={BELOW} data-five="below">{steps}</div>
+          </>
+        ) : (
+          <>
+            {nav ?? null}
+            <HorizonTop headRef={pageHead} title={h.title} place={place} stopped={closed && today <= h.ends_on}>
+              {kept ? <p class={small} data-five="kept">{kept}</p> : null}
+              {owner && unfinishedStart(h) ? <p class="m-0 text-[13px] leading-snug text-text" data-five="unfinished">{UNFINISHED_WORDS}</p> : null}
+            </HorizonTop>
+            <HorizonTabs tab={tab} goTab={go} />
+            <div class={BELOW} data-five="below">
+              {tab === "snapshot" ? (
+                <div class="flex flex-col gap-4" data-five="snapshot">
+                  {snap ? <SnapshotCards s={snap} onFinal={finalWaiting ? () => go("final") : null} again={aim && states.final === "ahead" ? `Fitness, waist and hip are measured again in week ${place.weeks}.` : null} /> : <p class={small}>The figures cannot be shown yet.</p>}
+                  <StartAndFinish items={items} onOpen={go} you={owner} />
+                </div>
+              ) : null}
+              {tabs}
+              {/* the Monday email's switch, the same under every tab, and not on a step's page (the founder, 29 November 2026) */}
+              {email ? <EmailFoot email={email} waiting={waiting} /> : null}
+              <EatingLine />
+              {links}
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div class="flex max-w-[760px] flex-col gap-4" data-five="horizon" data-aim={aim ?? "none"}>
+      {nav ?? null}
+      <div class="flex flex-col gap-1" data-five="head">
+        <h1 class="m-0 text-[20px] font-semibold text-text">{h.title}</h1>
+        <p class={small}>{headLine(h, today)}{closed ? " · stopped" : today > h.ends_on ? " · ended" : ""}</p>
+        {kept ? <p class={small} data-five="kept">{kept}</p> : null}
+        {owner && unfinishedStart(h) ? <p class="m-0 text-[13px] leading-snug text-text" data-five="unfinished">{UNFINISHED_WORDS}</p> : null}
+      </div>
+      <StepsRow states={states} open={open} onOpen={setPicked} />
+
+      <div class={BELOW} data-five="below">
+      {steps}
+      {open === "weeks" ? (
+        <Panel step="weeks" state={states.weeks}>
+          <div class="grid w-full grid-cols-3 gap-1 rounded-[12px] border border-border bg-alt p-1" role="tablist" aria-label="Your weeks" data-five="tabs">
+            {HORIZON_TABS.map(([key, label]) => (
+              <button type="button" role="tab" aria-selected={tab === key} key={key} onClick={() => go(key)} data-five-tab={key}
+                class={`min-h-10 rounded-[9px] px-1 text-[14px] font-semibold ${tab === key ? "bg-card text-text shadow-sm" : "text-text-2 hover:text-text"}`}>{label}</button>
+            ))}
+          </div>
+          {tabs}
+          {/* "Email me my week on Mondays" sits under the three tabs, the same whichever is open, and only here: not
+              under Final (the founder, 29 November 2026: "keep email me my monday under all three tabs as static even
+              if i switch between this week, past week or your plan" and "remove from final assessment") */}
+          {email ? <EmailFoot email={email} waiting={waiting} /> : null}
+        </Panel>
+      ) : null}
+
+      <EatingLine />
+      {links}
       </div>
     </div>
   );
@@ -1009,7 +1089,7 @@ const ANSWER = "m-0 text-[14px] leading-relaxed text-text-2";
 function EmailFoot({ email, waiting }: { email: { weekly: WeeklyState | null; busy: boolean; onWeekly: (on: boolean) => void }; waiting: boolean }) {
   const w = email.weekly;
   return (
-    <label class={`flex items-center justify-between gap-4 rounded-[16px] border border-border bg-card px-5 py-3.5 ${w?.state === "unavailable" ? "" : "cursor-pointer"}`} data-five="email-foot" data-state={w?.state ?? "reading"}>
+    <label class={`flex items-center justify-between gap-4 rounded-[16px] border border-border bg-card px-3 py-3.5 sm:px-5 ${w?.state === "unavailable" ? "" : "cursor-pointer"}`} data-five="email-foot" data-state={w?.state ?? "reading"}>
       <span class="flex min-w-0 flex-col">
         <span class="text-[15px] font-medium text-text">Email me my week on Mondays</span>
         <span class="text-[12px] leading-snug text-text-2">{w?.state === "unavailable" ? "Not switched on for this account yet." : "One email a week. One click in any email turns it off."}</span>

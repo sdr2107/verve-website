@@ -141,7 +141,7 @@ test("this week: each bar is the line of words its row carried", () => {
   }
   // all six carried a comparison in this week, so all six were held to it
   assert.deepEqual(DONE_KEYS.filter((k) => g.gains[k]), DONE_KEYS);
-  assert.deepEqual(g.gains.steps, { now: 6400, before: 6000, delta: 400 });
+  assert.deepEqual(g.gains.steps, { now: 25600, before: 24000, delta: 1600 }, "the total, as the figure beside it is");
   assert.deepEqual(g.gains.strength, { now: 2, before: 1, delta: 1 });
   assert.deepEqual([g.climb.total, g.climb.delta], [70, 20]);
 });
@@ -231,9 +231,9 @@ test("a past week, chosen: Monday's email's rows, each beside the whole week bef
   const v = pastWeekGraph({ horizon: H, person: p, week: g.weeks[0] });
   assert.deepEqual(v.rows, weekEnded({ horizon: H, person: p, weekStart: W1 }).rows, "the page and the email say one week alike");
   assert.deepEqual(v.rows.map((r) => [r.key, r.figure, r.unit, r.extra]), [
-    ["steps", "6,000", "a day", "42,000 in total"], ["zone1", "140", "min", null], ["zone2", "60", "min", null], ["zone3", "40", "min", null], ["strength", "1", "session", "25 min"], ["dose", "500", "MET-min", null],
+    ["steps", "42,000", "in total", "6,000 a day"], ["zone1", "140", "min", null], ["zone2", "60", "min", null], ["zone3", "40", "min", null], ["strength", "1", "session", "25 min"], ["dose", "500", "MET-min", null],
   ]);
-  assert.deepEqual(v.gains.steps, { now: 6000, before: 5000, delta: 1000 });
+  assert.deepEqual(v.gains.steps, { now: 42000, before: 35000, delta: 7000 });
   assert.deepEqual(v.gains.zone2, { now: 60, before: 60, delta: 0 });
   assert.deepEqual(v.gains.zone3, { now: 40, before: 5, delta: 35 });
   assert.deepEqual(v.gains.strength, { now: 1, before: 0, delta: 1 });
@@ -456,7 +456,7 @@ test("past weeks lead with the weekly dose; an opened week runs steps, the zones
   assert.deepEqual(JSON.parse(view.match(/const AFTER_CLIMB: DayKey\[\] = (\[[^\]]+\]);/)[1]), ["strength"]);
   const opened = view.slice(view.indexOf('data-graph="week-open"'));
   const at = (x) => { const i = opened.indexOf(x); assert.ok(i >= 0, x); return i; };
-  assert.ok(at("{lead.map(dayRow)}") < at(`<Hero title="The week's climb"`) && at(`<Hero title="The week's climb"`) < at("{after.map(dayRow)}"));
+  assert.ok(at("{lead.map(dayRow)}") < at(`<Hero cards={cards} title="The week's climb"`) && at(`<Hero cards={cards} title="The week's climb"`) < at("{after.map(dayRow)}"));
   assert.ok(at("{after.map(dayRow)}") < at("Sessions that week"));
   // with no climb drawn nothing comes after it: the days stay in one block
   assert.match(view, /const after = v\.drawn\.climb \? strips\.filter\(\(k\) => AFTER_CLIMB\.includes\(k\)\) : \[\];/);
@@ -470,10 +470,10 @@ test("this week runs as past weeks do: the dose, steps and the zones, the climb,
   const at = (x) => { const i = drawn.indexOf(x); assert.ok(i >= 0, x); return i; };
   // top to bottom: the dose in its own box, the rows before the climb, the climb, the rows after it
   assert.ok(at("<Dose ") < at("{block(lead)}"));
-  assert.ok(at("{block(lead)}") < at(`<Hero title="This week's climb"`));
-  assert.ok(at(`<Hero title="This week's climb"`) < at("{block(after)}"));
+  assert.ok(at("{block(lead)}") < at(`<Hero cards={cards} title="This week's climb"`));
+  assert.ok(at(`<Hero cards={cards} title="This week's climb"`) < at("{block(after)}"));
   // the dose is not inside the climb's box any more: the climb's box holds the climb alone
-  assert.match(drawn, /<Hero title="This week's climb"[^>]*show=\{g\.drawn\.climb\} \/>/);
+  assert.match(drawn, /<Hero cards=\{cards\} title="This week's climb"[^>]*show=\{g\.drawn\.climb\} \/>/);
   // the same split as an opened past week (AFTER_CLIMB), and one block where the climb is not drawn
   assert.match(week, /const after = g\.drawn\.climb \? DAY_KEYS\.filter\(\(k\) => AFTER_CLIMB\.includes\(k\)\) : \[\];/);
   assert.match(week, /const lead = DAY_KEYS\.filter\(\(k\) => !after\.includes\(k\)\);/);

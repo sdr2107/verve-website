@@ -64,7 +64,11 @@ test("'No horizon set' waits behind the rule, and the quiet placeholder has the 
   assert.ok(at > 0);
   const before = view.slice(at - 400, at);
   assert.match(before, /: !mayTellNone\(\{ waiting, tester: testerState\.value \}\)\s*\? calm/);
-  assert.match(view, /const calm = HORIZON_FIVE_STEPS \? <FiveCalm \/> : /);
+  // a horizon the last visit knew of: the Snapshot's shape, which is what it opens on; anything else, the five steps'
+  assert.match(view, /const calm = HORIZON_FIVE_STEPS && HORIZON_SNAPSHOT && horizonRemembered\.value && !!deps\.isSelf\?\.\(\) && !cardOfRoute\(r\) \? <SnapshotCalm \/> : HORIZON_FIVE_STEPS \? <FiveCalm \/> :/);
+  const snap = readFileSync(new URL("../src/my-health/views/Snapshot.tsx", import.meta.url), "utf8"), shape = snap.slice(snap.indexOf("export function SnapshotCalm()"));
+  assert.match(shape, /aria-busy="true"/);
+  assert.doesNotMatch(shape, />[A-Za-z][^<{]*</, "no words in it");
   const calm = view.slice(view.indexOf("function FiveCalm()"), view.indexOf("function HorizonApp("));
   assert.match(calm, /aria-busy="true"/);
   assert.match(calm, /grid w-full grid-cols-5/);

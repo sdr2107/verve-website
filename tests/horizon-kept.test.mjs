@@ -119,7 +119,10 @@ test("a tab change leaves the page where it is: only a hidden page of 18 Novembe
   // move the page, and only when the row of five is out of sight above it: Next, at the foot of a long set-up step,
   // brings the row back so the new step is read from its top (FiveSteps.tsx goNext)
   const five = read("../src/my-health/views/FiveSteps.tsx");
-  assert.doesNotMatch(five, /scrollIntoView/);
+  // Since 16 December 2026 a step is a page of its own, opened from the sidebar or the foot of the Snapshot: it opens at
+  // its top, and only when that is out of sight. From one tab to another nothing moves.
+  assert.equal((five.match(/scrollIntoView/g) ?? []).length, 1);
+  assert.match(five, /if \(was === page \|\| \(isTab\(was\) && isTab\(page\)\)\) return;\n\s+try \{\n\s+if \(\(top\.current\?\.getBoundingClientRect\(\)\.top \?\? 0\) < 0\) top\.current\?\.scrollIntoView/);
   assert.equal((five.match(/scrollTo\(/g) ?? []).length, 1);
   assert.match(five, /const goNext = [^]*?if \(r && r\.top < 0\) \{ try \{ window\.scrollTo\(/);
 });

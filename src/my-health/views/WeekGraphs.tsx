@@ -35,12 +35,17 @@
  * A DAY'S NUMBER (the same day: "If i hover the mouse over the day by day ... can i see the daily numbers there"). A
  * day of a strip shows its number over its bar: by resting a mouse on it, or with a tap. One at a time (useHot).
  *
+ * EACH PART A CARD (16 December 2026, the canvas "Verve Horizon, the Snapshot"; horizon/pages.ts HORIZON_SNAPSHOT). The
+ * dose, the days, the climb and strength stand on the page as cards of their own (`cards`), and no card holds another.
+ * Without it they are drawn inside the one card of "Weeks 1 to 12", as they were before that day.
+ *
  * WIDTH. A row is name, strip, figure across where the card is 600 px or wider; under that the name and the figure
  * share a line and the strip runs the full width below them. It follows the card and not the screen (a container
  * query), so a card beside a sidebar is laid out by the room it has.
  */
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
+import { HORIZON_CARD } from "./Snapshot.tsx";
 import type { HorizonLike, Person } from "../horizon/derive.ts";
 import type { SessionRow } from "../horizon/simple.ts";
 import { DONE_LABEL, NONE, NOTHING_YET, type DoneKey, type DoneRow } from "../horizon/weekDone.ts";
@@ -63,8 +68,13 @@ const FLAG_COLOURS = ["#F59E0B", "#8B5CF6", "#0EA5E9"];
 const MARK_COLOURS = ["#8B5CF6", "#0EA5E9"];
 const AMBER = "#C99A2E";
 
-/** The box round the weekly dose and round the climb. */
+/** The box round the weekly dose and round the climb, inside the card of "Weeks 1 to 12". */
 const BOX = "rounded-[12px] border border-border p-3 @[600px]:p-4";
+/** One part of the page: a card of its own, its rows laid out by the room inside it; or, without `cards`, `boxed` or bare in the card that holds them all. */
+function Part({ cards, graph, boxed = "", children }: { cards: boolean; graph: string; boxed?: string; children: ComponentChildren }) {
+  if (!cards) return <div class={boxed} data-graph={graph}>{children}</div>;
+  return <section class={HORIZON_CARD} data-graph={graph}><div class="@container flex flex-col gap-1.5">{children}</div></section>;
+}
 const ROW = "grid grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 border-t border-border @[600px]:grid-cols-[156px_minmax(0,1fr)_250px] @[600px]:gap-x-4";
 const ROW_BARE = "grid grid-cols-1 border-t border-border @[600px]:grid-cols-[156px_minmax(0,1fr)] @[600px]:gap-x-4";
 const NAME = "col-start-1 row-start-1 flex min-w-0 flex-col self-start pb-0.5 pt-[11px] @[600px]:self-center @[600px]:py-[13px]";
@@ -113,7 +123,7 @@ function Legend({ base }: { base: string }) {
     </div>
   );
 }
-/** A row's figure in words, as the page has always written it: "8,200 a day · 41,000 in total". `empty` is what a row with none says. */
+/** A row's figure in words, as weekDone.ts writes it: "41,000 in total · 8,200 a day". `empty` is what a row with none says. */
 function Figure({ r, empty }: { r: DoneRow; empty: string }) {
   const none = !r.figure || r.figure === NONE;
   return (
@@ -179,12 +189,12 @@ function ClimbSvg({ c, days, today, line, narrow, label }: { c: Climb; days: Wee
 }
 
 /** The climb's box: its name, where it stands, the drawing and its key. Where the climb is not drawn (`show` false) there is no box. */
-function Hero({ title, c, days, today, line, keyWord, empty, show = true }: { title: string; c: Climb; days: WeekDays; today: number | null; line: string; keyWord: string; empty: string; show?: boolean }) {
+function Hero({ title, c, days, today, line, keyWord, empty, show = true, cards }: { cards: boolean; title: string; c: Climb; days: WeekDays; today: number | null; line: string; keyWord: string; empty: string; show?: boolean }) {
   if (!show) return null;
   const label = `Zone 2 and zone 3 to 5 minutes added up day by day: ${n(c.total)} minutes${c.before ? `, with ${line} as a dashed line` : ""}.`;
   const sw = "mr-1.5 inline-block h-2.5 w-2.5 rounded-[2px] align-[-1px]";
   return (
-    <div class={BOX} data-graph="hero">
+    <Part cards={cards} boxed={BOX} graph="hero">
       <div class="flex items-start justify-between gap-3" data-graph="climb">
         <div class="min-w-0"><p class={head3}>{title}</p><p class={`${small} mt-px`}>Zone 2 and Zone 3–5 minutes, added up day by day</p></div>
         <div class="whitespace-nowrap text-right">
@@ -199,7 +209,7 @@ function Hero({ title, c, days, today, line, keyWord, empty, show = true }: { ti
         <span><i class={`${sw} bg-z3`} />Zone 3–5</span>
         {c.before ? <span><i class="mr-1.5 inline-block w-4 border-t-2 border-dashed border-text-3 align-[3px]" />{keyWord}</span> : null}
       </div>
-    </div>
+    </Part>
   );
 }
 
@@ -318,7 +328,7 @@ function DayAxis({ days, today, wide }: { days: WeekDays; today: number | null; 
  * founder: "Weekly dose can be removed from below the strength line as its duplicated"). Where the climb is not drawn
  * the five rows stay in one block.
  */
-export function ThisWeekGraphs({ g, rows, sub }: { g: WeekGraph; rows: DoneRow[]; sub: Record<DoneKey, string> }) {
+export function ThisWeekGraphs({ g, rows, sub, cards = false }: { g: WeekGraph; rows: DoneRow[]; sub: Record<DoneKey, string>; cards?: boolean }) {
   const rowOf = (k: DoneKey) => rows.find((r) => r.key === k);
   const [hot, setHot] = useHot();
   // the rows that come after the climb, and those before it; with no climb drawn they stay together
@@ -348,22 +358,22 @@ export function ThisWeekGraphs({ g, rows, sub }: { g: WeekGraph; rows: DoneRow[]
     );
   };
   return (
-    <div class="@container flex flex-col gap-5" data-five="week-graphs">
-      <div class={BOX} data-graph="dose-box">
+    <div class={cards ? "flex flex-col gap-4" : "@container flex flex-col gap-5"} data-five="week-graphs">
+      <Part cards={cards} boxed={BOX} graph="dose-box">
         <Dose d={g.dose} row={rowOf("dose")} than={g.beside === "Last week" ? "last week" : "this time last week"} />
-      </div>
-      <div class="flex flex-col gap-1.5" data-graph="days">
+      </Part>
+      <Part cards={cards} boxed="flex flex-col gap-1.5" graph="days">
         <span class={head3}>Day by day</span>
         <Legend base={g.beside} />
         {block(lead)}
         {after.length ? null : <LeftOut line={g.drawn.line} />}
-      </div>
-      <Hero title="This week's climb" c={g.climb} days={g.days} today={g.today} line={g.line} keyWord="Last week" empty={NOTHING_YET} show={g.drawn.climb} />
+      </Part>
+      <Hero cards={cards} title="This week's climb" c={g.climb} days={g.days} today={g.today} line={g.line} keyWord="Last week" empty={NOTHING_YET} show={g.drawn.climb} />
       {after.length ? (
-        <div data-graph="days-after">
+        <Part cards={cards} graph="days-after">
           {block(after)}
           <LeftOut line={g.drawn.line} />
-        </div>
+        </Part>
       ) : null}
     </div>
   );
@@ -416,8 +426,8 @@ function WeekAxis({ g, chosen, onChoose }: { g: PastGraph; chosen: number; onCho
  * "Past weeks": six strips across the numbered weeks, one week chosen. `sessions` draws a week's sessions the way the
  * page draws this week's. Nothing is drawn until a week has finished: the page says so in its place.
  */
-export function PastWeekGraphs({ g, horizon, person, sub, owner, sessions }: {
-  g: PastGraph; horizon: HorizonLike; person: Person; sub: Record<DoneKey, string>; owner: boolean; sessions: (rows: SessionRow[]) => ComponentChildren;
+export function PastWeekGraphs({ g, horizon, person, sub, owner, sessions, cards = false }: {
+  cards?: boolean; g: PastGraph; horizon: HorizonLike; person: Person; sub: Record<DoneKey, string>; owner: boolean; sessions: (rows: SessionRow[]) => ComponentChildren;
 }) {
   const latest = g.finished[g.finished.length - 1];
   const [picked, setPicked] = useState<number | null>(null);
@@ -441,8 +451,8 @@ export function PastWeekGraphs({ g, horizon, person, sub, owner, sessions }: {
   );
   const step = "inline-flex min-h-10 min-w-10 items-center justify-center rounded-[8px] border border-border-strong bg-card px-3 text-[14px] text-text disabled:opacity-40";
   return (
-    <div class="@container flex flex-col gap-4" data-five="past-graphs">
-      <div class="flex flex-col gap-1.5" data-graph="weeks">
+    <div class={cards ? "flex flex-col gap-4" : "@container flex flex-col gap-4"} data-five="past-graphs">
+      <Part cards={cards} boxed="flex flex-col gap-1.5" graph="weeks">
         <span class={head3}>Week by week</span>
         <p class={small}>Press a week. The figures on the right are that week's.</p>
         <Legend base="The week before" />
@@ -462,8 +472,9 @@ export function PastWeekGraphs({ g, horizon, person, sub, owner, sessions }: {
             );
           })}
         </div>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-2.5 rounded-[12px] border border-border bg-alt px-3.5 py-3" data-graph="chosen" data-week={week.week}>
+      </Part>
+      <div class={cards ? "@container rounded-[16px] border border-border bg-card p-3 sm:pl-5" : "rounded-[12px] border border-border bg-alt px-3.5 py-3"}>
+      <div class="flex flex-wrap items-center justify-between gap-2.5" data-graph="chosen" data-week={week.week}>
         <span class="min-w-0 flex-1 text-[15px] text-text"><b class="font-semibold">Week {week.week}</b> · {week.dates}</span>
         <span class="flex gap-1.5">
           <button type="button" class={step} disabled={earlier == null} aria-label="The week before" onClick={() => earlier != null && setPicked(earlier)}>‹</button>
@@ -472,9 +483,10 @@ export function PastWeekGraphs({ g, horizon, person, sub, owner, sessions }: {
         {/* on its own line where the card is narrow, so its words stay on one */}
         <button type="button" class={`${step} w-full whitespace-nowrap font-medium @[600px]:w-auto`} aria-expanded={open} onClick={() => setOpen(!open)} data-graph="open-week">{open ? "Close the week" : "Open the week, day by day"}</button>
       </div>
+      </div>
       {open ? (
-        <div class="flex flex-col gap-5" data-graph="week-open">
-          <div class="flex flex-col gap-1.5" data-graph="days">
+        <div class={`flex flex-col ${cards ? "gap-4" : "gap-5"}`} data-graph="week-open">
+          <Part cards={cards} boxed="flex flex-col gap-1.5" graph="days">
             <span class={head3}>Day by day</span>
             {lead.length ? (
               <div>
@@ -483,19 +495,19 @@ export function PastWeekGraphs({ g, horizon, person, sub, owner, sessions }: {
               </div>
             ) : null}
             {after.length ? null : <LeftOut line={v.drawn.line} />}
-          </div>
-          <Hero title="The week's climb" c={v.climb} days={v.days} today={null} line="the week before" keyWord="The week before" empty={NONE} show={v.drawn.climb} />
+          </Part>
+          <Hero cards={cards} title="The week's climb" c={v.climb} days={v.days} today={null} line="the week before" keyWord="The week before" empty={NONE} show={v.drawn.climb} />
           {after.length ? (
-            <div data-graph="days-after">
+            <Part cards={cards} graph="days-after">
               <DayAxis days={v.days} today={null} wide />
               {after.map(dayRow)}
               <LeftOut line={v.drawn.line} />
-            </div>
+            </Part>
           ) : null}
-          <div class="flex flex-col gap-2 border-t border-border pt-4">
+          <Part cards={cards} boxed="flex flex-col gap-2 border-t border-border pt-4" graph="week-sessions">
             <span class={head3}>{owner ? "Your sessions that week" : "Sessions that week"}</span>
             {sessions(v.sessions)}
-          </div>
+          </Part>
         </div>
       ) : null}
     </div>

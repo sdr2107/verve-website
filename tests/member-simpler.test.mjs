@@ -27,8 +27,10 @@ test("the list under Horizon: hidden for a founding member and in Member view, k
   assert.equal(horizonListShown(seenFlags(TEAM, "team")), true, "Admin view keeps it");
   assert.equal(horizonListShown(ORDINARY), true);
   // the left column asks the seen rule before it draws a single row, and redraws when the view changes
+  // (since 16 December 2026 the steps of the horizon on the page are there for everyone, and are all a member has)
   const fn = page.slice(page.indexOf("function drawHorizonSubLinks("), page.indexOf("function drawHorizonSubLinks(") + 900);
-  assert.match(fn, /if \(!horizonListOn\.value\) \{ slot\.innerHTML = ""; return; \}/);
+  assert.match(fn, /if \(!horizonListOn\.value\) \{ fillHorizonSlot\(steps\); return; \}/);
+  assert.ok(fn.indexOf("if (!horizonListOn.value)") < fn.indexOf("list.map("));
   assert.match(page, /void horizonListOn\.value; if \(!horizonOff && horizonListDrawn\) drawHorizonSubLinks/);
 });
 

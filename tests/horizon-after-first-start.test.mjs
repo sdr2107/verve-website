@@ -147,7 +147,7 @@ test("This week: one line in the week it is set in, none in a whole week; the em
   assert.match(view, /const weekLine = week \? pageWeekLine\(week, h\.starts_on\) : null;/);
   // "Ways to do your zone 2" is drawn under Your plan only
   assert.equal((view.match(/<WaysBlock /g) ?? []).length, 1);
-  assert.match(view, /\{ways \? <WaysBlock ways=\{ways\} lines=\{effort\} \/> : null\}/);
+  assert.match(view, /\{ways \? <WaysBlock ways=\{ways\} lines=\{effort\} card=\{cards\} \/> : null\}/);
   // the page says the week it is set in with one sentence (29 November 2026); the email, since 30 November 2026, with
   // the founder's three sentences: when it started, that this week is kept, when it ends
   const done = read("../src/my-health/horizon/weekDone.ts");
@@ -175,8 +175,10 @@ test("Settings is drawn for the team and where it holds more than the email; for
 test("the page does not move: below the row of five there is always a screen of page", () => {
   const view = read("../src/my-health/views/FiveSteps.tsx");
   assert.match(view, /const BELOW = "flex min-h-\[calc\(100vh\+8rem\)\] flex-col gap-4";/);
-  // both views put the open step and the foot inside it, right under the row
-  assert.equal((view.match(/<div class=\{BELOW\} data-five="below">/g) ?? []).length, 2);
+  // the set-up and the row of five put the open step and the foot inside it, right under the row; a horizon puts its tabs'
+  // cards inside it, right under the tabs, and a step's page the step
+  assert.equal((view.match(/<div class=\{BELOW\} data-five="below">/g) ?? []).length, 4);
+  assert.match(view, /<HorizonTabs tab=\{tab\} goTab=\{go\} \/>\n\s+<div class=\{BELOW\}/);
   assert.match(view, /<div ref=\{rowRef\}><StepsRow states=\{states\} open=\{open\} onOpen=\{setOpen\} settingUp \/><\/div>\n\n\s+<div class=\{BELOW\}/);
   assert.match(view, /<StepsRow states=\{states\} open=\{open\} onOpen=\{setPicked\} \/>\n\n\s+<div class=\{BELOW\}/);
 });
@@ -189,14 +191,16 @@ test("the finished questionnaire: each question larger and darker than its answe
   assert.match(view, /const ANSWER = "m-0 text-\[14px\] leading-relaxed text-text-2";/);
 });
 
-test("the Monday email's switch sits under the three tabs of the weeks, and not under Final (29 November 2026)", () => {
-  const view = read("../src/my-health/views/FiveSteps.tsx");
-  const weeks = view.slice(view.indexOf('<Panel step="weeks"'), view.indexOf('{open === "final" ? ('));
-  const final = view.slice(view.indexOf('{open === "final" ? ('), view.indexOf("<EatingLine />"));
-  const foot = view.slice(view.indexOf("<EatingLine />"), view.indexOf("<EatingLine />") + 400);
-  // inside the weeks panel, after the last tab's content, so it is the same whichever tab is open
-  assert.ok(weeks.indexOf('{email ? <EmailFoot email={email} waiting={waiting} /> : null}') > weeks.indexOf('{tab === "plan" ? ('));
-  assert.doesNotMatch(final, /EmailFoot/);
-  assert.doesNotMatch(foot, /EmailFoot/);
-  assert.equal((view.match(/<EmailFoot /g) ?? []).length, 1);
+test("the Monday email's switch sits under every tab, and not under Final or any step (29 November 2026)", () => {
+  const view = read("../src/my-health/views/FiveSteps.tsx"), FOOT = "{email ? <EmailFoot email={email} waiting={waiting} /> : null}";
+  const page = view.slice(view.indexOf("  if (HORIZON_SNAPSHOT) {"), view.indexOf('<StepsRow states={states} open={open} onOpen={setPicked} />'));
+  // after what the tabs hold, so it is the same whichever tab is open; a step's page comes before it and has none
+  assert.equal(page.split(FOOT).length - 1, 1);
+  assert.ok(page.indexOf(FOOT) > page.indexOf("{tabs}") && page.indexOf("{tabs}") > page.indexOf("<HorizonTabs "));
+  assert.doesNotMatch(page.slice(page.indexOf("<StepTop "), page.indexOf("<HorizonTop ")), /EmailFoot/);
+  // and in the row of five kept behind the switch, inside the weeks' panel
+  const weeks = view.slice(view.indexOf('<Panel step="weeks"'));
+  assert.ok(weeks.indexOf(FOOT) > weeks.indexOf("{tabs}"));
+  assert.doesNotMatch(view.slice(view.indexOf("  const steps = ("), view.indexOf("  const tabs = (")), /EmailFoot/);
+  assert.equal((view.match(/<EmailFoot /g) ?? []).length, 2);
 });

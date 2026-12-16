@@ -1001,6 +1001,14 @@ const plansLink = planDoor("See the plans", false);
   #tabbar .mh-sub[aria-current="page"] { color: var(--color-text); font-weight: 600; background: var(--color-card); border-color: var(--color-border); }
   #tabbar .mh-sub[hidden], #tabbar .mh-grp[hidden] { display: none; }
   #tabbar .mh-sub .mh-count { margin-left: auto; padding-left: 10px; font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; color: var(--color-text-3); }
+  /* a horizon's steps: a tick or a circle, the name, and for the one to come its week ("week 12"), or that it is open */
+  #tabbar [data-sub="horizon"] { padding-left: 12px; }
+  #tabbar .mh-step { gap: 7px; min-height: 32px; }
+  #tabbar .mh-step svg { flex-shrink: 0; color: var(--color-good); }
+  #tabbar .mh-step i { display: block; flex-shrink: 0; box-sizing: border-box; width: 11px; height: 11px; margin: 0 1.5px; border-radius: 999px; border: 1.5px solid var(--color-border-strong); }
+  #tabbar .mh-step em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 500; color: var(--color-text-3); }
+  #tabbar .mh-step[data-state="open"] i { border-color: var(--color-accent); }
+  #tabbar .mh-step[data-state="open"] em { border-radius: 999px; border: 1px solid var(--color-accent-border); background: var(--color-accent-fill); padding: 3px 7px; font-size: 11px; line-height: 1; font-weight: 600; color: var(--color-accent-text); }
   #tabbar .mh-grp { padding: 7px 8px 2px; font-family: var(--font-mono); font-size: 9.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-3); }
   @media (max-width: 1023.98px) {
     :is(#tabbar, #settingsnav) h3 { display: none; }
@@ -1013,6 +1021,9 @@ const plansLink = planDoor("See the plans", false);
     #tabbar [data-sub]::-webkit-scrollbar, #settingsnav::-webkit-scrollbar { display: none; }
     #tabbar .mh-sub { flex-shrink: 0; border: 1px solid var(--color-border); border-radius: 999px; padding: 4px 11px; min-height: 32px; }
     #tabbar .mh-grp { display: none; }
+    /* a horizon's steps are at the foot of its Snapshot here, and not in the row of chips */
+    #tabbar .mh-step { display: none; }
+    #tabbar[data-active-tab] [data-sub="horizon"]:not(:has([data-horizon])) { display: none; }
     #tabbar .mh-sub .mh-count { padding-left: 6px; }
     #tabbar .mh-sub[aria-current="page"] { border-color: var(--color-accent-border); background: var(--color-accent-fill); color: var(--color-accent-text); }
     #settingsnav { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -1094,7 +1105,8 @@ const plansLink = planDoor("See the plans", false);
   import { mountOverview } from "../my-health/views/Overview";
   import { mountBody } from "../my-health/views/Body";
   import { mountDepth } from "../my-health/views/Depth";
-  import { mountHorizon } from "../my-health/views/Horizon.tsx";
+  import { mountHorizon, type HorizonSteps } from "../my-health/views/Horizon.tsx";
+  import { HORIZON_SNAPSHOT, routeOfPage, type HorizonStep } from "../my-health/horizon/pages.ts";
   import { mountFitnessCard } from "../my-health/views/FitnessEntry.tsx";
   import { mountFitnessTest, openTestCheck } from "../my-health/views/FitnessTestAdd.tsx";
   import { accessAnswer, forgetTester, forgetAccess } from "../my-health/horizon/api.ts";
@@ -2659,12 +2671,16 @@ const plansLink = planDoor("See the plans", false);
   actions.step = step;
 
   /** The greeting belongs to a tab's own page; a section's page opens with its own heading. */
-  let headQuiet = false;   // Horizon's set-up is on the page: the greeting is not drawn above it
+  let headQuiet = false;   // a horizon, or its older set-up, is on the page: the greeting is not drawn above it
+  /** The steps of the horizon on the page and the one open (views/Horizon.tsx onSteps); null while none is drawn or one is being set up. */
+  let horizonSteps: HorizonSteps | null = null;
   function paintHead() {
     const tab = activeTabSignal.value, sec = sectionSignal.value;
     const group = tab === "group", settings = tab === "settings";
     const sectionPage = (tab === "overview" || tab === "depth" || tab === "body") && sec !== "all";
-    show("pagehead", !group && !settings && !sectionPage && !(headQuiet && tab === "horizon"));
+    // a horizon's page opens with its own aim: the greeting is not drawn above one, nor while one the last visit knew of is being read
+    const quiet = tab === "horizon" && (headQuiet || (HORIZON_SNAPSHOT && !!person?.self && horizonRemembered.value));
+    show("pagehead", !group && !settings && !sectionPage && !quiet);
     $("tab-overview").toggleAttribute("data-section-open", tab === "overview" && sec !== "all");
   }
   function setTab(t: string) {
@@ -2701,6 +2717,7 @@ const plansLink = planDoor("See the plans", false);
     bar.querySelectorAll<HTMLElement>("[data-tab]").forEach((b) => b.setAttribute("aria-current", b.dataset.tab === t ? "page" : "false"));
     if (group !== wasGroup && people.some((x) => !!x.id)) renderPeople();
     history.replaceState(null, "", hashFor(t, sectionSignal.value));
+    lightHorizon();
   }
   /**
    * Put an address on the page: #overview-movement, #depth-sleep, #body-heart, #horizon-<id>, #settings-plan,
@@ -2747,8 +2764,10 @@ const plansLink = planDoor("See the plans", false);
     b.addEventListener("click", () => {
       const t = (b as HTMLElement).dataset.tab!;
       // a tab's own button lands on its first page; a sub-link below it opens a section
+      if (t === "horizon" && activeTab === "horizon" && location.hash !== "#horizon") step();   // from one of its pages back to the first
       setSectionState("all");
       setTab(t);
+      if (t === "horizon" && activeTab === "horizon") { horizonView.open("#horizon"); lightHorizon(); }
     }));
 
   // ── session ────────────────────────────────────────────────────────────
@@ -4450,6 +4469,8 @@ const plansLink = planDoor("See the plans", false);
   const escH = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
   const horizonOwner = () => !!person && (person.self || person.mine);
   let horizonOff = false;   // the tables are not there yet: no sub-links, the door dimmed
+  /** The list last drawn under Horizon; null until the horizons are first read, so a change of view never draws a link early. */
+  let horizonListDrawn: { id: string; title: string; ends_on: string; done?: boolean }[] | null = null;
   const horizonView = mountHorizon($("horizonroot"), {
     supabase: supabase as any,
     personId: () => person?.id ?? null,
@@ -4460,11 +4481,13 @@ const plansLink = planDoor("See the plans", false);
     goTab: (t) => setTab(t),
     onHorizons: (list) => {
       // on the account's own page, whether there is a horizon to show is kept for the next visit's first paint (known.ts)
-      if (userId && person?.self) { horizonRemembered.value = list.length > 0; remember(userId, { horizon: list.length > 0 }); }
+      if (userId && person?.self) { horizonRemembered.value = list.length > 0; remember(userId, { horizon: list.length > 0 }); paintHead(); }
       drawHorizonSubLinks(list);
       // a coach starts from the goal: the client's open horizon, if the coach has not moved off the Overview meanwhile
       if (proLanding && proLanding === person?.id) { proLanding = ""; if (activeTab === "overview" && list.some((h) => !h.done)) setTab("horizon"); }
     },
+    // the steps of the horizon on the page, under Horizon in the sidebar (horizon/pages.ts HORIZON_SNAPSHOT)
+    onSteps: (steps) => { horizonSteps = steps; drawHorizonSubLinks(horizonListDrawn ?? []); },
     onOff: (off) => { horizonOff = off; dim("horizontab", off); if (off) drawHorizonSubLinks([]); },
   });
   /**
@@ -4490,17 +4513,41 @@ const plansLink = planDoor("See the plans", false);
     setTab("horizon");
     horizonView.open(hash);
     history.replaceState(null, "", hash);
-    $("tabbar").querySelectorAll<HTMLElement>("[data-horizon]").forEach((b) => b.setAttribute("aria-current", `#horizon-${b.dataset.horizon}` === hash ? "page" : "false"));
+    lightHorizon();
   }
-  /** The list last drawn under Horizon; null until the horizons are first read, so a change of view never draws a link early. */
-  let horizonListDrawn: { id: string; title: string; ends_on: string; done?: boolean }[] | null = null;
+  /** The row under Horizon that is the page: the step whose page is open, or the horizon whose own address it is. */
+  function lightHorizon() {
+    const here = activeTab === "horizon", open = here ? horizonSteps?.open ?? null : null, rows = $("tabbar");
+    rows.querySelectorAll<HTMLElement>("[data-horizon-step]").forEach((b) => b.setAttribute("aria-current", b.dataset.horizonStep === open ? "page" : "false"));
+    rows.querySelectorAll<HTMLElement>("[data-horizon]").forEach((b) => b.setAttribute("aria-current", here && !open && `#horizon-${b.dataset.horizon}` === location.hash ? "page" : "false"));
+  }
+  /**
+   * The steps of the horizon on the page, for everyone who has one (the founder, 16 December 2026): the three it was set
+   * with, ticked, and the final assessment with the week it opens in. Each opens as a page of its own. On a phone they
+   * are at the foot of the Snapshot instead (the CSS of `mh-step`; views/Snapshot.tsx StartAndFinish).
+   */
+  function horizonStepRows(): string[] {
+    const tick = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M3 7.5 L6 10.2 L11 4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    return (horizonSteps?.items ?? []).map((i) => `<button type="button" class="mh-sub mh-step" data-tab-for="horizon" data-horizon-step="${escH(i.key)}" data-state="${escH(i.state)}">${i.state === "done" ? tick : '<i aria-hidden="true"></i>'}<span>${escH(i.title)}</span>${i.note ? `<em>${escH(i.note)}</em>` : ""}</button>`);
+  }
+  /** Draw the slot under Horizon, only when what it holds has changed: a row that was pressed keeps the keyboard on it. */
+  let horizonSlotHtml = "";
+  function fillHorizonSlot(rows: string[]) {
+    const slot = $("tabbar").querySelector<HTMLElement>('[data-sub="horizon"]'), html = rows.join("");
+    if (!slot) return;
+    if (html !== horizonSlotHtml) {
+      horizonSlotHtml = html; slot.innerHTML = html;
+      slot.querySelectorAll<HTMLElement>("[data-horizon]").forEach((b) => b.addEventListener("click", () => openHorizon(`#horizon-${b.dataset.horizon}`)));
+      slot.querySelectorAll<HTMLElement>("[data-horizon-step]").forEach((b) => b.addEventListener("click", () => { if (horizonSteps) openHorizon(`#horizon-${routeOfPage(horizonSteps.id, b.dataset.horizonStep as HorizonStep)}`); }));
+    }
+    lightHorizon();
+  }
   function drawHorizonSubLinks(list: { id: string; title: string; ends_on: string; done?: boolean }[]) {
     horizonListDrawn = list;
-    const slot = $("tabbar").querySelector<HTMLElement>('[data-sub="horizon"]');
-    if (!slot) return;
-    if (horizonOff) { slot.innerHTML = ""; return; }
+    if (horizonOff) { fillHorizonSlot([]); return; }
+    const steps = horizonStepRows();
     // no list under Horizon for a founding member, nor in the Member view: the tab alone opens their one horizon (horizon/member.ts HORIZON_LIST_FOR_FOUNDING)
-    if (!horizonListOn.value) { slot.innerHTML = ""; return; }
+    if (!horizonListOn.value) { fillHorizonSlot(steps); return; }
     const short = (t: string) => t.split(",")[0].split(" ").slice(0, 2).join(" ");
     const when = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
     // a horizon read to its date stays in the list, marked done; the next one is set from its page
@@ -4508,8 +4555,7 @@ const plansLink = planDoor("See the plans", false);
     // a new horizon is offered only where one would be started (state.ts horizonSettable): never as a button that is refused
     // and only by the page's own rule (horizon/member.ts newHorizonLink): a member with one under way is not offered another
     if (newHorizonLink({ settable: horizonSettable.value, team: isTeamSignal.value, openCount: list.filter((h) => !h.done).length })) rows.push(`<button type="button" class="mh-sub" data-tab-for="horizon" data-horizon="new">${list.some((h) => !h.done) ? "Set another" : list.length ? "Set the next" : "Set a horizon"}</button>`);
-    slot.innerHTML = rows.join("");
-    slot.querySelectorAll<HTMLElement>("[data-horizon]").forEach((b) => b.addEventListener("click", () => openHorizon(`#horizon-${b.dataset.horizon}`)));
+    fillHorizonSlot([...steps, ...(steps.length && rows.length ? ['<span class="mh-grp">Your horizons</span>'] : []), ...rows]);
   }
   // the plan line under the name opens the sheet (what Pro adds); Settings › Plan and billing opens it too
   const planRoot = document.createElement("div");

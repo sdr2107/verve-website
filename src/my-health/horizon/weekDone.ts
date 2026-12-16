@@ -4,7 +4,7 @@
  *   "I want the weekly exercise minutes flexible - cant force the user to do this - they can do what they can
  *    manage ... no magic number to reach."        and, of steps and strength too: "Yes, no numbers anywhere".
  *
- * Six figures a week, always the same six in the same order: steps a day (and in total), zone 1 minutes, zone 2
+ * Six figures a week, always the same six in the same order: steps in total (and a day), zone 1 minutes, zone 2
  * minutes, zone 3–5 minutes, strength sessions with their minutes, the weekly dose. Each is what the person did, and
  * under it one line beside their OWN last week ("12 more than last week", "Same as last week").
  *
@@ -12,9 +12,11 @@
  * as moderate intensity and Z3-5 as vigorous intensity"). The zones are the app's own split of a logged session
  * (lib/zone2.ts getActivityZoneMinutes, sent as zone1_min, zone2_min, zone3_min): its moderate band IS the zone 2
  * band, zone 3 is the vigorous share above it, zone 1 the light remainder. Verve has three zones; the one above zone 2
- * is what a five-zone watch splits into its zones 3 to 5, hence the name "Zone 3–5". Steps carry the week's total
- * beside the day's average, and strength its minutes beside its sessions, each set beside last week too (the founder,
- * the same day). Nothing here is asked, so nothing is "of",
+ * is what a five-zone watch splits into its zones 3 to 5, hence the name "Zone 3–5". Steps carry the day's average
+ * beside the week's total, and strength its minutes beside its sessions, each set beside last week too (the founder,
+ * the same day). THE TOTAL LEADS since 16 December 2026 ("in this week and past week pages, can we lead with total
+ * steps first and then average steps a day?"): the figure, the bar beside last week and the strips across the weeks
+ * are all the total, and the average follows it. Nothing here is asked, so nothing is "of",
  * "short" or "reached"; that reading of a week is ./simple.ts, kept and not shown (./pages.ts HORIZON_FIVE_STEPS).
  *
  * NOTHING IS COUNTED A SECOND WAY. A whole week is the plan's own reader (./guidePlan.ts doneOf, which the old page
@@ -58,7 +60,7 @@ export const DONE_KEYS_NARROW: DoneKey[] = ["steps", "zone2", "strength"];
 export const DONE_LABEL: Record<DoneKey, string> = { steps: "Steps", zone1: "Zone 1", zone2: "Zone 2", zone3: "Zone 3–5", strength: "Strength", dose: "Weekly dose" };
 /** Each zone in the words of intensity, under its name (the founder, 30 November 2026; see the head of this file). */
 export const DONE_INTENSITY: Partial<Record<DoneKey, string>> = { zone1: "Light intensity", zone2: "Moderate intensity", zone3: "Vigorous intensity" };
-export const DONE_UNIT: Record<DoneKey, string> = { steps: "a day", zone1: "min", zone2: "min", zone3: "min", strength: "sessions", dose: "MET-min" };
+export const DONE_UNIT: Record<DoneKey, string> = { steps: "in total", zone1: "min", zone2: "min", zone3: "min", strength: "sessions", dose: "MET-min" };
 export const NOTHING_YET = "Nothing yet";
 /** The line of the week a horizon is set in: "This week, Mon 23 to Sun 29 Nov, is yours to keep. ..." */
 export const keepWeekLine = (monday: string, sunday: string, tense: "is" | "was" = "is") =>
@@ -79,7 +81,7 @@ const inDays = (d: string, from: string, toExclusive: string) => d >= from && d 
 const strengthMinutes = (person: Person, from: string, toExclusive: string) =>
   dedupeSessions(person.acts).filter((s) => inDays(localDay(s.timestamp), from, toExclusive) && s.activity_type === "strength")
     .reduce((t, s) => t + Math.max(0, Math.round(Number(s.duration_minutes) || 0)), 0);
-const stepCounts = (signals: any[] | null | undefined, from: string, toExclusive: string): number[] =>
+export const stepCounts = (signals: any[] | null | undefined, from: string, toExclusive: string): number[] =>
   (signals ?? []).filter((s) => s?.steps != null && inDays(String(s?.day ?? "").slice(0, 10), from, toExclusive)).map((s) => Number(s.steps));
 const stepDays = (person: Person, from: string, toExclusive: string): number[] => stepCounts(person.signals, from, toExclusive);
 /**
@@ -124,7 +126,8 @@ export function doneBetween(person: Person, from: string, toExclusive: string, w
     zone3: z3 != null ? Math.round(z3) : null, strength: f.strength, strengthMin: strengthMinutes(person, from, toExclusive), dose: f.dose != null ? Math.round(f.dose) : null };
 }
 
-const valueOf = (d: Done | null, key: DoneKey): number | null => (d ? (key === "strength" ? d.strength : d[key]) : null);
+/** The one figure a row leads with, and the one its bar and its strip are drawn from: the steps of a week added up, the sessions of strength, and the minutes or MET-minutes of the rest. */
+export const valueOf = (d: Done | null, key: DoneKey): number | null => (d ? (key === "strength" ? d.strength : key === "steps" ? d.stepsTotal : d[key]) : null);
 
 /**
  * One line beside last week. Null when either side has nothing to say: a figure that has not arrived, or a nought
@@ -134,10 +137,10 @@ export function compareWords(key: DoneKey, now: number | null, before: number | 
   if (now == null || before == null || !(now > 0)) return null;
   const than = thanWhat ?? (whole ? "last week" : "this time last week");
   const d = Math.round(now) - Math.round(before);
-  // steps say "a day", since their total follows; strength says "session", since its minutes follow
-  if (d === 0) return key === "strength" ? `Same sessions as ${than}` : `Same${key === "steps" ? " a day" : ""} as ${than}`;
+  // steps say "in total", since their average follows; strength says "session", since its minutes follow
+  if (d === 0) return key === "strength" ? `Same sessions as ${than}` : `Same${key === "steps" ? " in total" : ""} as ${than}`;
   const noun = key === "strength" ? (Math.abs(d) === 1 ? " session" : " sessions") : "";
-  return `${WRITE[key](Math.abs(d))} ${d > 0 ? "more" : "fewer"}${noun}${key === "steps" ? " a day" : ""} than ${than}`;
+  return `${WRITE[key](Math.abs(d))} ${d > 0 ? "more" : "fewer"}${noun}${key === "steps" ? " in total" : ""} than ${than}`;
 }
 const moreFewer = (now: number | null, before: number | null, write: (n: number) => string, what: string): string | null => {
   if (now == null || before == null) return null;
@@ -146,21 +149,21 @@ const moreFewer = (now: number | null, before: number | null, write: (n: number)
 };
 /**
  * The whole line beside last week: compareWords, and after it the second figure of the two rows that have one (the
- * founder, 30 November 2026): steps in total ("· 2,100 more in total"), strength in minutes ("· 20 more minutes").
+ * founder, 30 November 2026): steps a day ("· 300 more a day"), strength in minutes ("· 20 more minutes").
  */
 export function compareDone(key: DoneKey, now: Done | null, before: Done | null, whole: boolean, thanWhat?: string): string | null {
   const main = compareWords(key, valueOf(now, key), valueOf(before, key), whole, thanWhat);
   if (!main || !now || !before) return main;
-  const also = key === "steps" ? moreFewer(now.stepsTotal, before.stepsTotal, thousands, "in total")
+  const also = key === "steps" ? moreFewer(now.steps, before.steps, thousands, "a day")
     : key === "strength" ? moreFewer(now.strengthMin, before.strengthMin, WRITE.strength, "minutes") : null;
   return also ? `${main} · ${also}` : main;
 }
 
 export type DoneRow = {
   key: DoneKey; label: string;
-  /** "6,900", "64", "2", "610"; null when the figure has not arrived or is a nought. */ figure: string | null;
-  /** "a day", "min", "session" or "sessions", "MET-min". */ unit: string;
-  /** Beside the figure, in the same line: the week's steps in total ("44,800 in total"), the minutes of its strength sessions ("50 min"). */ extra: string | null;
+  /** "48,300", "64", "2", "610"; null when the figure has not arrived or is a nought. */ figure: string | null;
+  /** "in total", "min", "session" or "sessions", "MET-min". */ unit: string;
+  /** Beside the figure, in the same line: the average day's steps ("6,400 a day"), the minutes of its strength sessions ("50 min"). */ extra: string | null;
   /** Under it: "12 more than last week". */ compare: string | null;
 };
 export type DoneWeek = {
@@ -173,7 +176,7 @@ export type DoneWeek = {
 };
 
 const extraOf = (key: DoneKey, now: Done): string | null =>
-  key === "strength" && now.strengthMin > 0 ? `${now.strengthMin} min` : key === "steps" && now.stepsTotal != null ? `${thousands(now.stepsTotal)} in total` : null;
+  key === "strength" && now.strengthMin > 0 ? `${now.strengthMin} min` : key === "steps" && now.steps != null ? `${thousands(now.steps)} a day` : null;
 function rowOf(key: DoneKey, now: Done | null, before: Done | null, whole: boolean, thanWhat?: string): DoneRow {
   const v = valueOf(now, key);
   const has = v != null && v > 0;
@@ -217,7 +220,7 @@ export function weekDone(a: { horizon: HorizonLike; person: Person; today: strin
   return { from, to: span.to, week: span.week, weeks, arrived: here, whole, rows, line };
 }
 
-export type PastCell = { key: DoneKey; label: string; /** "6,900", "64", "2"; null when the figure is not on file. */ text: string | null; /** Beside it: the minutes of the week's strength sessions ("50 min"). */ extra: string | null };
+export type PastCell = { key: DoneKey; label: string; /** "48,300", "64", "2"; null when the figure is not on file. */ text: string | null; /** Beside it: the minutes of the week's strength sessions ("50 min"). */ extra: string | null };
 export type PastDoneWeek = {
   from: string; to: string; week: number; /** "Mon 30 Nov to Sun 6 Dec" */ dates: string;
   cells: PastCell[];
@@ -329,7 +332,7 @@ export function finalLine(e: Pick<EndedWeek, "last" | "lastBegins" | "weeks">, t
   return null;
 }
 
-/** A row's figure as one phrase, for a line of text: "6,400 a day · 44,800 in total", "2 sessions · 50 min", "None". Null where the row has no figure. */
+/** A row's figure as one phrase, for a line of text: "44,800 in total · 6,400 a day", "2 sessions · 50 min", "None". Null where the row has no figure. */
 export const figureWords = (r: DoneRow): string | null => (r.figure == null ? null : `${[r.figure, r.unit].filter(Boolean).join(" ")}${r.extra ? ` · ${r.extra}` : ""}`);
 
 /**
