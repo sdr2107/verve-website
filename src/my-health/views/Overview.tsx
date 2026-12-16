@@ -29,10 +29,11 @@
 import { render } from "preact";
 import { derived, person, section, setSection, openMarkerKey, openRange, openYear, focusTile, fitUnit, setFitUnit, latestRead, horizons, openOverTime, actions, guideShown, CARD_KEYS, type CardKey } from "../state.ts";
 import { horizonLinesByCard, toTarget } from "../horizon/derive.ts";
+import { stepsADay } from "../horizon/weekDone.ts";
 import { arrivalsOf, dropUnsent, leftOff, ROW_READING } from "../derive/arrivals.ts";
 import { LANE_FOR } from "../derive/timeline.ts";
 import { STORY } from "../../data/story.ts";
-import { addDays, daysBetween, dayWord, esc, fmt1, fmtDay, fmtSleepMin, mondayOf, monthOf, plural, round0, todayStr } from "../derive/format.ts";
+import { addDays, daysBetween, dayWord, esc, fmt1, fmtDay, fmtSleepMin, mondayOf, monthOf, plural, readingDay, round0, todayStr } from "../derive/format.ts";
 import { labRowsFrom, methodLabel, MAXIMAL } from "../derive/markers.ts";
 import { activitySummary, actsByDay, fitnessSummary, doseReason, storeOf } from "../derive/activity.ts";
 import { bodyHeadline, bodyListOf } from "../derive/body.ts";
@@ -140,7 +141,7 @@ function cardsOf(d: NonNullable<typeof derived.value>, self: boolean, unit: "met
     ];
     cards.push({
       key: "vitals", title: "Vitals", figure: r?.latest != null ? String(r.latest) : DASH, unit: r?.latest != null ? "bpm resting" : "no resting rate yet", band, rows,
-      more: [{ label: "Resting heart rate", value: r?.latest != null ? String(r.latest) : DASH, unit: "bpm", note: r?.latestDay ? (r.latestDay === today ? "this morning" : dayWord(r.latestDay)) : "" }],
+      more: [{ label: "Resting heart rate", value: r?.latest != null ? String(r.latest) : DASH, unit: "bpm", note: r?.latestDay ? (r.latestDay === today ? "this morning" : readingDay(r.latestDay, today)) : "" }],
       writer: store, markers: CARD_MARKERS.vitals,
       heading: r?.latest != null ? `${r.latest} bpm resting, ${band.text.toLowerCase()}` : "No resting heart rate yet",
       eyebrow: `Vitals · ${r?.latestDay ? longDay(r.latestDay) : "the mornings"}`,
@@ -165,7 +166,7 @@ function cardsOf(d: NonNullable<typeof derived.value>, self: boolean, unit: "met
     ];
     if (st) rows.push({ label: "Deep · REM", value: `${st.deep != null ? fmtHMin(st.deep) : DASH} · ${st.rem != null ? fmtHMin(st.rem) : DASH}`, note: "this writer stages" });
     cards.push({
-      key: "sleep", title: "Sleep", figure: sl ? fmtHMin(sl.min) : DASH, unit: sl ? (sl.day === today ? "last night" : `night of ${dayWord(sl.day)}`) : "no night yet", band, rows,
+      key: "sleep", title: "Sleep", figure: sl ? fmtHMin(sl.min) : DASH, unit: sl ? (sl.day === today ? "last night" : `night of ${readingDay(sl.day, today)}`) : "no night yet", band, rows,
       more: [{ label: "Usual, 30 nights", value: usual != null ? fmtHMin(usual) : DASH }, { label: "Short nights, of 30", value: heart ? `${heart.sleep.shortNights} of ${heart.sleep.nights}` : DASH }],
       writer: sl ? `${store} · ${st ? "stages from this writer" : "no stages from this writer"}` : store, markers: CARD_MARKERS.sleep,
       heading: sl ? `${fmtHMin(sl.min)} last night, ${band.text.toLowerCase()}` : "No night on file",
@@ -195,7 +196,7 @@ function cardsOf(d: NonNullable<typeof derived.value>, self: boolean, unit: "met
     if (lastAct?.effort) rows.push({ label: "Last session's effort", value: sentence(String(lastAct.effort)), note: lastAct.effort_source === "apple" ? "the wearable's rating" : lastAct.effort_source === "manual" ? "yours" : "estimated" });
     cards.push({
       key: "exertion", title: "Exertion", figure: d.synced ? String(n) : DASH, unit: d.synced ? `session${n === 1 ? "" : "s"} this week` : "nothing from the app yet",
-      band: !d.synced ? { text: "Cloud sync in the app fills this in", tone: "neutral" } : n === 0 ? { text: lastDay ? `Last session ${dayWord(lastDay)}` : "No session on file", tone: "neutral" } : { text: `Last ${dayWord(lastDay)}${act?.perWeek ? ` · ${Math.round(act.perWeek)} a week ${you} usual` : ""}`, tone: "neutral" },
+      band: !d.synced ? { text: "Cloud sync in the app fills this in", tone: "neutral" } : n === 0 ? { text: lastDay ? `Last session ${readingDay(lastDay, today)}` : "No session on file", tone: "neutral" } : { text: `Last ${readingDay(lastDay, today)}${act?.perWeek ? ` · ${Math.round(act.perWeek)} a week ${you} usual` : ""}`, tone: "neutral" },
       rows, more: [], writer: store, markers: CARD_MARKERS.exertion,
       heading: d.synced ? `${plural(n, "session")} this week so far` : "No sessions from the app yet",
       eyebrow: `Exertion · Monday ${dayMonth(monday)} to today`,
@@ -211,7 +212,9 @@ function cardsOf(d: NonNullable<typeof derived.value>, self: boolean, unit: "met
     const strength = tw?.dose_basis === "app" ? tw.strength_sessions : (tw?.strength_sessions ?? null);
     const bg = backgroundOf(d.signals, monday, today, writer);
     const bgText = tw?.dose_basis === "app" && tw.background_min_avg != null ? { value: round0(tw.background_min_avg), unit: "min a day", note: "" } : bg.minutes != null ? { value: round0(bg.minutes), unit: "min a day", note: "" } : { value: DASH, unit: "", note: bg.words };
-    const steps = heart?.steps.avg ?? null;
+    // Steps a day for the week this page names, Monday to today, as Horizon reads the same week (weekDone.ts
+    // stepsADay). It was the last seven days (heart.steps.avg): a second "steps a day" for one week.
+    const steps = stepsADay(d.signals, monday, addDays(today, 1));
     const stepsWriter = latestWith(d.signals, "steps_source", today)?.steps_source ?? null;
     const daysIn = Math.min(7, daysBetween(monday, today) + 1), toGo = 7 - daysIn;
     const band: Card["band"] = dose == null ? { text: sentence(reason || "no sessions logged"), tone: "neutral" }
@@ -222,7 +225,7 @@ function cardsOf(d: NonNullable<typeof derived.value>, self: boolean, unit: "met
       { label: "Zone 2 · Zone 3", value: zones.z2 != null || zones.z3 != null ? `${zones.z2 != null ? round0(zones.z2) : DASH} · ${zones.z3 != null ? round0(zones.z3) : DASH}` : DASH, unit: zones.z2 != null || zones.z3 != null ? "min" : "", note: zones.z2 == null && zones.z3 == null ? "the app writes the zones on its next sync" : zones.z3 == null ? "zone 3 comes with the app's next sync" : "" },
       { label: "Strength", value: strength != null ? String(strength) : DASH, unit: strength != null ? `session${strength === 1 ? "" : "s"}` : "", note: strength == null ? "none logged" : "" },
       { label: "Background movement", value: bgText.value, unit: bgText.unit, note: bgText.note },
-      { label: "Steps", value: steps != null ? steps.toLocaleString() : DASH, unit: steps != null ? "a day" : "", note: steps == null ? "no steps in the store" : "" },
+      { label: "Steps", value: steps != null ? steps.toLocaleString() : DASH, unit: steps != null ? "a day" : "", note: steps != null ? "" : heart?.steps.latest ? "none this week yet" : "no steps in the store" },
     ];
     const writers = tw?.dose_basis === "app" ? `counted by the app · ${plural(tw!.workouts, "session")}` : tw?.dose_basis === "browser" ? `${tw.writers.join(" + ")} · ${plural(tw.workouts, "session")}, one row each${d.synced ? " · the app writes this week on its next sync" : ""}` : d.synced ? "the app writes the week on its next sync" : "Any wearable that writes workouts to the phone's health store";
     cards.push({
@@ -616,7 +619,7 @@ function Tile({ m, i, on, out, onTap }: { m: Marker; i: number; on: boolean; out
       <span class={`t-figure-row ${l ? (out ? "text-caution" : "text-text") : "text-text-3"}`}>
         {t ? t.headline : l ? (m.pointLabel ? m.pointLabel(l) : m.fmt(l.v)) : DASH}{l && m.unit ? <> <span class="t-unit">{m.unit}</span></> : null}
       </span>
-      <span class="t-caption text-text-3">{t ? t.sub : l ? (l.d === todayStr() ? "today" : dayWord(l.d)) : "not read yet"}</span>
+      <span class="t-caption text-text-3">{t ? t.sub : l ? (l.d === todayStr() ? "today" : readingDay(l.d, todayStr())) : "not read yet"}</span>
     </button>
   );
 }

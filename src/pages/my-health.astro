@@ -1080,7 +1080,8 @@ const plansLink = planDoor("See the plans", false);
   import { type SecKey, type Rng, type Pt2, type Marker, type Drawn, SEC_META, SEC_ORDER, RANGE_LABEL, SHELVES, ownBand, weightSeries, sppbSeries, drawnFor, chartSvg, alongsideHtml, workoutsListHtml } from "../my-health/derive/lenses";
   import { derivePerson, type PersonData } from "../my-health/derive/person";
   import { rereadDue } from "../my-health/derive/asOf";
-  import { labsJudged, SECTIONS, SECTION_ORDER, searchTermsOf, landsAll, dateHay } from "../my-health/derive/labs";
+  import { SECTIONS, SECTION_ORDER, searchTermsOf, landsAll, dateHay } from "../my-health/derive/labs";
+  import { bodyOutsideCount } from "../my-health/derive/body";
   import { effect } from "@preact/signals";
   import { mountTeamPage } from "../my-health/views/TesterPanel.tsx";
   import { mountOfferPage, loadOffer, forgetOffer } from "../my-health/views/Offer.tsx";
@@ -3573,7 +3574,8 @@ const plansLink = planDoor("See the plans", false);
   // them: the Labs tab's count, the empty card, the goto buttons, the
   // sidebar's lit section and the hash.
   function renderGlance() {
-    const { outside } = labsJudged(allLabs);
+    // the Body page's own count (derive/body bodyOutsideCount): the app's list against the app's bands
+    const outside = bodyOutsideCount(derived);
     setTabCount("body", outside ? `${outside} outside` : "", outside ? "text-caution" : "text-text-3");
     show("emptycard", !allLabs.length && !allWeeks.length && !syncSignals.length);
     wireGoto();

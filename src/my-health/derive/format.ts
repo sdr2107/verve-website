@@ -10,6 +10,15 @@ export const fmtDay = (d: string) =>
   new Date(d + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 export const dayOf = (iso: string) => fmtDay(String(iso).slice(0, 10));
 export const dayWord = (d: string) => new Date(d + "T00:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric" });
+/**
+ * The day of a latest reading, written beside its figure. Within the month today is in, the day and its weekday
+ * ("10 Thu"), as before. From another month, the day and the month ("21 Sep"), with the year when it is another
+ * year: a tile that said "21 Mon" for a reading of 21 September read as this month's (the founder's recording,
+ * 11 December 2026).
+ */
+export const readingDay = (d: string, today: string) =>
+  d.slice(0, 7) === today.slice(0, 7) ? dayWord(d)
+    : new Date(d + "T00:00:00").toLocaleDateString(undefined, d.slice(0, 4) === today.slice(0, 4) ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" });
 export const monthOf = (d: string) => new Date(d + "T00:00:00").toLocaleDateString(undefined, { month: "short" });
 export const monthYearOf = (d: string) => new Date(d + "T00:00:00").toLocaleDateString(undefined, { month: "short", year: "numeric" });
 export const addDays = (d: string, n: number) => { const x = new Date(d + "T00:00:00"); x.setDate(x.getDate() + n); return x.toLocaleDateString("en-CA"); };
