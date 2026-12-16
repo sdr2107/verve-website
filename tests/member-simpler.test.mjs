@@ -47,6 +47,8 @@ test("the people menu, the My health / Clients switch and the share line: the sa
   assert.match(space, /!peopleOn\.value\) return null;/);
   const head = people.slice(people.indexOf("export function PersonHead"), people.indexOf("export function TabHead"));
   assert.ok(head.indexOf("if (!peopleOn.value) return null;") < head.indexOf("ownerLine("), "the shared-with line is not drawn");
+  // and its place in the left column goes with it: kept, it was an empty band over "Your page" (the founder, 16 December 2026)
+  assert.match(page, /\$\("peoplewrap"\)\.classList\.toggle\("hidden", !peopleOn\.value\);/);
   // a switch to Member view while another page is open goes back to the account's own
   assert.match(page, /if \(peopleOn\.value\) return;[\s\S]{0,260}actions\.person\("health"\)/);
 });

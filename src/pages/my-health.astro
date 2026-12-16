@@ -4596,6 +4596,8 @@ const plansLink = planDoor("See the plans", false);
   // PEOPLE_FOR_FOUNDING): a switch to that view while someone else's page, a client's or Everyone is open goes back to the
   // account's own page, which is the only one a member has
   effect(() => {
+    // the menu's place in the left column goes with it: kept, it was an empty band over "Your page" (the founder, 16 December 2026)
+    $("peoplewrap").classList.toggle("hidden", !peopleOn.value);
     if (peopleOn.value) return;
     const self = people.find((x) => x.self);
     if (spaceSignal.value === "clients" || activeTab === "group" || (self && person && person.id !== self.id)) quietly(() => actions.person("health"));
