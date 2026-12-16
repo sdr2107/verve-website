@@ -34,6 +34,11 @@
  * differently, so where the device that wrote the nights changed between the two stretches none of the three is
  * compared: a new watch is not progress. Longer sleep counts as ahead only from a start of under 7 hours.
  *
+ * ONLY FULL DAYS ARE COMPARED (the founder, 16 December 2026; ./sentDays.ts has the rule and his words). The totals are
+ * every day that arrived. The climb's difference is taken at the last full day and says so ("+52 min by Tue"), its line
+ * stops at the last day the phone sent, a stretch nothing has arrived for says nothing (never "None"), and a week is one
+ * of the finished weeks of "Ahead" once all of it has arrived: half a week would pull the average down.
+ *
  * MONDAY'S EMAIL opens with the same three figures and the same totals (leadOf, below); the horizon function copies this
  * file (METTracker tools/sync-horizon-web.sh).
  *
@@ -42,7 +47,8 @@
 import { addDays, daysBetween, mondayOf } from "../derive/format.ts";
 import { dayMonthLong, horizonSpans, weekdayDayMonth, type HorizonLike, type Person } from "./derive.ts";
 import { arrived } from "./midweek.ts";
-import { DONE_LABEL, doneBetween, stepCounts, type Done } from "./weekDone.ts";
+import { comparedDays, countedLine, countedTo } from "./sentDays.ts";
+import { DONE_LABEL, besideBefore, doneBetween, stepCounts, type Done } from "./weekDone.ts";
 import { DAYS_AGREE_WITHIN, gainLabel, weekDays } from "./weekGraphs.ts";
 
 const n = (x: number) => Math.round(x).toLocaleString("en-GB");
@@ -97,12 +103,12 @@ const sessionsOf = (ds: (Done | null)[]) => ds.reduce((t, d) => t + (d?.strength
 export type Phase = "before" | "day-one" | "first-week" | "weeks" | "over";
 const phaseOf = (p: Place): Phase => (p.begins ? "before" : p.over ? "over" : p.day === 1 ? "day-one" : (p.day ?? 0) <= 7 ? "first-week" : "weeks");
 
-function sumsOf(ds: (Done | null)[], now: Done | null, when: "today" | "this week" | null, dayOne: boolean): Sum[] {
+function sumsOf(ds: (Done | null)[], now: Done | null, when: "today" | "this week" | null, dayOne: boolean, /** The phone is no more than a day behind: only then is a nought a "None", and not a day still on its way. */ sure: boolean): Sum[] {
   const sessions = sessionsOf(ds);
   return SUM_KEYS.map((key) => {
     const total = sumOf(ds, key), more = amount(now, key);
     // on the first day the total IS what today added, so it is not said twice; and a nought then is a beginning, not a "None"
-    const add = !when ? null : dayOne ? (total > 0 ? "so far today" : null) : more > 0 ? `+${n(more)} ${when}` : `None ${when}`;
+    const add = !when ? null : dayOne ? (total > 0 ? "so far today" : null) : more > 0 ? `+${n(more)} ${when}` : sure ? `None ${when}` : null;
     return { key, label: SUM_LABEL[key], sub: key === "strength" ? (sessions ? `${sessions} ${plural(sessions, "session")}` : "") : INTENSITY[key] ?? "", total, unit: SUM_UNIT[key], add, added: dayOne ? total > 0 : more > 0 };
   });
 }
@@ -172,13 +178,17 @@ export type Ahead = {
 /** Where the figures are the reader's own, "you"; on a page someone else reads, the horizon. */
 const WHO = (you: boolean) => ({ started: you ? "before you started" : "before the start", began: you ? "where you began" : "the start", begin: you ? "Where you begin" : "The start", first: you ? "your first week" : "the first week", far: you ? "how far ahead you are" : "how far ahead it is" });
 
+/** The numbered weeks that are over and have arrived whole. */
+const finishedOf = (ws: Week[], person: Person, today: string): Week[] => ws.filter((w) => w.to < today && comparedDays(person, w.from, w.to).to === w.to);
 function aheadOf(h: HorizonLike, person: Person, today: string, over: boolean, you: boolean): Ahead {
-  const w = WHO(you), ws = numbered(h), finished = ws.filter((x) => x.to < today);
+  const w = WHO(you), ws = numbered(h), finished = finishedOf(ws, person, today);
   const four = weeksBefore(h, person), own = four.length === 0;
   // with nothing on file from before, the first finished week is the start, and the weeks after it are what is set beside it
   const base = averageOf(person, own ? finished.slice(0, 1) : four), later = own ? finished.slice(1) : finished;
   const turns = (own ? ws[1] : ws[0])?.to ?? null;
-  const from = turns && today <= turns ? `From ${weekdayDayMonth(addDays(turns, 1))} this shows ${w.far}.` : null;
+  const from = !turns || later.length ? null : today <= turns ? `From ${weekdayDayMonth(addDays(turns, 1))} this shows ${w.far}.`
+    // the week is over and the phone has not sent all of it
+    : you ? `Open Verve on your phone to see ${w.far}.` : `Once the whole of week ${own ? 2 : 1} has arrived this shows ${w.far}.`;
   const now = later.length ? averageOf(person, later) : null;
   const weeksWord = four.length === 1 ? `the week ${w.started}` : `the ${four.length} weeks ${w.started}`;
   if (!base || !now) {
@@ -198,7 +208,7 @@ function aheadOf(h: HorizonLike, person: Person, today: string, over: boolean, y
     if (ahead) rows.push({ key, label: AHEAD_LABEL[key], now: a, before: b, figure: figureOf(key, a), unit: unitOf(key, a), gap: gapOf(key, gap) });
     else left.push(/^Zone/.test(AHEAD_LABEL[key]) ? AHEAD_LABEL[key] : lower(AHEAD_LABEL[key]));
   }
-  const avg = own ? "An average week since" : over ? `An average week of the ${ws.length}` : "An average week so far";
+  const avg = own ? "An average week since" : over && finished.length === ws.length ? `An average week of the ${ws.length}` : "An average week so far";
   return { kind: "ahead", title: rows.length ? `Ahead of ${w.began}` : `Beside ${w.began}`, line: `${avg}, beside ${own ? w.first : weeksWord}.`, begin: [], rows, notYet: left.length ? `Not ahead yet: ${left.join(", ")}.` : null };
 }
 
@@ -206,9 +216,10 @@ function aheadOf(h: HorizonLike, person: Person, today: string, over: boolean, y
 
 export type ClimbWeek = { week: number; /** Its zone 2 and zone 3–5 minutes; null for a week still to come. */ minutes: number | null; now: boolean };
 export type LongClimb = {
-  /** Zone 2 and zone 3–5 minutes added up at the end of each day so far, and zone 2's share of it. */ all: number[]; zone2: number[];
+  /** Zone 2 and zone 3–5 minutes added up at the end of each day so far, to the last that has arrived, and zone 2's share of it. */ all: number[]; zone2: number[];
   total: number;
-  /** Beside the pace before, today included; null with no pace to set it beside, and until a minute has been done. */ delta: number | null;
+  /** Beside the pace before, at the last full day; null with no pace to set it beside, and until a minute has been done by then. */ delta: number | null;
+  /** "by Tue", after that difference; null where the line stops on the day it is taken. */ by: string | null;
   /** The weeks the chart holds. */ shown: ClimbWeek[];
   /** Minutes a day of an average week before Start: the dashed line. Null when there is none. */ pace: number | null;
   /** What the dashed line is, for the key. */ paceWord: string;
@@ -224,22 +235,24 @@ function daysTo(figure: number, days: number[]): number[] {
   return days.map(() => figure / Math.max(1, days.length));
 }
 function longClimb(h: HorizonLike, person: Person, today: string, done: (Done | null)[], place: Place, you: boolean): LongClimb {
-  const ws = numbered(h).filter((w) => w.from <= today);
+  const ws = numbered(h).filter((w) => w.from <= today), last = today < h.ends_on ? today : h.ends_on, sent = countedTo(person, last);
   const all: number[] = [], zone2: number[] = [];
   let a = 0, b = 0;
   ws.forEach((w, i) => {
-    const shown = Math.min(7, daysBetween(w.from, today) + 1), days = weekDays(person, w.from, shown).values;
+    const shown = Math.max(0, Math.min(7, daysBetween(w.from, sent) + 1)), days = weekDays(person, w.from, shown).values;
     const z2 = daysTo(amount(done[i], "zone2"), days.zone2), z3 = daysTo(amount(done[i], "zone3"), days.zone3);
     z2.forEach((v, j) => { b += v; a += v + z3[j]; zone2.push(b); all.push(a); });
   });
   const four = weeksBefore(h, person), own = !four.length;
-  const base = averageOf(person, own ? ws.filter((w) => w.to < today).slice(0, 1) : four);
+  const base = averageOf(person, own ? finishedOf(ws, person, today).slice(0, 1) : four);
   const pace = base && base.zone2 != null && base.zone3 != null ? (base.zone2 + base.zone3) / 7 : null;
   const total = sumOf(done, "zone2") + sumOf(done, "zone3"), window = windowOf(ws.length, place.weeks);
+  // beside the pace at the end of the last full day: part of a day against a whole day's pace is behind by the hour it is read
+  const c = ws.length ? comparedDays(person, ws[0].from, last, today) : null, k = c?.to ? Math.min(all.length, daysBetween(ws[0].from, c.to) + 1) : 0, by = k > 0 ? Math.round(all[k - 1]) : 0;
   const minutes = done.map((d) => amount(d, "zone2") + amount(d, "zone3"));
   return {
-    all, zone2, total, pace, delta: pace != null && total > 0 ? total - Math.round(pace * all.length) : null,
-    shown: Array.from({ length: window }, (_, i) => ({ week: i + 1, minutes: i < ws.length ? minutes[i] : null, now: !place.over && i === ws.length - 1 })),
+    all, zone2, total, pace, delta: pace != null && by > 0 ? by - Math.round(pace * k) : null, by: k < all.length ? c!.by : null,
+    shown: Array.from({ length: window }, (_, i) => ({ week: i + 1, minutes: i < ws.length && ws[i].from <= sent ? minutes[i] : null, now: !place.over && i === ws.length - 1 })),
     paceWord: own ? (you ? "The pace of your first week" : "The pace of the first week") : you ? "Your pace before you started" : "The pace before the start",
     top: Math.max(total, (pace ?? 0) * window * 7, 1) * 1.04,
   };
@@ -255,16 +268,18 @@ export type Snapshot = {
   climbTitle: string;
   ahead: Ahead;
 };
+/** What "added up" says was added, and since when; nothing where no day since then has arrived yet. */
+const since = <T extends string>(when: T, from: string, person: Person, today: string): T | null => (countedTo(person, today) >= from ? when : null);
 /** Everything the Snapshot shows, from one person and one day. `you`: the page is read by the horizon's owner. */
 export function snapshotOf(a: { horizon: HorizonLike; person: Person; today: string; you?: boolean }): Snapshot {
   const { horizon: h, person, today } = a, you = a.you !== false;
   const place = placeOf(h, today), phase = phaseOf(place);
-  const ahead = aheadOf(h, person, today, place.over, you);
+  const ahead = aheadOf(h, person, today, place.over, you), sure = countedLine(person, today, today, you) == null;
   const whole = (from: string) => doneBetween(person, from, addDays(from, 7), true);
   if (phase === "before") {
     // the week the horizon was set in, whole from its Monday: the week "This week" shows (./weekDone.ts weekDone)
     const week = whole(mondayOf(new Date(today + "T00:00:00"))), day = doneBetween(person, today, addDays(today, 1), false);
-    return { place, phase, title: "This week so far", line: `${you ? "Yours to keep. " : ""}${place.begins}, and the adding up starts with it.`, sums: sumsOf([week], day, "today", false), climb: null, climbTitle: "", ahead };
+    return { place, phase, title: "This week so far", line: `${you ? "Yours to keep. " : ""}${place.begins}, and the adding up starts with it.`, sums: sumsOf([week], day, since("today", today, person, today), false, sure), climb: null, climbTitle: "", ahead };
   }
   const done = numbered(h).filter((w) => w.from <= today).map((w) => whole(w.from));
   const first = phase === "day-one" || phase === "first-week";
@@ -272,7 +287,7 @@ export function snapshotOf(a: { horizon: HorizonLike; person: Person; today: str
   const climb = longClimb(h, person, today, done, place, you);
   return {
     place, phase, title: phase === "day-one" ? "Counting from today" : phase === "over" ? `Added up over ${you ? "your" : "the"} ${place.weeks} weeks` : `Added up since ${you ? "you started" : "the start"}`, line: null,
-    sums: sumsOf(done, now, phase === "over" || place.week == null ? null : first ? "today" : "this week", phase === "day-one"),
+    sums: sumsOf(done, now, phase === "over" || place.week == null ? null : first ? since("today", today, person, today) : since("this week", mondayOf(new Date(today + "T00:00:00")), person, today), phase === "day-one", sure),
     climb, climbTitle: climb.total > 0 ? (phase === "over" ? `${you ? "Your" : "The"} climb` : `${you ? "Your" : "The"} climb so far`) : `${you ? "Your" : "The"} climb starts here`, ahead,
   };
 }
@@ -284,6 +299,7 @@ export const LEAD_KEYS: LeadKey[] = ["steps", "dose", "strength"];
 export type LeadFigure = { key: LeadKey; label: string; /** "60,550" */ figure: string; /** "min", or nothing. */ unit: string; /** Beside the week before: "+5,250", "−40", "same". Null when that week is not on file. */ gap: string | null; more: boolean };
 export type Lead = {
   /** The week that ended, in the three figures the Snapshot leads with. */ week: LeadFigure[];
+  /** The days `gap` is about, where the app had not sent the week to its end in full: "Mon to Sat". Null when it is the whole week. */ days: string | null;
   /** "Counted up to Friday 11 December." when the app has not sent the days after it; null when the week is all there. */ upto: string | null;
   soFar: {
     /** Finished weeks, and how many there are. */ done: number; weeks: number;
@@ -295,16 +311,20 @@ export type Lead = {
 export function leadOf(a: { horizon: HorizonLike; person: Person; weekStart: string }): Lead | null {
   const { horizon: h, person, weekStart } = a, next = addDays(weekStart, 7), sunday = addDays(weekStart, 6);
   if (h.starts_on.slice(0, 10) > sunday || h.ends_on < weekStart || !arrived(person, weekStart, next)) return null;
-  const now = doneBetween(person, weekStart, next, true), before = doneBetween(person, addDays(weekStart, -7), weekStart, true);
+  const now = doneBetween(person, weekStart, next, true);
   if (!now) return null;
+  // the days that arrived in full, beside the same days a week earlier: the whole of both weeks where all of it did
+  const c = comparedDays(person, weekStart, sunday), [full, before] = besideBefore(person, weekStart, c, c.to === sunday, now);
   const ws = numbered(h), ended = ws.filter((w) => w.to <= sunday), done = ended.map((w) => doneBetween(person, w.from, addDays(w.to, 1), true));
-  const last = (person.signals ?? []).map(dayOf).filter((d) => d >= weekStart && d <= sunday).sort().pop() ?? null;
+  const last = countedTo(person, sunday);
   return {
     week: LEAD_KEYS.map((key) => {
-      const v = amount(now, key), gap = before ? v - amount(before, key) : null;
+      // a figure whose full days hold none of it is set beside nothing: what there is of it came after them
+      const v = amount(now, key), part = amount(full, key), gap = before && (part > 0 || v === 0) ? part - amount(before, key) : null;
       return { key, label: SUM_LABEL[key], figure: n(v), unit: SUM_UNIT[key], gap: gap == null ? null : gainLabel(gap), more: (gap ?? 0) > 0 };
     }),
-    upto: last && last < sunday ? `Counted up to ${weekdayDayMonth(last)}.` : null,
+    days: before ? c.days : null,
+    upto: last < sunday ? `Counted up to ${weekdayDayMonth(last)}.` : null,
     soFar: {
       done: ended.length, weeks: ws.length, sums: ended.length ? LEAD_KEYS.map((key) => ({ key, figure: n(sumOf(done, key)), unit: SUM_UNIT[key] })) : [],
       line: ended.length ? `The same three, added up since ${dayMonthLong(ws[0].from)}.` : `Week 1 starts on ${weekdayDayMonth(ws[0]?.from ?? h.starts_on)}.`,

@@ -64,6 +64,7 @@ import { NO_SESSIONS, headLine, sessionRows, type SessionRow } from "../horizon/
 import { STEADY_FEEL, heartSource, type Heart } from "../horizon/heartBand.ts";
 import { HORIZON_HOME, HORIZON_SNAPSHOT, HORIZON_TABS, HORIZON_WEEK_GRAPHS, isTab, type HorizonStep, type HorizonTab } from "../horizon/pages.ts";
 import { pastGraph, thisWeekGraph } from "../horizon/weekGraphs.ts";
+import { countedLine } from "../horizon/sentDays.ts";
 import { placeOf, snapshotOf } from "../horizon/snapshot.ts";
 import { HORIZON_CARD, HorizonTabs, HorizonTop, SnapshotCards, StartAndFinish, StepTop } from "./Snapshot.tsx";
 import { PastWeekGraphs, ThisWeekGraphs } from "./WeekGraphs.tsx";
@@ -778,6 +779,8 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, page, g
   const strips = useMemo(() => (HORIZON_WEEK_GRAPHS && person && open === "weeks" && tab === "past" ? pastGraph({ horizon: h, person, today }) : null), [person, h, today, open, tab]);
   const past = useMemo(() => (!HORIZON_WEEK_GRAPHS && person && open === "weeks" && tab === "past" ? pastDone({ horizon: h, person, today }) : []), [person, h, today, open, tab]);
   const weekLine = week ? pageWeekLine(week, h.starts_on) : null;
+  // "Counted up to Monday 14 December. Open Verve on your phone to add the rest.": only while the phone is more than a day behind (horizon/sentDays.ts)
+  const counted = useMemo(() => (person && open === "weeks" ? countedLine(person, today, today < h.ends_on ? today : h.ends_on, owner) : null), [person, h, today, open, owner]);
   const [openWeek, setOpenWeek] = useState<number | null>(null);
   const body = bodyRows(h.targets, aim);
   // the three figures as kept, for the scales: where each started, its target, and its end once written
@@ -1024,6 +1027,8 @@ export function FiveHorizon({ sb, h, person, today, owner, self, userId, page, g
             </HorizonTop>
             <HorizonTabs tab={tab} goTab={go} />
             <div class={BELOW} data-five="below">
+              {/* where the counting stops, while the phone is more than a day behind; a week with nothing in it says so itself */}
+              {counted && tab !== "plan" && !(tab === "now" && week && !week.arrived) ? <p class="m-0 text-[13px] leading-snug text-text" data-five="counted">{counted}</p> : null}
               {tab === "snapshot" ? (
                 <div class="flex flex-col gap-4" data-five="snapshot">
                   {snap ? <SnapshotCards s={snap} onFinal={finalWaiting ? () => go("final") : null} again={aim && states.final === "ahead" ? `Fitness, waist and hip are measured again in week ${place.weeks}.` : null} /> : <p class={small}>The figures cannot be shown yet.</p>}

@@ -44,6 +44,11 @@
  * drawn only where its days add up to its figure, the climb only where both training zones' do, the dashed line of
  * the week before only where THAT week's days add up to its own figures, and one line names what is left out.
  *
+ * ONLY FULL DAYS ARE SET SIDE BY SIDE (the founder, 16 December 2026; ./sentDays.ts). The bars, the dose's difference and
+ * the climb's are of the days weekDone.ts compares, and where those are fewer than the days counted the drawing names
+ * them ("Last week, Mon to Tue"; "+30 by Tue"), since the figure it stands beside holds more. A day the phone has not
+ * sent is drawn as a day still to come.
+ *
  * Pure, no DOM, no fetch; tests/week-graphs.test.mjs runs it under node.
  */
 import { addDays, daysBetween, localDay } from "../derive/format.ts";
@@ -51,8 +56,9 @@ import PLAN_RULES from "../../data/plan-rules.ts";
 import ASCENT from "../../data/weekly-ascent.ts";
 import { countedFigures, daysWords, dedupeSessions, horizonSpans, lastCompleteMonday, weekFigures, type HorizonLike, type Person } from "./derive.ts";
 import { arrived } from "./midweek.ts";
+import { countedTo } from "./sentDays.ts";
 import { sessionRows, type SessionRow } from "./simple.ts";
-import { DONE_KEYS, DONE_LABEL, doneBetween, valueOf, weekEnded, type Done, type DoneKey, type DoneRow, type DoneWeek, type EndedWeek } from "./weekDone.ts";
+import { DONE_KEYS, DONE_LABEL, besideBefore, doneBetween, valueOf, weekEnded, type Done, type DoneKey, type DoneRow, type DoneWeek, type EndedWeek } from "./weekDone.ts";
 
 /** The five that are drawn day by day, in the page's order. The weekly dose is the bar above them. */
 export type DayKey = "steps" | "zone1" | "zone2" | "zone3" | "strength";
@@ -113,20 +119,20 @@ export type Climb = {
   /** Whether each day drawn added any minutes: a day that did carries a dot. */ trained: boolean[];
   /** The week before added up over its seven days, the dashed line; null when nothing arrived for it. */ before: number[] | null;
   /** Where the climb stands, in whole minutes. */ total: number;
-  /** Beside the same days of the week before; null when there is nothing to set it beside, and while nothing has been done. */ delta: number | null;
+  /** Its full days beside the same days of the week before; null when there is nothing to set it beside, and while nothing has been done. */ delta: number | null;
   /** The flags the climb has passed, lowest first. None is drawn before it is passed. */ flags: ClimbFlag[];
   /** The top of the axis: it follows the week, and the week before where that climbed higher. Never a goal. */ top: number;
 };
 
 const addedUp = (xs: number[]) => { let t = 0; return xs.map((x) => (t += x)); };
 
-/** A week's climb from its days, with the week before as the line it is set beside. */
-export function climbOf(days: WeekDays, before: WeekDays | null): Climb {
+/** A week's climb from its days, with the week before as the line it is set beside. `full`: how many of its days are compared; all of them, unless told. */
+export function climbOf(days: WeekDays, before: WeekDays | null, full: number = days.shown): Climb {
   const each = days.values.zone2.map((z, i) => z + days.values.zone3[i]);
   const all = addedUp(each), zone2 = addedUp(days.values.zone2);
   const was = before && before.shown === 7 ? addedUp(before.values.zone2.map((z, i) => z + before.values.zone3[i])) : null;
   const total = Math.round(all[all.length - 1] ?? 0);
-  const same = was && days.shown > 0 ? Math.round(was[days.shown - 1]) : null;
+  const k = Math.min(full, days.shown), done = k > 0 ? Math.round(all[k - 1]) : 0, same = was && k > 0 ? Math.round(was[k - 1]) : null;
   const flags: ClimbFlag[] = [];
   for (const f of ASCENT.flags) {
     const i = all.findIndex((q) => q >= f.minutes);
@@ -134,7 +140,7 @@ export function climbOf(days: WeekDays, before: WeekDays | null): Climb {
     const prev = i ? all[i - 1] : 0;
     flags.push({ minutes: f.minutes, label: f.label, at: i + (f.minutes - prev) / Math.max(1e-9, all[i] - prev) });
   }
-  return { all, zone2, trained: each.map((x) => x > 0), before: was, total, delta: total > 0 && same != null ? total - same : null, flags,
+  return { all, zone2, trained: each.map((x) => x > 0), before: was, total, delta: done > 0 && same != null ? done - same : null, flags,
     top: Math.max(60, Math.max(all[all.length - 1] ?? 0, was?.[6] ?? 0) * 1.2) };
 }
 
@@ -231,37 +237,41 @@ export type WeekGraph = {
   days: WeekDays; climb: Climb; dose: DoseBar;
   /** Each of the six beside the same stretch a week earlier; null where its row carries no comparison. */ gains: Record<DoneKey, Gain | null>;
   /** What the figures are set beside, as the legend says it. */ beside: string;
+  /** The same, beside the dose's tick: "last week", "last week by Tue". */ than: string;
+  /** "by Tue", after a difference whose figure holds more days than it compares; null where they are the same days. */ by: string | null;
+  /** Nothing is set beside last week yet, since no day of this one is full; said in the legend's place. */ waits: boolean;
   /** The dashed line of the climb, in two words. */ line: string;
   /** What of the week is drawn day by day, and the line for what is not. */ drawn: Drawn;
 };
 
 /**
  * The week today is in, drawn. `week` is weekDone's reading of it: its days, whether anything has arrived, and
- * whether it is complete. The stretches asked of doneBetween here are the ones weekDone asks, so each bar is the
- * line of words that row carried.
+ * which of its days are compared. The stretches asked of doneBetween here are the ones weekDone asks, so each bar is
+ * the line of words that row carried.
  */
 export function thisWeekGraph(a: { person: Person; today: string; week: DoneWeek }): WeekGraph {
   const { person, today, week } = a;
   const from = week.from, last = today > week.to ? week.to : today;
   const upto = addDays(last, 1), seven = daysBetween(from, week.to) === 6;
-  const shown = Math.max(0, Math.min(7, daysBetween(from, last) + 1));
+  const through = (d: string | null) => (d == null ? 0 : Math.max(0, Math.min(7, daysBetween(from, d) + 1)));
+  const shown = through(countedTo(person, last)), c = week.compared;
   const now = week.arrived ? doneBetween(person, from, seven ? addDays(from, 7) : upto, seven) : null;
-  const stretchNow = week.arrived ? (week.whole ? now : doneBetween(person, from, upto, false)) : null;
-  const stretchBefore = week.arrived ? doneBetween(person, addDays(from, -7), addDays(upto, -7), week.whole) : null;
+  const [stretchNow, stretchBefore] = week.arrived ? besideBefore(person, from, c, week.whole, now) : [null, null];
   const gains = {} as Record<DoneKey, Gain | null>;
   // a row with no figure carries no comparison (weekDone.ts): its bar is left out with it
   for (const k of DONE_KEYS) gains[k] = week.rows.find((r) => r.key === k)?.figure ? gainOf(valueOf(stretchNow, k), valueOf(stretchBefore, k), false) : null;
   const days = weekDays(person, from, shown);
   // `now` is the reading weekDone writes the rows' figures from
   const drawn = drawnOf(days, now);
-  // Until Sunday a seven-day week's figure is the week's own reading and its bar is the same days of both weeks,
-  // counted from the days. Where a zone's days do not add up to its figure, that bar is of another amount than the
+  // Until it is complete a seven-day week's figure is the week's own reading and its bar is the same days of both
+  // weeks, counted from the days. Where a zone's days do not add up to its figure, that bar is of another amount than the
   // figure it stands under ("36 min" over "+37"): it is left out with the strip.
   if (seven && !week.whole) for (const k of ZONE_KEYS) if (!drawn.strips[k]) gains[k] = null;
   return {
     from, to: week.to, today: today >= from && today <= week.to ? daysBetween(from, today) : null,
-    days, climb: climbOf(days, daysBefore(person, addDays(from, -7))), dose: doseBar(now?.dose ?? null, gains.dose, stretchBefore?.dose ?? null, goalOf(person, from, today)), gains,
-    beside: week.whole ? "Last week" : "The same days last week", line: "last week", drawn,
+    days, climb: climbOf(days, daysBefore(person, addDays(from, -7)), through(c.to)), dose: doseBar(now?.dose ?? null, gains.dose, stretchBefore?.dose ?? null, goalOf(person, from, today)), gains,
+    beside: week.whole ? "Last week" : c.days ? `Last week, ${c.days}` : "The same days last week", than: week.whole ? "last week" : c.by ? `last week ${c.by}` : "this time last week", by: c.by,
+    waits: week.arrived && c.to == null, line: "last week", drawn,
   };
 }
 
@@ -307,7 +317,7 @@ export function stripOf(g: PastGraph, key: DoneKey): Strip {
 export type EndedWeekGraph = {
   /** The week as Monday's email says it (weekDone.ts weekEnded): its six rows, a nought as "None", and its first line. */ ended: EndedWeek;
   /** Each of the six beside the same stretch a week earlier: the stretches the rows' own words are written from. */ gains: Record<DoneKey, Gain | null>;
-  /** The stretch's days, from its Monday: seven of a whole week, fewer of a short last one. */ days: WeekDays;
+  /** The stretch's days, from its Monday: seven of a whole week, fewer of a short last one and of one the app has not sent to its end. */ days: WeekDays;
   climb: Climb;
   /** The stretch's dose as one bar, with the weekly goal the app kept for that week. */ dose: DoseBar;
   /**
@@ -335,19 +345,22 @@ export function endedWeekGraph(a: { horizon: HorizonLike; person: Person; weekSt
   if (!ended) return null;
   const from = ended.from, upto = addDays(ended.to, 1), earlier = addDays(from, -7);
   // the two stretches weekEnded asks, so a bar is the line of words its row carries
-  const now = doneBetween(person, from, upto, ended.whole), before = doneBetween(person, earlier, addDays(upto, -7), ended.whole);
+  const now = doneBetween(person, from, upto, ended.whole), c = ended.compared;
+  const [full, before] = besideBefore(person, from, c, ended.whole && c.to === ended.to, now);
   const gains = {} as Record<DoneKey, Gain | null>;
-  for (const k of DONE_KEYS) gains[k] = gainOf(valueOf(now, k), valueOf(before, k), true);
-  const days = weekDays(person, from, daysBetween(from, ended.to) + 1);
+  // a nought of the whole stretch says what the week before did; one of its full days alone is set beside nothing, since the row's own figure is more
+  for (const k of DONE_KEYS) gains[k] = gainOf(valueOf(full, k), valueOf(before, k), !((valueOf(now, k) ?? 0) > 0));
+  const days = weekDays(person, from, daysBetween(from, countedTo(person, ended.to)) + 1);
   const beside = besideOf(now), agree = {} as Record<DayKey, boolean>;
   for (const k of DAY_KEYS) agree[k] = beside[k] != null && addsUp(days.values[k], beside[k]);
-  return { ended, gains, days, climb: climbOf(days, before ? daysBefore(person, earlier) : null), dose: doseBar(now?.dose ?? null, gains.dose, before?.dose ?? null, goalOf(person, from, upto)), agree, drawn: drawnOf(days, now) };
+  return { ended, gains, days, climb: climbOf(days, before ? daysBefore(person, earlier) : null, c.to == null ? 0 : daysBetween(from, c.to) + 1), dose: doseBar(now?.dose ?? null, gains.dose, before?.dose ?? null, goalOf(person, from, upto)), agree, drawn: drawnOf(days, now) };
 }
 
 export type PastWeekGraph = {
   week: PastWeek;
   /** The week's six rows as Monday's email says them (weekDone.ts weekEnded): a nought is "None". */ rows: DoneRow[];
-  /** Each of the six beside the whole week before it. */ gains: Record<DoneKey, Gain | null>;
+  /** Each of the six beside the whole week before it, or the days of it that had arrived in full. */ gains: Record<DoneKey, Gain | null>;
+  /** What they are set beside, as the legend says it. */ beside: string; /** "by Sat", after the climb's difference; null where every day is compared. */ by: string | null;
   days: WeekDays; climb: Climb; sessions: SessionRow[];
   /** What of the week is drawn day by day, and the line for what is not. */ drawn: Drawn;
 };
@@ -357,5 +370,6 @@ export function pastWeekGraph(a: { horizon: HorizonLike; person: Person; week: P
   const { horizon, person, week } = a;
   const g = endedWeekGraph({ horizon, person, weekStart: week.from });
   if (!g) return null;
-  return { week, rows: g.ended.rows, gains: g.gains, days: g.days, climb: g.climb, sessions: sessionRows(person, week.from, addDays(week.to, 1)), drawn: g.drawn };
+  const c = g.ended.compared;
+  return { week, rows: g.ended.rows, gains: g.gains, beside: c.days ? `Week before, ${c.days}` : "The week before", by: c.by, days: g.days, climb: g.climb, sessions: sessionRows(person, week.from, addDays(week.to, 1)), drawn: g.drawn };
 }

@@ -39,6 +39,10 @@
  * dose, the days, the climb and strength stand on the page as cards of their own (`cards`), and no card holds another.
  * Without it they are drawn inside the one card of "Weeks 1 to 12", as they were before that day.
  *
+ * FULL DAYS (16 December 2026, horizon/sentDays.ts). A bar beside last week is of the days that arrived in full, and the
+ * legend names them where the figure holds more ("Last week, Mon to Tue"); the dose and the climb say it after their
+ * difference ("+30 by Tue"). With no full day yet there is no bar, and one line stands where the legend does.
+ *
  * WIDTH. A row is name, strip, figure across where the card is 600 px or wider; under that the name and the figure
  * share a line and the strip runs the full width below them. It follows the card and not the screen (a container
  * query), so a card beside a sidebar is laid out by the room it has.
@@ -53,6 +57,8 @@ import { DAY_KEYS, gainLabel, pastWeekGraph, stripOf, type Climb, type DayKey, t
 
 const n = (x: number) => Math.round(x).toLocaleString("en-GB");
 const head3 = "m-0 text-[15px] font-semibold text-text";
+/** In the legend's place until a day of the week is full (horizon/sentDays.ts). */
+const WAITS = "Set beside last week once a full day is in.";
 const small = "m-0 text-[13px] leading-snug text-text-2";
 
 /** Each row's colour: the climb's two greens for the training zones, a neutral for zone 1, the accent for the rest. */
@@ -89,8 +95,8 @@ const DASH = "absolute bottom-[9px] left-1/2 h-[2px] w-[14px] -translate-x-1/2 r
 
 const gainTone = (delta: number) => (delta > 0 ? "text-good" : "text-text-3");
 /** "+1,180" in green, "−45" and "same" in grey. Words of a line, not a figure: the page's own 13 px. */
-function GainWord({ delta, unit = "", block = false }: { delta: number; unit?: string; block?: boolean }) {
-  return <span class={`${block ? "mt-1 block" : "min-w-[52px] text-right"} whitespace-nowrap text-[13px] font-semibold tabular-nums ${gainTone(delta)}`} data-gain-word>{gainLabel(delta, unit)}</span>;
+function GainWord({ delta, unit = "", block = false, by = null }: { delta: number; unit?: string; block?: boolean; /** "by Tue", where the figure over it holds more days than the difference does. */ by?: string | null }) {
+  return <span class={`${block ? "mt-1 block" : "min-w-[52px] text-right"} whitespace-nowrap text-[13px] font-semibold tabular-nums ${gainTone(delta)}`} data-gain-word>{gainLabel(delta, unit)}{by ? <span class="font-normal text-text-2"> {by}</span> : null}</span>;
 }
 /** One bar: grey up to the level before, a coloured tip for what was added, a dashed gap for what was not. Sessions are blocks. */
 function GainBar({ g, tint, blocks = false, beside }: { g: Gain; tint: string; blocks?: boolean; beside: string }) {
@@ -189,7 +195,7 @@ function ClimbSvg({ c, days, today, line, narrow, label }: { c: Climb; days: Wee
 }
 
 /** The climb's box: its name, where it stands, the drawing and its key. Where the climb is not drawn (`show` false) there is no box. */
-function Hero({ title, c, days, today, line, keyWord, empty, show = true, cards }: { cards: boolean; title: string; c: Climb; days: WeekDays; today: number | null; line: string; keyWord: string; empty: string; show?: boolean }) {
+function Hero({ title, c, days, today, line, keyWord, empty, show = true, cards, by = null }: { cards: boolean; by?: string | null; title: string; c: Climb; days: WeekDays; today: number | null; line: string; keyWord: string; empty: string; show?: boolean }) {
   if (!show) return null;
   const label = `Zone 2 and zone 3 to 5 minutes added up day by day: ${n(c.total)} minutes${c.before ? `, with ${line} as a dashed line` : ""}.`;
   const sw = "mr-1.5 inline-block h-2.5 w-2.5 rounded-[2px] align-[-1px]";
@@ -199,7 +205,7 @@ function Hero({ title, c, days, today, line, keyWord, empty, show = true, cards 
         <div class="min-w-0"><p class={head3}>{title}</p><p class={`${small} mt-px`}>Zone 2 and Zone 3–5 minutes, added up day by day</p></div>
         <div class="whitespace-nowrap text-right">
           {c.total > 0 ? <><span class="t-figure text-text">{n(c.total)}</span><span class="ml-1 text-[13px] text-text-2">min</span></> : <span class="text-[13px] text-text-2">{empty}</span>}
-          {c.delta != null ? <GainWord delta={c.delta} unit=" min" block /> : null}
+          {c.delta != null ? <GainWord delta={c.delta} unit=" min" block by={by} /> : null}
         </div>
       </div>
       <ClimbSvg c={c} days={days} today={today} line={line} narrow={false} label={label} />
@@ -214,7 +220,7 @@ function Hero({ title, c, days, today, line, keyWord, empty, show = true, cards 
 }
 
 /** The weekly dose as one bar: amber up to the weekly goal and green from it, the guideline's two figures as flags once passed, the stretch before as a tick under it. */
-function Dose({ d, row, than }: { d: DoseBar; row: DoseRow; than: string }) {
+function Dose({ d, row, than, by }: { d: DoseBar; row: DoseRow; than: string; by: string | null }) {
   const pct = (m: number) => Math.min(100, (m / d.scale) * 100);
   const done = d.done ?? 0, over = done >= d.goal;
   const p = d.before != null ? pct(d.before) : null;
@@ -224,7 +230,7 @@ function Dose({ d, row, than }: { d: DoseBar; row: DoseRow; than: string }) {
         <div class="min-w-0"><p class={head3}>{DONE_LABEL.dose}</p>{!over ? <p class={`${small} mt-px`} data-dose-goal>Weekly goal {n(d.goal)}</p> : null}</div>
         <div class="whitespace-nowrap text-right">
           {row?.figure ? <><span class="t-figure text-text">{row.figure}</span><span class="ml-1 text-[13px] text-text-2">{row.unit}</span></> : <span class="text-[13px] text-text-2">{NOTHING_YET}</span>}
-          {d.delta != null ? <GainWord delta={d.delta} block /> : null}
+          {d.delta != null ? <GainWord delta={d.delta} block by={by} /> : null}
         </div>
       </div>
       <div class="relative mt-1 pt-[22px]" aria-hidden="true">
@@ -360,15 +366,16 @@ export function ThisWeekGraphs({ g, rows, sub, cards = false }: { g: WeekGraph; 
   return (
     <div class={cards ? "flex flex-col gap-4" : "@container flex flex-col gap-5"} data-five="week-graphs">
       <Part cards={cards} boxed={BOX} graph="dose-box">
-        <Dose d={g.dose} row={rowOf("dose")} than={g.beside === "Last week" ? "last week" : "this time last week"} />
+        <Dose d={g.dose} row={rowOf("dose")} than={g.than} by={g.by} />
       </Part>
       <Part cards={cards} boxed="flex flex-col gap-1.5" graph="days">
         <span class={head3}>Day by day</span>
-        <Legend base={g.beside} />
+        {/* with no full day yet there is no bar to explain: one line says when there will be */}
+        {g.waits ? <p class={small} data-graph="waits">{WAITS}</p> : <Legend base={g.beside} />}
         {block(lead)}
         {after.length ? null : <LeftOut line={g.drawn.line} />}
       </Part>
-      <Hero cards={cards} title="This week's climb" c={g.climb} days={g.days} today={g.today} line={g.line} keyWord="Last week" empty={NOTHING_YET} show={g.drawn.climb} />
+      <Hero cards={cards} title="This week's climb" c={g.climb} days={g.days} today={g.today} line={g.line} keyWord="Last week" empty={NOTHING_YET} show={g.drawn.climb} by={g.by} />
       {after.length ? (
         <Part cards={cards} graph="days-after">
           {block(after)}
@@ -455,7 +462,7 @@ export function PastWeekGraphs({ g, horizon, person, sub, owner, sessions, cards
       <Part cards={cards} boxed="flex flex-col gap-1.5" graph="weeks">
         <span class={head3}>Week by week</span>
         <p class={small}>Press a week. The figures on the right are that week's.</p>
-        <Legend base="The week before" />
+        <Legend base={v.beside} />
         <div>
           <WeekAxis g={g} chosen={chosen} onChoose={setPicked} />
           {PAST_ORDER.map((k) => {
@@ -466,7 +473,7 @@ export function PastWeekGraphs({ g, horizon, person, sub, owner, sessions, cards
                 <WeekStrip k={k} g={g} chosen={chosen} onChoose={setPicked} />
                 <span class={VALUE}>
                   {r ? <Figure r={r} empty={NONE} /> : null}
-                  {gain ? <GainBar g={gain} tint={TINT[k]} blocks={k === "strength"} beside="The week before" /> : null}
+                  {gain ? <GainBar g={gain} tint={TINT[k]} blocks={k === "strength"} beside={v.beside} /> : null}
                 </span>
               </div>
             );
@@ -496,7 +503,7 @@ export function PastWeekGraphs({ g, horizon, person, sub, owner, sessions, cards
             ) : null}
             {after.length ? null : <LeftOut line={v.drawn.line} />}
           </Part>
-          <Hero cards={cards} title="The week's climb" c={v.climb} days={v.days} today={null} line="the week before" keyWord="The week before" empty={NONE} show={v.drawn.climb} />
+          <Hero cards={cards} title="The week's climb" c={v.climb} days={v.days} today={null} line="the week before" keyWord="The week before" empty={NONE} show={v.drawn.climb} by={v.by} />
           {after.length ? (
             <Part cards={cards} graph="days-after">
               <DayAxis days={v.days} today={null} wide />

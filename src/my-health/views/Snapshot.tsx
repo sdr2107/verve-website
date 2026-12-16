@@ -148,7 +148,7 @@ function Climb({ c, title }: { c: LongClimb; title: string }) {
           <div class="min-w-0"><h2 class={head3}>{title}</h2><p class={`${small} mt-px`}>Zone 2 and Zone 3–5 minutes</p></div>
           <div class="whitespace-nowrap text-right">
             <span class={`t-figure ${c.total > 0 ? "text-text" : "text-text-3"}`}>{n(c.total)}</span><span class="ml-1 text-[13px] text-text-2">min</span>
-            {c.delta != null ? <span class={`mt-1 block text-[13px] font-semibold tabular-nums ${c.delta > 0 ? "text-good" : "text-text-3"}`} data-climb-gap>{gainLabel(c.delta, " min")}</span> : null}
+            {c.delta != null ? <span class={`mt-1 block text-[13px] font-semibold tabular-nums ${c.delta > 0 ? "text-good" : "text-text-3"}`} data-climb-gap>{gainLabel(c.delta, " min")}{c.by ? <span class="font-normal text-text-2"> {c.by}</span> : null}</span> : null}
           </div>
         </div>
         <ClimbSvg c={c} label={label} narrow={false} />

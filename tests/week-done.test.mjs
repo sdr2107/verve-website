@@ -20,11 +20,12 @@ const W1 = "2026-11-30", W2 = "2026-12-07", THU2 = "2026-12-10", SUN2 = "2026-12
 
 /**
  * An invented person, Asha. A session is [date, name, kind, minutes, zone 2 minutes or null]. A day of signals is
- * [date, steps, zone 1 minutes or null]. `weeks` are the app's own week rows.
+ * [date, steps, zone 1 minutes or null]. `weeks` are the app's own week rows. `sent` is when the app last sent her days,
+ * a local time: from nine in the evening that day counts as whole (tests/sent-days.test.mjs has the rule).
  */
-function person({ sessions = [], days = [], weeks = [] } = {}) {
+function person({ sessions = [], days = [], weeks = [], sent = null } = {}) {
   const activities = sessions.map(([date, name, kind, min, z2]) => ({ timestamp: `${date}T07:00:00`, activity_name: name, activity_type: kind, intensity_category: "moderate", duration_minutes: min, met_minutes: min * 5, ...(z2 != null ? { zone2_minutes: z2 } : {}) }));
-  const signals = days.map(([day, steps, z1]) => ({ day, steps, ...(z1 != null ? { zone1_min: z1 } : {}) }));
+  const signals = days.map(([day, steps, z1]) => ({ day, steps, ...(z1 != null ? { zone1_min: z1 } : {}), ...(sent ? { updated_at: sent } : {}) }));
   return derivePerson({
     generated_at: THU2, me: { id: "u1", email: "x@y", profile: null, role: null }, people: [], grants_to_me: [],
     person: { id: "p1", owner_id: "u1", account_id: "u1", name: "Asha", born_year: 1981 },
@@ -37,7 +38,7 @@ function person({ sessions = [], days = [], weeks = [] } = {}) {
 const WEEK1 = [[W1, "Walk", "aerobic", 30, 20], [addDays(W1, 1), "Strength", "strength", 25, null], [addDays(W1, 2), "Walk", "aerobic", 30, 10], [addDays(W1, 5), "Cycle", "aerobic", 40, 30]];
 const WEEK2 = [[W2, "Walk", "aerobic", 40, 32], [addDays(W2, 1), "Strength", "strength", 30, null], [addDays(W2, 3), "Strength", "strength", 20, null]];
 const daysOf = (monday, n, steps, z1) => Array.from({ length: n }, (_, i) => [addDays(monday, i), steps, z1]);
-const ASHA = () => person({ sessions: [...WEEK1, ...WEEK2], days: [...daysOf(W1, 7, 6000, 20), ...daysOf(W2, 4, 6400, 30)] });
+const ASHA = () => person({ sessions: [...WEEK1, ...WEEK2], days: [...daysOf(W1, 7, 6000, 20), ...daysOf(W2, 4, 6400, 30)], sent: `${THU2}T21:30:00` });
 const say = (r) => [r.label, r.figure, r.unit, r.extra, r.compare];
 
 test("a week is six rows, always the same six in the same order: zone 3–5 joined on 30 November 2026", () => {
@@ -105,7 +106,7 @@ test("zone 1 and the strength minutes are the app's own week row when it carries
 });
 
 test("a finished week is set beside the whole of the week before", () => {
-  const p = person({ sessions: [...WEEK1, ...WEEK2, [addDays(W2, 5), "Cycle", "aerobic", 40, 30]], days: [...daysOf(W1, 7, 6000, 20), ...daysOf(W2, 7, 6000, 20)] });
+  const p = person({ sessions: [...WEEK1, ...WEEK2, [addDays(W2, 5), "Cycle", "aerobic", 40, 30]], days: [...daysOf(W1, 7, 6000, 20), ...daysOf(W2, 7, 6000, 20)], sent: `${SUN2}T21:30:00` });
   const w = weekDone({ horizon: H, person: p, today: SUN2 });
   assert.equal(w.whole, true);
   assert.deepEqual(w.rows.map((r) => r.compare), ["Same in total as last week · the same a day", "Same as last week", "2 more than last week", "22 fewer than last week", "1 more session than last week · 25 more minutes", "100 fewer than last week"]);

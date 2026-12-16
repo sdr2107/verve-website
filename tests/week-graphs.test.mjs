@@ -20,11 +20,12 @@ const W0 = "2026-11-23", W1 = "2026-11-30", W2 = "2026-12-07", THU2 = "2026-12-1
 
 /**
  * An invented person, Asha. A session is [date, name, kind, minutes, zone 2 minutes or null]. A day of signals is
- * [date, steps, zone 1, zone 2, zone 3 minutes]; a zone left out is a day the app sent no split for.
+ * [date, steps, zone 1, zone 2, zone 3 minutes]; a zone left out is a day the app sent no split for. `sent` is when the
+ * app last sent her days, a local time: from nine in the evening that day counts as whole (tests/sent-days.test.mjs).
  */
-function person({ sessions = [], days = [], weeks = [] } = {}) {
+function person({ sessions = [], days = [], weeks = [], sent = null } = {}) {
   const activities = sessions.map(([date, name, kind, min, z2]) => ({ timestamp: `${date}T07:00:00`, activity_name: name, activity_type: kind, intensity_category: "moderate", duration_minutes: min, met_minutes: min * 5, ...(z2 != null ? { zone2_minutes: z2 } : {}) }));
-  const signals = days.map(([day, steps, z1, z2, z3]) => ({ day, steps, ...(z1 != null ? { zone1_min: z1 } : {}), ...(z2 != null ? { zone2_min: z2 } : {}), ...(z3 != null ? { zone3_min: z3 } : {}) }));
+  const signals = days.map(([day, steps, z1, z2, z3]) => ({ day, steps, ...(z1 != null ? { zone1_min: z1 } : {}), ...(z2 != null ? { zone2_min: z2 } : {}), ...(z3 != null ? { zone3_min: z3 } : {}), ...(sent ? { updated_at: sent } : {}) }));
   return derivePerson({
     generated_at: THU2, me: { id: "u1", email: "x@y", profile: null, role: null }, people: [], grants_to_me: [],
     person: { id: "p1", owner_id: "u1", account_id: "u1", name: "Asha", born_year: 1981 },
@@ -41,7 +42,8 @@ const DAYS2 = week(W2, 6400, 30, [32, 0, 0, 24], [8, 0, 0, 6]);
 const SESS0 = [[W0, "Walk", "aerobic", 30, 20], [addDays(W0, 2), "Walk", "aerobic", 30, 10], [addDays(W0, 5), "Cycle", "aerobic", 40, 30]];
 const SESS1 = [[W1, "Walk", "aerobic", 30, 20], [addDays(W1, 1), "Strength", "strength", 25, null], [addDays(W1, 2), "Walk", "aerobic", 30, 10], [addDays(W1, 5), "Cycle", "aerobic", 40, 30]];
 const SESS2 = [[W2, "Walk", "aerobic", 40, 32], [addDays(W2, 1), "Strength", "strength", 30, null], [addDays(W2, 3), "Strength", "strength", 20, null], [addDays(W2, 3), "Walk", "aerobic", 35, 24]];
-const ASHA = () => person({ sessions: [...SESS0, ...SESS1, ...SESS2], days: [...DAYS0, ...DAYS1, ...DAYS2] });
+const THU_EVENING = `${THU2}T21:30:00`, SUN_EVENING = `${SUN2}T21:30:00`;
+const ASHA = () => person({ sessions: [...SESS0, ...SESS1, ...SESS2], days: [...DAYS0, ...DAYS1, ...DAYS2], sent: THU_EVENING });
 const graphAt = (p, today, h = H) => { const w = weekDone({ horizon: h, person: p, today }); return { w, g: thisWeekGraph({ person: p, today, week: w }) }; };
 
 test("the switch is on, and the rows of words are kept behind it", () => {
@@ -176,13 +178,13 @@ test("the weekly dose is one bar: the app's goal, the guideline's two figures on
   assert.equal(goalOf(person({ weeks: [{ ...row, week_start: W1 }] }), W2, THU2), 600);
   assert.equal(goalOf(person(), W2, THU2), 500);
   // the bar is as long as the largest of the three, so last week's tick is never off its end
-  const less = graphAt(person({ sessions: [...SESS1, [addDays(W1, 3), "Run", "aerobic", 60, 20], SESS2[0]], days: [...DAYS1, ...DAYS2] }), THU2).g.dose;
+  const less = graphAt(person({ sessions: [...SESS1, [addDays(W1, 3), "Run", "aerobic", 60, 20], SESS2[0]], days: [...DAYS1, ...DAYS2], sent: THU_EVENING }), THU2).g.dose;
   assert.deepEqual([less.done, less.before, less.delta, less.scale], [200, 600, -400, 600]);
 });
 
 test("on Sunday the week is whole: seven days, beside the whole of last week", () => {
   const days2 = week(W2, 6400, 30, [32, 0, 0, 24, 0, 0, 0], [8, 0, 0, 6, 0, 0, 0]);
-  const p = person({ sessions: [...SESS1, ...SESS2], days: [...DAYS1, ...days2] });
+  const p = person({ sessions: [...SESS1, ...SESS2], days: [...DAYS1, ...days2], sent: SUN_EVENING });
   const { w, g } = graphAt(p, SUN2);
   assert.equal(w.whole, true);
   assert.deepEqual([g.days.shown, g.today, g.beside], [7, 6, "Last week"]);
@@ -376,7 +378,7 @@ test("this week: a strip whose days do not add up to its row's figure is not dra
   // steps and strength add up, so their bars stay; and the dose is not one of the five
   assert.ok(g.gains.steps && g.gains.strength);
   // on Sunday the week is whole: every bar is the two weeks' own figures, so a zone left out keeps its bar
-  const sun = person({ sessions: [...SESS1, ...SESS2], days: [...stepsOnly(DAYS1), ...stepsOnly(week(W2, 6400, 30, [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]))], weeks: [ROW1, ROW2] });
+  const sun = person({ sessions: [...SESS1, ...SESS2], days: [...stepsOnly(DAYS1), ...stepsOnly(week(W2, 6400, 30, [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]))], weeks: [ROW1, ROW2], sent: SUN_EVENING });
   const whole = graphAt(sun, SUN2);
   assert.equal(whole.w.whole, true);
   assert.equal(whole.g.drawn.strips.zone2, false);
@@ -425,7 +427,7 @@ test("the dashed line is the week before only where THAT week's days add up to i
   // and the same for a finished week: week 2 whole, beside a week 1 whose days do not add up
   const row2 = { ...ROW2, zone2_min: 56, zone3_min: 14, zone1_min: 210 };
   const days2 = week(W2, 6400, 30, [32, 0, 0, 24, 0, 0, 0], [8, 0, 0, 6, 0, 0, 0]);
-  const e = endedWeekGraph({ horizon: H, person: person({ sessions: [...SESS1, ...SESS2], days: [...stepsOnly(DAYS1), ...days2], weeks: [ROW1, row2] }), weekStart: W2 });
+  const e = endedWeekGraph({ horizon: H, person: person({ sessions: [...SESS1, ...SESS2], days: [...stepsOnly(DAYS1), ...days2], weeks: [ROW1, row2], sent: SUN_EVENING }), weekStart: W2 });
   assert.deepEqual([e.drawn.climb, e.climb.total, e.climb.before, e.climb.delta], [true, 70, null, null]);
   // the bar beside the week before is still the two week rows
   assert.deepEqual(e.gains.zone2, { now: 56, before: 85, delta: -29 });
@@ -473,7 +475,7 @@ test("this week runs as past weeks do: the dose, steps and the zones, the climb,
   assert.ok(at("{block(lead)}") < at(`<Hero cards={cards} title="This week's climb"`));
   assert.ok(at(`<Hero cards={cards} title="This week's climb"`) < at("{block(after)}"));
   // the dose is not inside the climb's box any more: the climb's box holds the climb alone
-  assert.match(drawn, /<Hero cards=\{cards\} title="This week's climb"[^>]*show=\{g\.drawn\.climb\} \/>/);
+  assert.match(drawn, /<Hero cards=\{cards\} title="This week's climb"[^>]*show=\{g\.drawn\.climb\} by=\{g\.by\} \/>/);
   // the same split as an opened past week (AFTER_CLIMB), and one block where the climb is not drawn
   assert.match(week, /const after = g\.drawn\.climb \? DAY_KEYS\.filter\(\(k\) => AFTER_CLIMB\.includes\(k\)\) : \[\];/);
   assert.match(week, /const lead = DAY_KEYS\.filter\(\(k\) => !after\.includes\(k\)\);/);

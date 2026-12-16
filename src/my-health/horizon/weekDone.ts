@@ -29,6 +29,11 @@
  * it: Monday to Wednesday against Monday to Wednesday, both counted from their days. Against a whole week every
  * unfinished week would read "fewer" until Sunday. The line says so: "than this time last week".
  *
+ * ONLY FULL DAYS ARE SET SIDE BY SIDE (the founder, 16 December 2026; ./sentDays.ts has the rule and his words). A day
+ * that is not over, or that the phone sent only part of, is in the figure and not in the comparison, and the line then
+ * names the days it is about: "40 more than last week, Mon to Tue". Until one day is full there is no comparison. The
+ * figures themselves are every day that arrived, as before.
+ *
  * A figure that has not arrived is left out, never shown as a nought: the row says "Nothing yet" and carries no
  * comparison.
  *
@@ -50,6 +55,7 @@ import { appWeekRows, countedFigures, dayMonthLong, daysWords, dedupeSessions, h
 import { BODY_KEYS, bodyDef, shown, type BodyKey } from "./bodyTargets.ts";
 import { doneOf } from "./guidePlan.ts";
 import { arrived } from "./midweek.ts";
+import { comparedDays, type Compared } from "./sentDays.ts";
 import { sessionRows, type SessionRow } from "./simple.ts";
 
 export type DoneKey = "steps" | "zone1" | "zone2" | "zone3" | "strength" | "dose";
@@ -171,9 +177,20 @@ export type DoneWeek = {
   /** The week's number among the horizon's twelve; null in a short first week and in one set aside. */ week: number | null; weeks: number;
   /** Whether anything at all has arrived for the week. */ arrived: boolean;
   /** The week is complete, so it is set beside the whole of the week before. */ whole: boolean;
+  /** The days of it that are set beside the same days a week earlier (./sentDays.ts). */ compared: Compared;
   rows: DoneRow[];
   /** One quiet line, where the week needs a word: a short first week, a week set aside, a horizon past its date. */ line: string | null;
 };
+
+/**
+ * The two sides of a comparison: the full days of a stretch, and the same days a week earlier. Where they are the whole
+ * stretch, `now` is the reading of it that is already in hand. Both null until a day of it is full.
+ */
+export function besideBefore(person: Person, from: string, c: Compared, whole: boolean, now: Done | null): [Done | null, Done | null] {
+  if (c.to == null) return [null, null];
+  const upto = addDays(c.to, 1);
+  return [whole ? now : doneBetween(person, from, upto, false), doneBetween(person, addDays(from, -7), addDays(upto, -7), whole)];
+}
 
 const extraOf = (key: DoneKey, now: Done): string | null =>
   key === "strength" && now.strengthMin > 0 ? `${now.strengthMin} min` : key === "steps" && now.steps != null ? `${thousands(now.steps)} a day` : null;
@@ -187,7 +204,7 @@ function rowOf(key: DoneKey, now: Done | null, before: Done | null, whole: boole
 
 /**
  * The week today is in, as the five rows. The week's own figure is the plan's reader for the week; the line under
- * it is this week so far against the same days of last week, both counted the same way. Null only for a horizon
+ * it is this week's full days against the same days of last week, both counted the same way. Null only for a horizon
  * with no day in it.
  */
 export function weekDone(a: { horizon: HorizonLike; person: Person; today: string }): DoneWeek | null {
@@ -202,22 +219,22 @@ export function weekDone(a: { horizon: HorizonLike; person: Person; today: strin
   const days = first ? 7 : span.days;
   const last = over || today >= span.to ? span.to : today;
   const upto = addDays(last, 1);
-  const whole = last === span.to && days === 7;
+  const compared = comparedDays(person, from, last, over ? undefined : today);
+  const whole = compared.to === span.to && days === 7;
   const here = today >= span.from && arrived(person, from, upto);
   const now = here ? doneBetween(person, from, days === 7 ? addDays(from, 7) : upto, days === 7) : null;
-  // the line under each figure: the same stretch, a week earlier, counted as this one is
-  const stretchNow = here ? (whole ? now : doneBetween(person, from, upto, false)) : null;
-  const stretchBefore = here ? doneBetween(person, addDays(from, -7), addDays(upto, -7), whole) : null;
+  // the line under each figure: the full days of it, and the same days a week earlier, counted alike
+  const [stretchNow, stretchBefore] = here ? besideBefore(person, from, compared, whole, now) : [null, null];
   const rows = DONE_KEYS.map((key) => {
     const r = rowOf(key, now, null, whole);
-    return r.figure ? { ...r, compare: compareDone(key, stretchNow, stretchBefore, whole) } : r;
+    return r.figure ? { ...r, compare: compareDone(key, stretchNow, stretchBefore, whole, compared.days ? `last week, ${compared.days}` : undefined) } : r;
   });
   const line = over ? `These twelve weeks ended on ${dayMonthLong(h.ends_on)}. This was the last of them.`
     : paused ? "This week is set aside."
     : first ? keepWeekLine(from, span.to)
     : short === "last" ? `The short last week, ${daysWords(span.from, span.to)}.`
     : null;
-  return { from, to: span.to, week: span.week, weeks, arrived: here, whole, rows, line };
+  return { from, to: span.to, week: span.week, weeks, arrived: here, whole, compared, rows, line };
 }
 
 export type PastCell = { key: DoneKey; label: string; /** "48,300", "64", "2"; null when the figure is not on file. */ text: string | null; /** Beside it: the minutes of the week's strength sessions ("50 min"). */ extra: string | null };
@@ -271,12 +288,12 @@ export const startedLine = (h: { starts_on: string; ends_on: string }, o: { keep
   [`You started Horizon on ${weekdayDayMonth(h.starts_on.slice(0, 10))}.`, ...(o.keep ? ["This week is yours to keep."] : []),
     `Your Horizon ${o.over ? "ended" : "ends"} on ${weekdayDayMonth(h.ends_on.slice(0, 10))}.`].join(" ");
 /** What last week did, under a nought in a finished week: "Last week: 2 sessions · 50 min". Null when last week had none either, or nothing on file. */
-function lastWeekWords(key: DoneKey, before: Done | null, whole: boolean): string | null {
+function lastWeekWords(key: DoneKey, before: Done | null, whole: boolean, days: string | null): string | null {
   const v = valueOf(before, key);
   if (v == null || !(v > 0)) return null;
   const unit = key === "strength" ? (v === 1 ? "session" : "sessions") : DONE_UNIT[key];
   const extra = extraOf(key, before!);
-  return `${whole ? "Last week" : "The same days the week before"}: ${WRITE[key](v)} ${unit}${extra ? ` · ${extra}` : ""}`;
+  return `${whole ? "Last week" : days ? `The week before, ${days}` : "The same days the week before"}: ${WRITE[key](v)} ${unit}${extra ? ` · ${extra}` : ""}`;
 }
 
 export type EndedWeek = DoneWeek & {
@@ -290,7 +307,8 @@ export type EndedWeek = DoneWeek & {
  * page drew for it, each beside the week before. Null when the horizon has no day in that week (not yet set, or its
  * weeks already over). A whole week is read as the page reads a past week. The week a horizon was set in is read
  * whole too, from its Monday, as the page showed it (see the head of this file); a short LAST week is counted from
- * its own days and set beside the same days a week earlier.
+ * its own days and set beside the same days a week earlier. So is a whole week whose last days the app had not sent in
+ * full: its figures are the week's, and its comparison is the days that were (./sentDays.ts).
  */
 export function weekEnded(a: { horizon: HorizonLike; person: Person; weekStart: string }): EndedWeek | null {
   const { horizon: h, person, weekStart } = a;
@@ -305,17 +323,22 @@ export function weekEnded(a: { horizon: HorizonLike; person: Person; weekStart: 
   const whole = span.days === 7 || short === "first";
   const upto = addDays(span.to, 1);
   const now = doneBetween(person, from, upto, whole);
-  const before = doneBetween(person, addDays(from, -7), addDays(upto, -7), whole);
+  const compared = comparedDays(person, from, span.to);
+  // the whole week beside the whole week before only where all of it arrived
+  const like = whole && compared.to === span.to;
+  const [full, before] = besideBefore(person, from, compared, like, now);
+  const than = compared.days ? `the week before, ${compared.days}` : whole ? undefined : THAN_SAME_DAYS;
   // a week that is over says a nought ("None", and what last week did under it): the page's "Nothing yet" is for a week still running
   const rows = DONE_KEYS.map((key) => {
-    const r = rowOf(key, now, before, whole, whole ? undefined : THAN_SAME_DAYS);
-    return r.figure == null && valueOf(now, key) === 0 ? { ...r, figure: NONE, unit: "", extra: null, compare: lastWeekWords(key, before, whole) } : r;
+    const r = rowOf(key, now, null, like);
+    return r.figure == null && valueOf(now, key) === 0 ? { ...r, figure: NONE, unit: "", extra: null, compare: lastWeekWords(key, before, like, compared.days) }
+      : r.figure ? { ...r, compare: compareDone(key, full, before, like, than) } : r;
   });
   const last = i === spans.length - 1;
   // the founder's three sentences (startedLine); the week to keep is the one a horizon was set in, Tuesday to Sunday
   const opening = startedLine(h, { keep: short === "first", over: last });
   const line = short === "last" ? `${opening} The short last week, ${daysWords(span.from, span.to)}.` : opening;
-  return { from, to: span.to, week: span.week, weeks: weekOf(h, span.to).weeks, arrived: now != null, whole, rows, line, short, last, lastBegins: i === spans.length - 2 };
+  return { from, to: span.to, week: span.week, weeks: weekOf(h, span.to).weeks, arrived: now != null, whole, compared, rows, line, short, last, lastBegins: i === spans.length - 2 };
 }
 
 type BodyTarget = { marker: string; start_value?: number | string | null; end_value?: number | string | null };
