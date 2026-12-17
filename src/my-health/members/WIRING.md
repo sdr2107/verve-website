@@ -1,6 +1,6 @@
 # The Skool community page
 
-Built 17 December 2026 from the founder's approved mock. Admin view, left column, **Skool community** (the address is
+Built 17 December 2026 from the founder's approved mock. Admin view, the first row of the left column, **Skool community** (the address is
 `/my-health/#settings-skool`). A page of its own, apart from the letter, the list and the team's notes.
 
 | File | What it holds |

@@ -37,7 +37,7 @@ test("the page hides the Guide's tab, its strip on the Overview and the way in f
   assert.match(page, /if \(t === "guide" && !guideShown\.value\) t = "overview";/);
   assert.match(page, /\$\("readtab"\)\.classList\.toggle\("hidden", !on\);\n\s+\$\("guidepointer"\)\.classList\.toggle\("hidden", !on\);\n\s+if \(!on && activeTab === "guide"\) quietly\(\(\) => setTab\("overview"\)\);/);
   // the tab sits in the bar whose hidden tabs are taken out of the page (26 November 2026)
-  assert.match(page, /:is\(#tabbar, #settingsnav\) \.mh-tab\.hidden \{ display: none; \}/);
+  assert.match(page, /:is\(#adminnav, #tabbar, #settingsnav\) \.mh-tab\.hidden \{ display: none; \}/);
   assert.match(read("../src/my-health/views/Overview.tsx"), /export function GuidePointer\(\) \{\n[^\n]*\n\s+if \(!guideShown\.value\) return null;/);
   assert.match(read("../src/my-health/views/Depth.tsx"), /ask=\{depth && guideShown\.value \? askGuide : null\}/);
   // Body, Reports, Messages and Sharing are not touched by it

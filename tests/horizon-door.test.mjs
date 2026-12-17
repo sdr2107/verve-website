@@ -172,8 +172,8 @@ test("'test account' is our own note: where a founding member also reads the pag
 test("a row of the side list marked hidden is not drawn: the row's own rule does not win over it", () => {
   // every row is drawn by one rule that carries an id; a bare .hidden class loses to it, so the rule has a partner.
   // Without the partner every account saw "Your offer" and "For the team" in Settings (14 to 26 November 2026).
-  assert.match(page, /:is\(#tabbar, #settingsnav\) \.mh-tab \{ display: flex;/);
-  assert.match(page, /:is\(#tabbar, #settingsnav\) \.mh-tab\.hidden \{ display: none; \}/);
+  assert.match(page, /:is\(#adminnav, #tabbar, #settingsnav\) \.mh-tab \{ display: flex;/);
+  assert.match(page, /:is\(#adminnav, #tabbar, #settingsnav\) \.mh-tab\.hidden \{ display: none; \}/);
   // the three rows that are the team's start hidden, and the page shows them only for a team account
   for (const id of ["settingsoffernav", "settingsskoolnav", "settingsteamnav"]) assert.match(page, new RegExp('id="' + id + '" class="mh-tab hidden"'));
   assert.match(page, /\$\("settingsteamnav"\)\.classList\.toggle\("hidden", !isTeamSignal\.value\)/);
