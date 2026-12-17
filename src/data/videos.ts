@@ -27,7 +27,7 @@
 
 export type VideoGroup = "how-verve-works" | "fitness" | "movement" | "sleep-heart" | "body" | "wider-picture";
 
-export type BeyondTheme = "arteries-plaque" | "heart-scans" | "risk-family" | "athletes-heart" | "everyday-habits" | "stroke" | "well-being" | "heart-rhythm" | "back-health";
+export type BeyondTheme = "arteries-plaque" | "heart-scans" | "risk-family" | "athletes-heart" | "everyday-habits" | "stroke" | "well-being" | "heart-rhythm" | "back-health" | "liver-health";
 
 export interface Video {
   slug: string;
@@ -41,8 +41,9 @@ export interface Video {
   theme?: BeyondTheme;
   /** Its id on the YouTube channel: youtube.com/watch?v=<id>. */
   youtube?: string;
-  /** The founder's posts on the same question: read rather than watch, or both. */
-  posts?: { substack?: string; x?: string };
+  /** The founder's posts on the same question: read rather than watch, or both. `title` is set when one article
+   *  covers several videos (fatty liver, two parts): the search then lists it once, under its own title. */
+  posts?: { title?: string; substack?: string; x?: string };
 }
 
 export const GROUPS: { key: VideoGroup; label: string; blurb: string }[] = [
@@ -73,6 +74,7 @@ export const THEMES: { key: BeyondTheme; label: string; sub: string }[] = [
   { key: "well-being", label: "Well-being", sub: "How you rate your own life, and where to start moving up" },
   { key: "heart-rhythm", label: "Heart rhythm", sub: "Palpitations: the red flags, and the tests that find the cause" },
   { key: "back-health", label: "Back health", sub: "Low back pain: what helps, and when to see a doctor" },
+  { key: "liver-health", label: "Liver health", sub: "Fatty liver: what it is, how it is found, and how to reverse it" },
 ];
 
 export const VIDEOS: Video[] = [
@@ -154,6 +156,8 @@ export const VIDEOS: Video[] = [
   { slug: "arc-life-ladder", title: "How is your life on a scale of 0 to 10?", seconds: 171, group: "wider-picture", theme: "well-being", youtube: "T-bhjjIZKKM", posts: { substack: "https://substack.com/@roplekarsudeep/note/c-405549443", x: "https://x.com/RoplekarSudeep/status/2129548469191016878" } },
   { slug: "arc-palpitations", title: "Palpitations: the red flags, and the tests", seconds: 151, group: "wider-picture", theme: "heart-rhythm", youtube: "OkfPlya09G4", posts: { substack: "https://substack.com/@roplekarsudeep/note/c-406185371", x: "https://x.com/RoplekarSudeep/status/2129792121670680960" } },
   { slug: "arc-low-back-pain", title: "Low back pain: what helps, and when to see a doctor", seconds: 176, group: "wider-picture", theme: "back-health", youtube: "fsott8EhpcY", posts: { substack: "https://roplekarsudeep.substack.com/p/low-back-pain-what-helps-and-when", x: "https://x.com/RoplekarSudeep/status/2130487865906016766" } },
+  { slug: "arc-fatty-liver-part1", title: "Fatty liver (MASLD), part 1: what it is, how common it is and why it develops", seconds: 177, group: "wider-picture", theme: "liver-health", youtube: "gpM5tUXD7yg", posts: { title: "Fatty liver: common, silent and often reversible", substack: "https://roplekarsudeep.substack.com/p/fatty-liver-common-silent-and-often", x: "https://x.com/RoplekarSudeep/status/2133407307082108949" } },
+  { slug: "arc-fatty-liver-part2", title: "Fatty liver (MASLD), part 2: how it is found, who to test for fibrosis, and how to reverse it", seconds: 179, group: "wider-picture", theme: "liver-health", youtube: "D_H-cpvlGoM", posts: { title: "Fatty liver: common, silent and often reversible", substack: "https://roplekarsudeep.substack.com/p/fatty-liver-common-silent-and-often", x: "https://x.com/RoplekarSudeep/status/2133407307082108949" } },
 ];
 
 export const videoSrc = (v: Video) => `/video/${v.slug}/${v.slug}.mp4`;
@@ -168,8 +172,8 @@ export const videosBySlugs = (slugs: string[]): Video[] => slugs.map((s) => VIDE
 export const videosInGroup = (g: VideoGroup): Video[] => VIDEOS.filter((v) => v.group === g);
 /** A Beyond the numbers theme's videos, in order. */
 export const videosInTheme = (theme: BeyondTheme): Video[] => VIDEOS.filter((v) => v.theme === theme);
-/** How many of a set can also be read: made from one of the founder's posts. */
-export const readable = (vs: Video[]): number => vs.filter((v) => v.posts && (v.posts.substack || v.posts.x)).length;
+/** How many of a set can also be read: made from one of the founder's posts. One article behind two videos is one to read. */
+export const readable = (vs: Video[]): number => new Set(vs.filter((v) => v.posts && (v.posts.substack || v.posts.x)).map((v) => v.posts!.title ?? v.slug)).size;
 
 /** "14 s", "1 min 25 s", "2 min". */
 export function fmtSeconds(s: number): string {
