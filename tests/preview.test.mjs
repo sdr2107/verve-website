@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  VIEW_AS, VIEW_AS_HEAD, VIEW_AS_KEY, VIEW_AS_NOTE, PREVIEW_BACK, DEFAULT_VIEW, MEMBER_VIEW, TEAM_VIEW, SEE_TEAM, SEE_MEMBER,
+  VIEW_AS, VIEW_AS_KEY, asItself, VIEW_AS_NOTE, PREVIEW_BACK, DEFAULT_VIEW, MEMBER_VIEW, TEAM_VIEW, SEE_TEAM, SEE_MEMBER,
   parseViewAs, previewLine, readViewAs, sampleUntil, seenAccess, seenFlags, seenPlan, viewAsFor, viewStrip, writeViewAs,
 } from "../src/my-health/horizon/preview.ts";
 import { continuityLine } from "../src/my-health/horizon/founding.ts";
@@ -28,11 +28,11 @@ const seen = (view) => {
   return { flags, plan, access, line: planLine(plan, NOW), lastWeek: continuityLine({ through: plan?.through, until: plan?.until, today: TODAY }) };
 };
 
-test("the control: four choices in the founder's order, and its words", () => {
-  assert.deepEqual(VIEW_AS.map((v) => v.label), ["Team", "Member", "Member, last week", "After the last day"]);
-  assert.deepEqual(VIEW_AS.map((v) => v.key), ["team", "founding", "founding_last_week", "after"]);
-  assert.equal(VIEW_AS_HEAD, "See the site as");
-  assert.equal(VIEW_AS_NOTE, "A preview of what the page shows. Your account stays the team's.");
+test("Admin view › Testing: three pages to look at, and its words", () => {
+  assert.deepEqual(VIEW_AS.map((v) => v.label), ["My pages, with test features", "A member in their last week", "A member after the last day"]);
+  assert.deepEqual(VIEW_AS.map((v) => v.key), ["own", "founding_last_week", "after"], "the everyday two are the switch's");
+  for (const v of VIEW_AS) assert.ok(v.note.length > 20 && v.note.length < 110 && !/[—!]/.test(v.note), v.key);
+  assert.equal(VIEW_AS_NOTE, "These change what the page shows you, and nothing else. Press Admin view to come back.");
   assert.equal(PREVIEW_BACK, "Back to Admin view");
 });
 
@@ -43,6 +43,16 @@ test("Team: the page as the server says it, nothing touched", () => {
   assert.equal(s.line, "Pro · on the VIP list");
   assert.equal(s.lastWeek, null);
   assert.equal(previewLine("team"), null, "no line on the page");
+});
+
+test("My pages, with test features: the account as itself, on the health pages (17 December 2026)", () => {
+  // what Admin view was until it held the admin pages and nothing else: nothing the team tests was lost with it
+  const s = seen("own");
+  assert.deepEqual(s.flags, TEAM);
+  assert.equal(s.plan, VIP); assert.equal(s.access, PRO_ACCESS);
+  assert.equal(previewLine("own"), "Your own pages, with test features on");
+  assert.deepEqual(["team", "own", "founding", "founding_last_week", "after"].map(asItself), [true, true, false, false, false]);
+  assert.equal(viewAsFor("own", false), "team", "for one of the team's accounts only");
 });
 
 test("Member: the programme, nothing that is the team's, and a last day far off that no line names", () => {
@@ -83,12 +93,12 @@ test("After the last day: Free, no programme, nothing of the team's, the plan lo
 });
 
 test("an account that is not the team's is never affected, whatever its browser holds", () => {
-  for (const stored of ["founding", "founding_last_week", "after", "team", "", null, undefined, "admin", 1, {}]) {
+  for (const stored of ["founding", "founding_last_week", "after", "team", "own", "", null, undefined, "admin", 1, {}]) {
     assert.equal(viewAsFor(stored, false), "team", String(stored));
   }
   // a founding member, an ordinary account, and one the server has not answered about yet
   for (const real of [{ tester: true, team: false }, { tester: false, team: false }]) {
-    for (const view of ["team", "founding", "founding_last_week", "after"]) {
+    for (const view of ["team", "own", "founding", "founding_last_week", "after"]) {
       assert.equal(seenFlags(real, view), real, "handed back as it is, even if a view were forced on it");
       // and the view in force for it is always the team's, so the plan and the access are the server's own
       const inForce = viewAsFor(view, real.team);
@@ -112,6 +122,7 @@ test("the choice is kept in this browser only, and a browser that keeps nothing 
   // the team's view is a choice like the others now: it is written, and read back
   writeViewAs("team", s);
   assert.equal(s.getItem(VIEW_AS_KEY), "team"); assert.equal(readViewAs(s), "team");
+  writeViewAs("own", s); assert.equal(readViewAs(s), "own");
   writeViewAs("founding", s);
   assert.equal(s.getItem(VIEW_AS_KEY), "founding"); assert.equal(readViewAs(s), "founding");
   assert.equal(readViewAs(null), "founding"); writeViewAs("after", null);
@@ -151,8 +162,8 @@ test("the page: the signals are the server's answer or the previewed person's, a
   // the server's flags are written to their own signals and kept as they came: a preview is never remembered as the account
   assert.match(page, /accountTester\.value = flags\.tester; accountTeam\.value = flags\.team; testerState\.value = "known"; remember\(askedFor, flags\);/);
   assert.doesNotMatch(page, /isTesterSignal|isTeamSignal\.value\s*=/);
-  // the control lives on the team's own page, and the way back on every tab
-  assert.match(team, /function SeeAs\(\)/); assert.match(team, /VIEW_AS\.map\(/); assert.match(team, /<Quiet>\{VIEW_AS_NOTE\}<\/Quiet>/);
+  // the control lives on a page of Admin view, and the way back on every tab
+  assert.match(team, /function Testing\(\)/); assert.match(team, /VIEW_AS\.map\(/); assert.match(team, /<Quiet>\{VIEW_AS_NOTE\}<\/Quiet>/);
   assert.match(page, /<p id="previewline" class="[^"]*hidden[^"]*" role="status">/);
   assert.match(page, /\$\("previewback"\)\.addEventListener\("click", \(\) => setViewAs\(stripTo\)\);/);
   assert.match(page, /const view = seenAs\.value, strip = VIEW_STRIP_SHOWN \? viewStrip\(view, accountTeam\.value\) : null, el = \$\("previewline"\);/, "the strip is asked with the server's own answer, never the previewed one");
@@ -163,6 +174,6 @@ test("the page: the signals are the server's answer or the previewed person's, a
   assert.match(settings, /export const planInfoSignal = computed<PlanInfo \| null>\(\(\) => seenPlan\(planInfoReal\.value, seenAs\.value, todayStr\(\)\)\);/);
   assert.match(horizon, /const access = seenAccess\(accessReal, seenAs\.value\);/);
   // the two other pages that ask about the account follow it too
-  assert.match(read("../src/pages/plans.astro"), /viewAsFor\(readViewAs\(\), team\) === "team"/);
+  assert.match(read("../src/pages/plans.astro"), /asItself\(viewAsFor\(readViewAs\(\), team\)\)/);
   assert.match(read("../src/pages/horizon.astro"), /seenFlags\(flags, viewAsFor\(readViewAs\(\), flags\.team\)\)\.tester/);
 });

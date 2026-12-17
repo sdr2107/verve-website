@@ -8,7 +8,7 @@ confirmed rows of `newsletter_signups`. Substack is no longer the sender.
 
 | File | What it holds |
 |---|---|
-| `src/my-health/views/TheLetter.tsx` | Settings › For the team › The letter. Five small pages: Write, See it, Send yourself one, Send, After. Under them, every letter that has gone. |
+| `src/my-health/views/TheLetter.tsx` | Admin view › The letter. Five small pages: Write, See it, Send yourself one, Send, After. Under them, every letter that has gone. |
 | `src/my-health/letter/letter.ts` | The page's arithmetic and words: which page a letter is on, whether the words changed since a test, the checks, why a send stopped, pasting. Pure; `tests/letter.test.mjs`. |
 | `src/my-health/letter/api.ts` | Drafts (rows in `letters`), the counts, and the three calls to the function. |
 | `src/pages/unsubscribe.astro` | A link from a weekly letter carries `&l=<letter id>`, so the letter's record can say how many left after it. |

@@ -15,7 +15,7 @@ press in the welcome, our own sender, and a page to follow the list on.
 | `src/pages/unsubscribe.astro` | The way out, as before, and one button that puts an address back (the same token, `newsletter_confirm`). |
 | `src/my-health/list/list.ts` | THE ARITHMETIC of the reader's page: a row's state, the six counts, the weeks, the doors, the posts, the file out, Substack's file in. Pure; `tests/list.test.mjs`. |
 | `src/my-health/list/api.ts` | Reads the list, listens to it, hands Substack's file to the database. |
-| `src/my-health/views/TheList.tsx` | Settings › For the team › The list. |
+| `src/my-health/views/TheList.tsx` | Admin view › The list. |
 
 ## The doors
 

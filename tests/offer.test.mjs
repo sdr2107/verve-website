@@ -104,10 +104,10 @@ test("the sheet is shown once on a browser, and a browser that keeps nothing sho
   } finally { if (was === undefined) delete globalThis.localStorage; else globalThis.localStorage = was; }
 });
 
-test("Settings has a place for it, before our own notes", () => {
+test("Settings has a place for it, before Admin view's own pages", () => {
   const keys = SETTINGS_SECTIONS.map(([k]) => k);
   assert.ok(keys.includes("offer"));
-  assert.ok(keys.indexOf("offer") < keys.indexOf("team"));
+  assert.ok(keys.indexOf("offer") < keys.indexOf("skool"));
 });
 
 test("no amount, and none of the row's sentences, is in the code that draws it", () => {

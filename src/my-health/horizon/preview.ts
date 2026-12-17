@@ -1,5 +1,5 @@
 /**
- * "See the site as": a preview for Verve's own accounts (26 November 2026; Settings › For the team).
+ * "See the site as": a preview for Verve's own accounts (26 November 2026; Admin view › Testing).
  *
  * The founder's account is the team's, and on the VIP list, so the server never answers it as a founding member.
  * To see what a founding member sees he would need a second account. This is the other way: the page draws
@@ -27,18 +27,22 @@ import type { PlanInfo } from "../account.ts";
 import type { HorizonAccess } from "./access.ts";
 import { shiftDay } from "./founding.ts";
 
-export type ViewAs = "team" | "founding" | "founding_last_week" | "after";
+export type ViewAs = "team" | "own" | "founding" | "founding_last_week" | "after";
+/**
+ * The two views of the account as itself, nothing previewed: Admin view ("team"), which since 17 December 2026 holds the
+ * admin pages and no page of anybody's health, and "own", the health pages with the team's test features on, which is
+ * what Admin view was until that day. "own" is reached from Admin view › Testing.
+ */
+export const asItself = (view: ViewAs): boolean => view === "team" || view === "own";
 
-/** The control, in the order it is drawn. */
-export const VIEW_AS: { key: ViewAs; label: string }[] = [
-  { key: "team", label: "Team" },
-  { key: "founding", label: "Member" },
-  { key: "founding_last_week", label: "Member, last week" },
-  { key: "after", label: "After the last day" },
+/** Admin view › Testing: the pages to look at, in the order they are drawn. The everyday Member view is the switch's own. */
+export const VIEW_AS: { key: ViewAs; label: string; note: string }[] = [
+  { key: "own", label: "My pages, with test features", note: "Your own health pages with everything on: the Guide, Messages, the offer and any length of horizon." },
+  { key: "founding_last_week", label: "A member in their last week", note: "What a member reads in the last 7 days of their membership." },
+  { key: "after", label: "A member after the last day", note: "What stays once a membership has ended." },
 ];
-export const VIEW_AS_HEAD = "See the site as";
-export const VIEW_AS_NOTE = "A preview of what the page shows. Your account stays the team's.";
-/** The way back, on every tab while a preview is on: Settings › For the team is hidden in a preview, as it is for a member. */
+export const VIEW_AS_NOTE = "These change what the page shows you, and nothing else. Press Admin view to come back.";
+/** The way back, on every tab while a preview is on: Admin view's pages are not drawn in a preview, as it is for a member. */
 export const PREVIEW_BACK = "Back to Admin view";
 /** The strip's words on the two everyday views, and the press that leads to the other. */
 /** 29 November 2026, the founder: "admin view" and "member view", the two words the team reads everywhere for the two views. */
@@ -52,8 +56,8 @@ export const VIEW_AS_KEY = "mh-view-as";
 
 /** What one of the team's accounts is shown when it has chosen nothing: the site as a founding member sees it. */
 export const DEFAULT_VIEW: ViewAs = "founding";
-/** What is kept, read back. Nothing kept, or anything that is not one of the four, is the default. */
-export const parseViewAs = (x: unknown): ViewAs => (x === "team" || x === "founding" || x === "founding_last_week" || x === "after" ? x : DEFAULT_VIEW);
+/** What is kept, read back. Nothing kept, or anything that is not one of the five, is the default. */
+export const parseViewAs = (x: unknown): ViewAs => (x === "team" || x === "own" || x === "founding" || x === "founding_last_week" || x === "after" ? x : DEFAULT_VIEW);
 /** The view in force. Anything but a team account sees the page as itself, whatever is stored. */
 export const viewAsFor = (stored: unknown, team: boolean): ViewAs => (team ? parseViewAs(stored) : "team");
 
@@ -75,6 +79,7 @@ export function writeViewAs(view: ViewAs, store: ViewStore | null = browserStore
 /** The line that stays on the page while a preview is on; null on the team's view. */
 export function previewLine(view: ViewAs): string | null {
   if (view === "founding") return MEMBER_VIEW;
+  if (view === "own") return "Your own pages, with test features on";
   if (view === "founding_last_week") return "Previewing as a member in the last week";
   if (view === "after") return "Previewing as a member after the last day";
   return null;
@@ -83,7 +88,7 @@ export function previewLine(view: ViewAs): string | null {
 /**
  * The strip at the top of every tab, for one of the team's accounts only: which view is on, and the one press to the
  * other. On the member's view it leads to the team's; on the team's view it leads back to the member's; on one of
- * the two rarer previews (the last week, after the last day: chosen under Settings › For the team) it leads to the
+ * the two rarer previews (the last week, after the last day: chosen under Admin view › Testing) it leads to the
  * team's view, where that control is. Null for any other account: nothing is drawn for a real member.
  */
 export type ViewStrip = { text: string; action: string; to: ViewAs };
@@ -107,7 +112,7 @@ export function viewStrip(view: ViewAs, team: boolean): ViewStrip | null {
  * returned as it is.
  */
 export function seenFlags(real: { tester: boolean; team: boolean }, view: ViewAs): { tester: boolean; team: boolean } {
-  if (view === "team" || !real.team) return real;
+  if (asItself(view) || !real.team) return real;
   return { tester: view !== "after", team: false };
 }
 
@@ -120,14 +125,14 @@ export function sampleUntil(view: ViewAs, today: string): string | null {
 
 /** The plan as the previewed person would be told it, in the shape the server answers (../account.ts PlanInfo). */
 export function seenPlan(real: PlanInfo | null, view: ViewAs, today: string): PlanInfo | null {
-  if (view === "team") return real;
+  if (asItself(view)) return real;
   if (view === "after") return { plan: "free", through: null, until: null, trial: { available: false, ends_at: null } };
   return { plan: "pro", through: "founding", until: `${sampleUntil(view, today)}T12:00:00Z`, trial: { available: false, ends_at: null } };
 }
 
 /** What the previewed person may do on Horizon (./access.ts HorizonAccess): Pro while a member, and after the last day Free with no free week left. */
 export function seenAccess(real: HorizonAccess | null, view: ViewAs): HorizonAccess | null {
-  if (view === "team") return real;
+  if (asItself(view)) return real;
   if (view === "after") return { pro: false, free: { available: false, until: null, running: false }, asks: { limit: 0, left: 0 } };
   return real ? { ...real, pro: true } : null;
 }
@@ -140,13 +145,16 @@ export function seenAccess(real: HorizonAccess | null, view: ViewAs): HorizonAcc
  * choice the strip does (VIEW_AS_KEY, through state.ts setViewAs), so the two can never disagree. While one of the rarer
  * previews is on (the last week, after the last day), Member view is the one marked: it is a member's page that shows.
  * Null for any other account: a member never sees it.
+ *
+ * On a page opened from Testing, `note` says which under the switch; on the team's own pages with the test features on,
+ * neither segment is marked, and each is one press away.
  */
-export type AdminSwitch = { segments: { label: string; to: ViewAs; on: boolean }[] };
+export type AdminSwitch = { segments: { label: string; to: ViewAs; on: boolean }[]; note: string | null };
 export function adminSwitch(view: ViewAs, team: boolean): AdminSwitch | null {
   if (!team) return null;
   const admin = view === "team";
   return { segments: [
     { label: ADMIN_VIEW_WORDS, to: "team", on: admin },
-    { label: MEMBER_VIEW_WORDS, to: "founding", on: !admin },
-  ] };
+    { label: MEMBER_VIEW_WORDS, to: "founding", on: !admin && view !== "own" },
+  ], note: admin || view === "founding" ? null : previewLine(view) };
 }

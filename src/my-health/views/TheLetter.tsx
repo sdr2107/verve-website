@@ -1,5 +1,5 @@
 /**
- * Settings › For the team › The letter: the weekly letter, written here and sent from our own address to the one
+ * Admin view › The letter: the weekly letter, written here and sent from our own address to the one
  * list (canvas "Verve, Horizon as a programme", board 32; the founder, 20 November 2026: "build what you mocked").
  *
  * Five small pages, one question each: Write, See it, Send yourself one, Send, After. Under them, every letter

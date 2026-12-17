@@ -1,5 +1,5 @@
 /**
- * Settings › For the team › The list: every address for the letter, on one page, as it arrives (canvas "Verve,
+ * Admin view › The list: every address for the letter, on one page, as it arrives (canvas "Verve,
  * Horizon as a programme", board 29; the founder, 19 November 2026: "keep everything stored at one place as a list
  * that grows live that i can follow on my desktop").
  *
@@ -103,8 +103,7 @@ export function TheList({ sb }: { sb: SupabaseClient }) {
   );
   return (
     <div class="flex flex-col gap-4" id="the-list">
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <h3 class="m-0 text-[20px] font-semibold leading-tight tracking-[-0.01em] text-text">The list</h3>
+      <div>{/* the page's own heading says "The list" (Admin view) */}
         <span class="inline-flex items-center gap-2 text-[12.5px] text-text-2" role="status">
           <span class={`inline-block h-2 w-2 rounded-full ${open ? "bg-accent ring-4 ring-accent-fill" : "border border-border-strong"}`} aria-hidden="true" />
           {open ? "Live" : "Read again each minute"}{last ? ` · the last address arrived ${whenWords(last.consented_at, now).replace(/^./, (c) => c.toLowerCase())}` : ""}

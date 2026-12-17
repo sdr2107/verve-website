@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   parsePlan, planLine, planRows, trialOffered, trialStartedLine, parseTrial, longDay,
   parseKeep, keepLine, keepRow, alreadyKept, keepCard, KEEP_METHOD, metsText,
-  weeklyNote, MONDAY_EMAILS, isSettingsSection, SETTINGS_SECTIONS,
+  weeklyNote, MONDAY_EMAILS, isSettingsSection, SETTINGS_SECTIONS, ADMIN_SECTIONS, READER_SECTIONS, isAdminSection, settingsSectionOf,
 } from "../src/my-health/account.ts";
 
 const TODAY = new Date("2026-11-11T08:00:00Z");
@@ -109,10 +109,18 @@ test("the weekly email's switch has three states; it goes every Monday whether o
   assert.equal(/its own email|follows/.test(MONDAY_EMAILS), false, "a late check-in, a month's read and the whole road no longer have an email of their own");
 });
 
-test("Settings has six sections and knows its own links", () => {
-  assert.deepEqual(SETTINGS_SECTIONS.map(([k]) => k), ["profile", "plan", "email", "sharing", "devices", "data", "appearance", "offer", "skool", "team"]);
+test("Settings has its sections, Admin view has its own, and each knows its own link", () => {
+  assert.deepEqual(SETTINGS_SECTIONS.map(([k]) => k), ["profile", "plan", "email", "sharing", "devices", "data", "appearance", "offer", "skool", "answers", "letter", "list", "notes", "testing"]);
   assert.equal(isSettingsSection("plan"), true);
   assert.equal(isSettingsSection("billing"), false);
+  // Admin view's pages are the last six, in the order its left column draws them, and none of them is one of Settings'
+  assert.deepEqual([...ADMIN_SECTIONS], ["skool", "answers", "letter", "list", "notes", "testing"]);
+  for (const k of ["profile", "plan", "email", "sharing", "devices", "data", "appearance", "offer"]) assert.equal(isAdminSection(k), false, k);
+  for (const k of ADMIN_SECTIONS) assert.equal(isAdminSection(k), true, k);
+  // the ones that hold people's addresses are the reader's alone
+  assert.deepEqual([...READER_SECTIONS], ["skool", "letter", "list"]);
+  // an address kept from before 17 December 2026, and one nobody knows
+  assert.equal(settingsSectionOf("team"), "list"); assert.equal(settingsSectionOf("skool"), "skool"); assert.equal(settingsSectionOf("billing"), "profile");
 });
 
 test("a member of the community: the line carries no date, and the rows say it is paid for and cancelled on Skool", () => {

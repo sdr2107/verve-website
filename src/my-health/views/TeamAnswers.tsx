@@ -1,24 +1,22 @@
 /**
- * Members' questionnaires, for the Verve team (horizon/teamAnswers.ts). Drawn in the team's view of the Horizon tab
- * only (views/Horizon.tsx), never inside a member's own page, and not at all until the database answers with the
- * function's rows: a member, or a page where the SQL has not been run, sees and is told nothing.
+ * Members' questionnaires, for the Verve team (horizon/teamAnswers.ts): a page of Admin view (views/TesterPanel.tsx
+ * AdminPage), never inside a member's own page. Until 17 December 2026 it stood at the foot of the team's Horizon tab.
  */
 import { useEffect, useState } from "preact/hooks";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dayMonthLong } from "../horizon/derive.ts";
+import { waitingWords } from "../known.ts";
 import { loadTeamAnswers, type TeamAnswer } from "../horizon/teamAnswers.ts";
 
 export function TeamAnswers({ sb }: { sb: SupabaseClient }) {
-  const [rows, setRows] = useState<TeamAnswer[] | null>(null);
+  const [rows, setRows] = useState<TeamAnswer[] | null | undefined>(undefined);
   const [open, setOpen] = useState<string | null>(null);
   useEffect(() => { let live = true; void loadTeamAnswers(sb as any).then((r) => { if (live) setRows(r); }); return () => { live = false; }; }, []);
-  if (!rows) return null;
+  if (rows === undefined) return <p class="m-0 text-[14px] text-text-2">{waitingWords("asking", "")}</p>;
+  if (!rows) return <p class="m-0 text-[14px] text-text-2">The answers could not be read just now. Reload the page to try again.</p>;
   return (
-    <section class="flex max-w-[760px] flex-col gap-3 rounded-[16px] border border-border bg-card p-5" data-team="answers">
-      <div class="flex flex-col gap-1">
-        <h2 class="m-0 text-[16px] font-semibold text-text">Members' answers</h2>
-        <p class="m-0 text-[13px] leading-snug text-text-2">The questionnaire each member filled in when they set their horizon. Seen by the team only.</p>
-      </div>
+    <section class="flex flex-col gap-3" data-team="answers">
+      <p class="m-0 text-[13px] leading-snug text-text-2">The questionnaire each member filled in when they set their horizon. Seen by the team only.</p>
       {!rows.length ? <p class="m-0 text-[14px] text-text-2" data-team="none">No member has set a horizon yet.</p> : (
         <ul class="m-0 flex list-none flex-col divide-y divide-border border-t border-border p-0">
           {rows.map((r) => {

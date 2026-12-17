@@ -77,7 +77,6 @@ import { doorsFor, storeOf, type Who } from "../horizon/doors.ts";
 import type { WatchedRow } from "../horizon/watch.ts";
 import { cardOfRoute, routeOfCard } from "../horizon/setupCards.ts";
 import { HORIZON_FIVE_STEPS, HORIZON_HOME, HORIZON_MESSAGING, HORIZON_OLD_PAGES, HORIZON_PAGES, HORIZON_SNAPSHOT, HORIZON_TABS, horizonRoute, isOldPage, isStep, isTab, routeOfPage, shownPage, type HorizonPage, type HorizonStep } from "../horizon/pages.ts";
-import { TeamAnswers } from "./TeamAnswers.tsx";
 import { readKept, writeKept } from "../horizon/kept.ts";
 import { SETUP_MORE_CHOICES, deleteShown, emailAtFoot, endOrAddShown, hasCompletedHorizon, settingsLinkShown, setupOpens } from "../horizon/member.ts";
 import { withStarted } from "../horizon/startNow.ts";
@@ -582,8 +581,6 @@ function HorizonApp({ deps }: { deps: HorizonDeps }) {
           : !mayTellNone({ waiting, tester: testerState.value })
           ? calm   /* a kept copy, or no answer yet to "may this account set a horizon": nothing is said until it is known */
           : <Card>{nav}<div class="text-[18px] font-semibold text-text">No horizon set.</div><Quiet>{canSet ? "A horizon is a date, the markers you want different by then, and the week that gets you there." : owner ? "There is no horizon here to read." : "Nothing to see here yet: this person has not set a horizon."}</Quiet></Card>}
-      {/* members' questionnaires: the team's view only, and nothing at all until the database answers (views/TeamAnswers.tsx) */}
-      {isTeam.value && accountTeam.value ? <TeamAnswers sb={deps.supabase} /> : null}
     </div>
   );
 }

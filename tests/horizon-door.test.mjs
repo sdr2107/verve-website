@@ -174,13 +174,15 @@ test("a row of the side list marked hidden is not drawn: the row's own rule does
   // Without the partner every account saw "Your offer" and "For the team" in Settings (14 to 26 November 2026).
   assert.match(page, /:is\(#adminnav, #tabbar, #settingsnav\) \.mh-tab \{ display: flex;/);
   assert.match(page, /:is\(#adminnav, #tabbar, #settingsnav\) \.mh-tab\.hidden \{ display: none; \}/);
-  // the three rows that are the team's start hidden, and the page shows them only for a team account
-  for (const id of ["settingsoffernav", "settingsskoolnav", "settingsteamnav"]) assert.match(page, new RegExp('id="' + id + '" class="mh-tab hidden"'));
-  assert.match(page, /\$\("settingsteamnav"\)\.classList\.toggle\("hidden", !isTeamSignal\.value\)/);
+  // the one row of Settings that is the team's starts hidden; the admin rows are not in Settings at all (17 December 2026)
+  assert.match(page, /id="settingsoffernav" class="mh-tab hidden"/);
+  assert.doesNotMatch(page, /settingsteamnav|settingsskoolnav/);
 });
 
-test("choosing a preview on the team's page moves to Plan and billing, a page the previewed person has", () => {
-  assert.match(page, /view !== "team" && activeTab === "settings" && \(settingsSection === "team" \|\| settingsSection === "offer" \|\| settingsSection === "skool"\)\) openSettings\("plan"\)/);
+test("a page that is the team's own is never left open on a person who does not have it", () => {
+  assert.match(page, /view !== "own" && view !== "team" && activeTab === "settings" && settingsSection === "offer"\) openSettings\("plan"\)/);
+  // an admin page open when Admin view goes off gives way to the health page that was open before
+  assert.match(page, /else if \(here\) setTab\(lastPageTab\);/);
 });
 
 test("a kept horizon does not say the Guide still checks it, and no horizon's page sells Horizon as part of Pro while it is not offered", () => {

@@ -104,7 +104,7 @@ test("a failed ask is not kept as a no", () => {
 });
 
 test("the two pages a test account is shown wait for the answer before saying there is nothing", () => {
-  assert.match(team, /waitingWords\(testerState\.value, "This page holds notes/);
+  assert.match(team, /waitingWords\(testerState\.value, "There is nothing on this page for this account\."\)/);
   assert.match(offer, /waitingWords\(testerState\.value, "There is nothing on this page for this account\."\)/);
   assert.match(offer, /if \(body === undefined\)/, "nor while the row is being read");
 });
