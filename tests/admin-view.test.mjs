@@ -12,14 +12,19 @@ const TEAM = { tester: true, team: true };
 const page = readFileSync(new URL("../src/pages/my-health.astro", import.meta.url), "utf8");
 
 test("the switch: for the team's account only, two segments, Admin view and Member view, the one in force marked", () => {
-  for (const view of ["team", "founding", "founding_last_week", "after"]) assert.equal(adminSwitch(view, false), null, "a member never sees it: " + view);
+  for (const view of ["team", "own", "founding", "founding_last_week", "after"]) assert.equal(adminSwitch(view, false), null, "a member never sees it: " + view);
   assert.deepEqual(adminSwitch("team", true).segments, [
     { label: "Admin view", to: "team", on: true },
     { label: "Member view", to: "founding", on: false },
   ]);
   assert.deepEqual(adminSwitch("founding", true).segments.map((g) => g.on), [false, true]);
-  // a rarer preview is a member's page: Member view is the one marked
+  assert.equal(adminSwitch("team", true).note, null); assert.equal(adminSwitch("founding", true).note, null);
+  // a rarer preview is a member's page: Member view is the one marked, and a line under the switch says which page it is
   assert.deepEqual(adminSwitch("after", true).segments.map((g) => g.on), [false, true]);
+  assert.equal(adminSwitch("after", true).note, "Previewing as a member after the last day");
+  // the team's own pages with the test features on are neither: both are one press away
+  assert.deepEqual(adminSwitch("own", true).segments.map((g) => g.on), [false, false]);
+  assert.equal(adminSwitch("own", true).note, "Your own pages, with test features on");
   assert.equal(ADMIN_VIEW_WORDS, "Admin view"); assert.equal(MEMBER_VIEW_WORDS, "Member view");
 });
 
@@ -37,10 +42,10 @@ test("the switch and the strip read and write the one setting", () => {
   assert.match(page, /<div id="adminswitch"[^>]*class="[^"]*\bhidden\b/);
 });
 
-test("Messages and Sharing: hidden for a founding member and in the Member view, kept in Admin view", () => {
+test("Messages and Sharing: hidden for a founding member and in the Member view, kept on the team's own pages", () => {
   assert.equal(MESSAGES_FOR_FOUNDING, false); assert.equal(SHARING_FOR_FOUNDING, false);
   const member = seenFlags(TEAM, "founding");
-  const admin = seenFlags(TEAM, "team");
+  const admin = seenFlags(TEAM, "own");
   assert.equal(messagesTabShown(member), false); assert.equal(sharingShown(member), false);
   assert.equal(messagesTabShown({ tester: true, team: false }), false, "a real founding member");
   assert.equal(messagesTabShown(admin), true); assert.equal(sharingShown(admin), true);
@@ -69,4 +74,59 @@ test("the left column offers a new horizon by the page's own rule: not to a memb
   assert.equal(newHorizonLink({ settable: false, team: true, openCount: 0 }), false, "nowhere a horizon cannot be set");
   assert.match(page, /newHorizonLink\(\{ settable: horizonSettable\.value, team: isTeamSignal\.value, openCount: list\.filter\(\(h\) => !h\.done\)\.length \}\)/);
   assert.doesNotMatch(page, /if \(horizonSettable\.value\) rows\.push\(/);
+});
+
+// ── 17 December 2026, the founder: "i want the admin view page to be simple to do only admin related tasks - no
+// horizons overview in depth etc should be here - can we separate that out and keep the admin page simple" ──
+const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+const account = await import("../src/my-health/account.ts");
+
+test("Admin view's left column is its own six pages and nothing else", () => {
+  const nav = page.slice(page.indexOf('<nav id="adminnav"'), page.indexOf("</nav>", page.indexOf('<nav id="adminnav"')));
+  const rows = [...nav.matchAll(/data-admin="([a-z]+)">.*?<span>([^<]+)<\/span>/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(rows.map(([k]) => k), [...account.ADMIN_SECTIONS]);
+  // a row's words are its page's own heading
+  for (const [k, words] of rows) assert.equal(account.SETTINGS_SECTIONS.find(([x]) => x === k)[1], words);
+  for (const w of ["Overview", "In depth", "Horizon", "Body", "Reports", "Messages", "Sharing"]) assert.ok(!nav.includes(">" + w + "<"), w);
+  // one navigation at a time: in Admin view the people menu, the health tabs and Settings' list are not drawn
+  assert.match(page, /#mhside:not\(\[data-nav="page"\]\) :is\(#peoplewrap, #tabbar\) \{ display: none; \}/);
+  assert.match(page, /#mhside:not\(\[data-nav="settings"\]\) #settingsnav \{ display: none; \}/);
+  assert.match(page, /#mhside:not\(\[data-nav="admin"\]\) #adminnav \{ display: none; \}/);
+  assert.match(page, /<aside id="mhside" data-nav="page"/, "a page nobody has signed in to draws no admin row");
+});
+
+test("no health page in Admin view, and no admin page outside it", () => {
+  assert.match(read("../src/my-health/state.ts"), /export const adminOnly = computed\(\(\) => accountTeam\.value && seenAs\.value === "team"\);/, "one of the team's accounts, and only in Admin view");
+  // a health page asked for while it is on turns Member view on; an admin page asked for from a health page turns Admin view on
+  assert.match(page, /if \(t !== "settings" && adminOnly\.value\) setViewAs\("founding"\);/);
+  assert.match(page, /if \(accountTeam\.value && !adminOnly\.value\) \{ askedPage = false; setViewAs\("team"\); \}/);
+  // the page follows the switch both ways
+  assert.match(page, /if \(on\) openSettings\(adminSection\); else if \(here\) setTab\(lastPageTab\);/);
+  assert.match(page, /if \(firstKnown\) quietly\(move\); else move\(\);/, "a first visit's answer is not a press");
+  // the column is Admin view's only for an admin page that Admin view is on for
+  assert.match(page, /const admin = settings && adminOnly\.value && isAdminSection\(settingsSection\);/);
+});
+
+test("each admin page is drawn by one root of its own, and reads nothing until it is open", () => {
+  assert.match(page, /ADMIN_SECTIONS\.filter\(\(k\) => k !== "skool"\)/);
+  assert.match(page, /<div data-admin-root=\{k\}><\/div>/);
+  const team = read("../src/my-health/views/TesterPanel.tsx");
+  const at = [/if \(settingsOpen\.value !== part\) return null;/, /if \(!isTeam\.value\) return/, /if \(part === "answers"\)/].map((r) => team.search(r));
+  assert.ok(at.every((i) => i > 0) && at[0] < at[1] && at[1] < at[2], JSON.stringify(at));
+});
+
+test("a team account that is not the list's reader: the three rows with addresses go, and it lands on a page it has", () => {
+  assert.match(page, /b\.classList\.toggle\("hidden", reads === false\)/);
+  assert.match(page, /if \(READER_SECTIONS\.includes\(adminSection\)\) adminSection = "answers";/);
+  assert.ok(!account.READER_SECTIONS.includes("answers"));
+});
+
+test("a kept address opens at the top of its page, with the heading and the switch in sight", () => {
+  assert.match(page, /\[data-settings-section\] \{ scroll-margin-top: 200vh; \}/);
+});
+
+test("signing out leaves no admin page's address behind, and moves no view", () => {
+  // found on the stand-in: the address left was read by the next sign-in as a page he had asked for, and Admin view went off
+  assert.match(page, /bootedFor = who;[\s\S]{0,260}landed = false; adminSection = "skool";\s*if \(!who && adminOnly\.value\) history\.replaceState\(null, "", location\.pathname \+ location\.search\);/);
+  assert.match(page, /if \(!landed \|\| !userId\) return;/);
 });

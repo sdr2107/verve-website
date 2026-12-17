@@ -82,19 +82,15 @@ test("a last day, in words", () => {
   assert.equal(dayWords("2026-12-08", TODAY), "8 December");
 });
 
-test("a page of its own: its own row in the left column and in Settings, both hidden until the reader is in Admin view", () => {
+test("a page of its own: the first row of Admin view, and not in Settings", () => {
   assert.equal(SETTINGS_SECTIONS.find(([k]) => k === "skool")[1], "Skool community");
-  assert.match(page, /<nav id="adminnav" aria-label="Admin" class="[^"]*\bhidden\b[^"]*">\s*<button type="button" id="skoolgo"/);
-  // at the top of the column, under the switch and above the name: at its foot it could not be found
+  assert.match(page, /<nav id="adminnav" aria-label="Admin" class="[^"]*">\s*<button type="button" class="mh-tab" data-admin="skool">/);
+  // at the top of the column, under the switch: at its foot it could not be found
   const at = ['id="adminswitch"', 'id="adminnav"', 'id="peoplewrap"', 'id="tabbar"'].map((x) => page.indexOf(x));
   assert.ok(at.every((i) => i > 0) && at[0] < at[1] && at[1] < at[2] && at[2] < at[3], JSON.stringify(at));
-  assert.match(page, /id="settingsskoolnav" class="mh-tab hidden" data-settings="skool"/);
   assert.match(page, /<section id="settings-skool" data-settings-section="skool"[^>]*class="hidden">/);
-  // the rows are drawn only after the database has said this account is the reader, and go at once with the view
-  assert.match(page, /skoolDoor\(false\);\s*if \(on\) void listReader\(supabase as any\)\.then\(\(yes\) => skoolDoor\(yes && isTeamSignal\.value\)\);/);
-  assert.match(page, /\$\("skoolgo"\)\.addEventListener\("click", \(\) => openSettings\("skool"\)\)/);
-  // it is not one of the team page's tabs, so it is not confused with the letter or the list
-  assert.doesNotMatch(read("../src/my-health/views/TesterPanel.tsx"), /SkoolCommunity|members_list|tab\("members"/);
+  // it is a page apart from the letter, the list and the notes, so it is not confused with them
+  assert.doesNotMatch(read("../src/my-health/views/TesterPanel.tsx"), /members_list|<Members/);
   assert.match(view, /return reader \? <Members sb=\{sb\} \/> :/);
 });
 

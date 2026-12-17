@@ -125,7 +125,7 @@ export const horizons = signal<HorizonFull[] | null>(null);
 export const accountTester = signal(false);
 export const accountTeam = signal(false);
 /**
- * "See the site as" (horizon/preview.ts; Settings › For the team): what this browser holds. It is honoured only
+ * "See the site as" (horizon/preview.ts; Admin view › Testing): what this browser holds. It is honoured only
  * while the server says the account is the team's, so for anyone else `seenAs` is always "team".
  */
 export const viewAs = signal<ViewAs>(readViewAs());
@@ -146,6 +146,13 @@ export const isTester = computed(() => seenFlagsNow.value.tester);
  * the programme and none of those; so does a team account previewing as one.
  */
 export const isTeam = computed(() => seenFlagsNow.value.team);
+/**
+ * Admin view is on (17 December 2026): the left column is the admin pages and nothing else, and no page of anybody's
+ * health is on the screen (pages/my-health.astro followView). For one of the team's accounts only.
+ */
+export const adminOnly = computed(() => accountTeam.value && seenAs.value === "team");
+/** The section of Settings, or the admin page, that is open; "" while a health page is. An admin page reads its rows only while it is the one open. */
+export const settingsOpen = signal<string>("");
 /**
  * The page is drawn for a founding member of the community: the programme is on, and the account is not the team's
  * (horizon/member.ts). True as well for one of the team's accounts previewing as one. What it changes: the Guide's

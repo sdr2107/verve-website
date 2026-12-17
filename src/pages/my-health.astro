@@ -6,8 +6,11 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../lib/supabase";
 import { STORY } from "../data/story";
 import { planDoor } from "../data/plan-door";
 import { MY_HEALTH_HEADER_PLAIN } from "../data/site";
+import { ADMIN_SECTIONS } from "../my-health/account";
 // "See the plans" under the explainer of what each plan keeps: drawn only while the Plans page is public
 const plansLink = planDoor("See the plans", false);
+// Admin view's pages but the Skool community's, which has a section of its own below
+const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
 ---
 
 <!--
@@ -313,10 +316,19 @@ const plansLink = planDoor("See the plans", false);
              "keep it easy to access in the left bar column"). It writes the same kept choice the strip does
              (horizon/preview.ts adminSwitch, state.ts setViewAs). Never drawn for a member. -->
         <div id="adminswitch" role="group" aria-label="Admin view or Member view" class="mb-3 hidden grid-cols-2 gap-1 rounded-[10px] border border-border bg-card p-1"></div>
-        <!-- Admin view only, for the one account that reads the community's list (views/SkoolCommunity.tsx). Right under the
-             switch: at the foot of the column it was below the fold, and the founder could not find it (17 December 2026). -->
-        <nav id="adminnav" aria-label="Admin" class="-mt-1 mb-3 hidden lg:-mt-5 lg:mb-0">
-          <button type="button" id="skoolgo" class="mh-tab w-full"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.5M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg><span>Skool community</span></button>
+        <!-- which page is being looked at, when it was opened from Admin view › Testing (horizon/preview.ts adminSwitch's note) -->
+        <p id="viewnote" class="-mt-1 mb-3 hidden px-1 text-[12px] leading-snug text-text-3 lg:-mt-5 lg:mb-0" role="status"></p>
+        <!-- ADMIN VIEW'S OWN NAVIGATION (17 December 2026, the founder: "i want the admin view page to be simple to do only
+             admin related tasks - no horizons overview in depth etc should be here - can we separate that out"). While Admin
+             view is on it is the whole column: the health pages are Member view's. One of the team's accounts only. The
+             rows that hold addresses go when the database says this account does not read them (followView, adminRows). -->
+        <nav id="adminnav" aria-label="Admin" class="flex flex-wrap gap-1 lg:flex-col lg:gap-0.5">
+          <button type="button" class="mh-tab" data-admin="skool"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.5M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg><span>Skool community</span></button>
+          <button type="button" class="mh-tab" data-admin="answers"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9z"/><path d="M15 5.5h3a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1h3M9 12h6M9 16h4"/></svg><span>Members' answers</span></button>
+          <button type="button" class="mh-tab" data-admin="letter"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>The letter</span></button>
+          <button type="button" class="mh-tab" data-admin="list"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>The list</span></button>
+          <button type="button" class="mh-tab" data-admin="notes"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg><span>Our notes</span></button>
+          <button type="button" class="mh-tab" data-admin="testing"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg><span>Testing</span></button>
         </nav>
         <div id="peoplewrap" class="min-h-[44px]" data-dim="1">
           <!-- two places on one sign-in: your own health, and your clients (only when someone shares with you) -->
@@ -387,12 +399,8 @@ const plansLink = planDoor("See the plans", false);
           <button type="button" class="mh-tab" data-settings="devices"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6V3h6v3M9 18v3h6v-3"/></svg><span>Devices</span></button>
           <button type="button" class="mh-tab" data-settings="data"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Data</span></button>
           <button type="button" class="mh-tab" data-settings="appearance"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Appearance</span></button>
-          <!-- what goes with a horizon: drawn only for a test account, and only when the database holds its words (views/Offer.tsx) -->
+          <!-- what goes with a horizon: drawn only for a test account on its own pages (Admin view › Testing), and only when the database holds its words (views/Offer.tsx) -->
           <button type="button" id="settingsoffernav" class="mh-tab hidden" data-settings="offer"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16l-7-4-7 4z"/></svg><span>Your offer</span></button>
-          <!-- the members of the community: drawn in Admin view, for the one account that reads the list (views/SkoolCommunity.tsx) -->
-          <button type="button" id="settingsskoolnav" class="mh-tab hidden" data-settings="skool"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.5M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg><span>Skool community</span></button>
-          <!-- Verve's own notes: drawn only for the named test accounts (views/TesterPanel TeamPage) -->
-          <button type="button" id="settingsteamnav" class="mh-tab hidden" data-settings="team"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg><span>For the team</span></button>
         </nav>
         <!-- the account, at the bottom-left: the name and the plan as the server knows it; the menu opens above it -->
         <div id="acct" class="relative mt-4 lg:mt-auto" data-dim="1">
@@ -416,7 +424,7 @@ const plansLink = planDoor("See the plans", false);
       <!-- ═══ THE PAGE: one person ═══════════════════════════════════════ -->
       <div class="min-w-0 flex-1">
 
-      <!-- "See the site as" (Settings › For the team; my-health/horizon/preview.ts): while one of Verve's own accounts
+      <!-- "See the site as" (Admin view › Testing; my-health/horizon/preview.ts): while one of Verve's own accounts
            is shown the page as a member of the community would see it, the team's own page is hidden as it is for a member,
            so the way back stays here, on every tab. Never drawn for any other account. -->
       <p id="previewline" class="mt-5 hidden flex-wrap items-center gap-x-2 gap-y-1 rounded-[10px] border border-border-strong bg-alt px-3 py-1.5 text-[13px] text-text-2" role="status"><span id="previewtext"></span><span aria-hidden="true">·</span><button type="button" id="previewback" class="min-h-8 font-semibold text-accent-text hover:text-text"></button></p>
@@ -877,14 +885,15 @@ const plansLink = planDoor("See the plans", false);
               <!-- no card round it: the page's own cards are the form and the three lists -->
               <div id="setskoolroot"></div>
             </section>
-            <section id="settings-team" data-settings-section="team" aria-labelledby="settingstitle" class="hidden rounded-[16px] border border-border bg-card p-5">
-              <!-- our own notes, for the named test accounts only: the panel that used to stand in the middle of a horizon -->
-              <div id="setteamroot"></div>
-            </section>
+            <!-- Admin view's other pages (views/TesterPanel.tsx AdminPage), each drawn only while it is open.
+                 The letter and the list draw cards of their own, so they have none round them -->
+            {ADMIN_PARTS.map((k) => (
+              <section id={`settings-${k}`} data-settings-section={k} aria-labelledby="settingstitle" class={`hidden${k === "letter" || k === "list" ? "" : " rounded-[16px] border border-border bg-card p-5"}`}><div data-admin-root={k}></div></section>
+            ))}
         </div>
       </div>
 
-      <p class="mt-10 text-xs leading-5 text-text-3">
+      <p id="pagefoot" class="mt-10 text-xs leading-5 text-text-3">
         Wellness screening, not a diagnosis — parsing can misread a report, which is
         why you confirm app-bound values. Reports and values are private to your account.
       </p>
@@ -1002,7 +1011,7 @@ const plansLink = planDoor("See the plans", false);
   :is(#adminnav, #tabbar, #settingsnav) .mh-tab.hidden { display: none; }
   :is(#adminnav, #tabbar, #settingsnav) .mh-tab:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-ink) 4%, transparent); }
   /* the lit row: a raised pill on the tinted panel */
-  :is(#tabbar, #settingsnav) .mh-tab[aria-current="page"] { color: var(--color-text); font-weight: 600; background: var(--color-card); border-color: var(--color-border); }
+  :is(#adminnav, #tabbar, #settingsnav) .mh-tab[aria-current="page"] { color: var(--color-text); font-weight: 600; background: var(--color-card); border-color: var(--color-border); }
   /* the tab whose section is on the page: named, not raised; its lit sub-link is the pill */
   #tabbar:has(.mh-sub[aria-current="page"]) .mh-tab[aria-current="page"] { background: transparent; border-color: transparent; }
   #settingsnav .mh-back { color: var(--color-accent-text); font-weight: 600; }
@@ -1032,8 +1041,8 @@ const plansLink = planDoor("See the plans", false);
   #tabbar .mh-grp { padding: 7px 8px 2px; font-family: var(--font-mono); font-size: 9.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-3); }
   @media (max-width: 1023.98px) {
     :is(#tabbar, #settingsnav) h3 { display: none; }
-    :is(#tabbar, #settingsnav) .mh-tab { border: 0; border-bottom: 2px solid transparent; border-radius: 10px 10px 0 0; min-height: 34px; padding: 5px 10px; }
-    :is(#tabbar, #settingsnav) .mh-tab[aria-current="page"],
+    :is(#adminnav, #tabbar, #settingsnav) .mh-tab { border: 0; border-bottom: 2px solid transparent; border-radius: 10px 10px 0 0; min-height: 34px; padding: 5px 10px; }
+    :is(#adminnav, #tabbar, #settingsnav) .mh-tab[aria-current="page"],
     #tabbar:has(.mh-sub[aria-current="page"]) .mh-tab[aria-current="page"] { background: transparent; border-bottom-color: var(--color-accent); }
     #tabbar .mh-badge, #tabbar .mh-count { margin-left: 2px; }
     /* a tab's sections, and Settings' six: one row of chips that scrolls sideways, so the page does not grow */
@@ -1052,9 +1061,13 @@ const plansLink = planDoor("See the plans", false);
   }
   /* the box scrolls inside itself on a short window; its bar is thin and wears the panel's own colours */
   #mhside { scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }
-  /* one of the two navigations at a time: the page's tabs, or Settings' own with the way back */
-  #mhside[data-nav="settings"] :is(#adminnav, #peoplewrap, #tabbar) { display: none; }
-  #mhside[data-nav="page"] #settingsnav { display: none; }
+  /* one of the three navigations at a time: the page's tabs, Settings' own with the way back, or Admin view's */
+  /* a section's address is its id, so the browser jumps to it as the page loads, past the heading and the switch: it
+     lands at the top of the page instead */
+  [data-settings-section] { scroll-margin-top: 200vh; }
+  #mhside:not([data-nav="page"]) :is(#peoplewrap, #tabbar) { display: none; }
+  #mhside:not([data-nav="settings"]) #settingsnav { display: none; }
+  #mhside:not([data-nav="admin"]) #adminnav { display: none; }
   /* the account menu: four rows, opened above the name on a desk and below it on a phone */
   #acctmenu .mh-menuitem { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; border-radius: 8px; font-size: 13.5px; font-weight: 500; color: var(--color-text-2); text-align: left; }
   #acctmenu .mh-menuitem:hover, #acctmenu .mh-menuitem:focus-visible { color: var(--color-text); background: var(--color-alt); }
@@ -1114,11 +1127,11 @@ const plansLink = planDoor("See the plans", false);
   import { SECTIONS, SECTION_ORDER, searchTermsOf, landsAll, dateHay } from "../my-health/derive/labs";
   import { bodyOutsideCount } from "../my-health/derive/body";
   import { effect } from "@preact/signals";
-  import { mountTeamPage } from "../my-health/views/TesterPanel.tsx";
+  import { mountAdminPage, type AdminPart } from "../my-health/views/TesterPanel.tsx";
   import { mountSkoolPage } from "../my-health/views/SkoolCommunity.tsx";
   import { listReader } from "../my-health/list/api.ts";
   import { mountOfferPage, loadOffer, forgetOffer } from "../my-health/views/Offer.tsx";
-  import { isTeam as isTeamSignal, testerState, accountTester, accountTeam, horizonDoor, horizonSettable, horizonRemembered, seenAs, setViewAs, guideShown, messagesShown as messagesTabOn, sharingOpen, horizonListOn, peopleOn } from "../my-health/state";
+  import { adminOnly, settingsOpen, isTeam as isTeamSignal, testerState, accountTester, accountTeam, horizonDoor, horizonSettable, horizonRemembered, seenAs, setViewAs, guideShown, messagesShown as messagesTabOn, sharingOpen, horizonListOn, peopleOn } from "../my-health/state";
   import { readViewAs, seenFlags, viewAsFor, viewStrip, adminSwitch, VIEW_STRIP_SHOWN, type ViewAs } from "../my-health/horizon/preview.ts";
   import { newHorizonLink } from "../my-health/horizon/member.ts";
   import { planDoor } from "../data/plan-door.ts";
@@ -1138,7 +1151,7 @@ const plansLink = planDoor("See the plans", false);
   import { mountSettings, planInfoSignal, planInfoReal, planAnswered } from "../my-health/views/Settings.tsx";
   import { mountSignInMethods, linkBack } from "../my-health/views/SignInMethods.tsx";
   import { PENDING_LINK, readLinkBack } from "../my-health/signInMethods.ts";
-  import { KEEP_KEY, SETTINGS_SECTIONS, alreadyKept, browserZone, isSettingsSection, keepCard, keepLine, keepRow, parseKeep, planLine, trialOffered, type Keep, type KeepOutcome, type SettingsSection } from "../my-health/account";
+  import { KEEP_KEY, READER_SECTIONS, SETTINGS_SECTIONS, alreadyKept, browserZone, isAdminSection, keepCard, keepLine, keepRow, parseKeep, planLine, settingsSectionOf, trialOffered, type AdminSection, type Keep, type KeepOutcome, type SettingsSection } from "../my-health/account";
   import { insertFirstNumber, saveWeekly, startWebTrial, websiteNumbers } from "../my-health/accountApi";
   import { mountReports } from "../my-health/views/Reports";
   import { mountPeople } from "../my-health/views/People";
@@ -2697,6 +2710,12 @@ const plansLink = planDoor("See the plans", false);
   /** The tab to go back to from Settings, and the Settings section on the page (Profile when none is named). */
   let lastPageTab = "overview";
   let settingsSection: SettingsSection = "profile";
+  /**
+   * Admin view and the health pages are apart (17 December 2026; state.ts adminOnly, followView below). The admin page to
+   * open on; whether the address named a page that is not Admin view's, so a kept link opens what it names; and
+   * whether the address has been put on the page yet: until it has, a change of view moves nothing.
+   */
+  let adminSection: AdminSection = "skool", askedPage = false, landed = false;
   const hashFor = (tab: string, sec: string) =>
     tab === "settings" ? `#settings-${settingsSection}` :
     tab === "group" ? (spaceSignal.value === "clients" ? "#clients" : "#group")
@@ -2735,6 +2754,8 @@ const plansLink = planDoor("See the plans", false);
     if (marked.has("painted")) mark("interaction");
     t = TAB_ALIAS[t] ?? t;
     if (!TABS.includes(t)) t = "overview";
+    // Admin view has no page of anybody's health: one asked for while it is on (Back, "Change" beside the name) is Member view's
+    if (t !== "settings" && adminOnly.value) setViewAs("founding");
     // Horizon is drawn only for an account that has it (state.ts horizonDoor): any other way in lands on the Overview
     if (t === "horizon" && !horizonDoor.value) t = "overview";
     // The Guide's page is not drawn for a founding member (state.ts guideShown; horizon/member.ts): any way in lands on the Overview
@@ -2748,7 +2769,7 @@ const plansLink = planDoor("See the plans", false);
     const wasGroup = activeTab === "group", group = t === "group";
     const settings = t === "settings";
     activeTab = t; activeTabSignal.value = t;
-    if (!settings) lastPageTab = t;
+    if (!settings) { lastPageTab = t; settingsOpen.value = ""; }
     // In depth and Body hold one of their own sections; a section of another tab never follows a switch
     const sec = sectionFor(t, sectionSignal.value);
     if (sec !== sectionSignal.value) quietly(() => setSectionState(sec));
@@ -2757,7 +2778,9 @@ const plansLink = planDoor("See the plans", false);
     if (t === "horizon" && switching) horizonView.refresh();
     if (settings && switching) void settingsView.refresh();
     // Settings is about the account, not about a person: the greeting steps aside and the sidebar shows Settings' own navigation
-    $("mhside").dataset.nav = settings ? "settings" : "page";
+    const admin = settings && adminOnly.value && isAdminSection(settingsSection);
+    $("mhside").dataset.nav = admin ? "admin" : settings ? "settings" : "page";
+    show("pagefoot", !admin);   // the line about screening and reports is the health pages'
     paintHead(); show("personwrap", !group && !settings && people.some((x) => !!x.id));
     show("mhsearchwrap", t === "body" || t === "reports");
     const bar = $("tabbar");
@@ -2777,7 +2800,11 @@ const plansLink = planDoor("See the plans", false);
       const [wantTab, ...rest] = wanted.split("-");
       const wantSec = rest.join("-");
       const tab = TAB_ALIAS[wantTab] ?? wantTab;
+      // Admin view with no page named opens on its own first page; a health page that is named opens in Member view
+      if (!wanted && adminOnly.value) { openSettings(adminSection); return; }
+      askedPage = !!wanted && !(tab === "settings" && isAdminSection(settingsSectionOf(wantSec)));
       if (tab === "settings") { openSettings(wantSec); return; }
+      if (adminOnly.value) setViewAs("founding");
       // "Lab reports" under Body was the Reports tab's list twice; its old address lands on Reports (22 Nov 2026)
       if (tab === "body" && wantSec === "reports") { setSectionState("all"); setTab("reports"); return; }
       // the old names are the Overview's: #overview-heart is Vitals, and #body-heart is Body's own Heart
@@ -2882,6 +2909,10 @@ const plansLink = planDoor("See the plans", false);
     const who = session?.user?.id ?? "";
     if (who === bootedFor) return;
     bootedFor = who;
+    // signed out or another account: the view moves nothing until the new page's address is on it, and an admin page's
+    // address is not left for whoever signs in next
+    landed = false; adminSection = "skool";
+    if (!who && adminOnly.value) history.replaceState(null, "", location.pathname + location.search);
     // signed in, the line stays until the numbers are drawn, so nothing is drawn twice
     if (!session?.user) show("loading", false);
     if (session?.user) {
@@ -2927,6 +2958,7 @@ const plansLink = planDoor("See the plans", false);
       const wanted = window.location.hash.replace("#", "") || (coachDoor ? "clients" : "");
       // #overview-movement, #depth-sleep, #body-heart, #horizon-<id>, #settings-plan: the tab and its section; the old names still land
       applyHash(wanted);
+      landed = true; followView();
       // The first round trip, one for everything the page needs before it
       // can say whose page this is: the name, the people, the plan, the
       // role, and the one-time merge of other accounts under this email.
@@ -4619,20 +4651,50 @@ const plansLink = planDoor("See the plans", false);
   $("acctplan").addEventListener("click", () => planSheet.open());
 
   // ── Settings, and the account at the bottom-left (boards 07 and 08) ──────
-  // Settings › For the team: our own notes, for the named test accounts; its door is drawn only for them
-  mountTeamPage($("setteamroot"), { supabase: supabase as any });
-  effect(() => { $("settingsteamnav").classList.toggle("hidden", !isTeamSignal.value); });
-  // Skool community: the members of the community, on a page of its own (17 December 2026, the founder: "a separate page
-  // ... so we do not confuse it with anything"). One row in the left column and one in Settings, both in Admin view only
-  // and only for the account the database names as the list's reader; the page itself asks again.
+  // Admin view's pages: the Skool community's, and the five of views/TesterPanel.tsx. Each is a row of Admin view's left
+  // column. The rows that hold addresses are dimmed until the database has said this account reads the list, and go if
+  // it does not; the pages ask again for themselves, and the database answers nobody else.
   mountSkoolPage($("setskoolroot"), { supabase: supabase as any });
-  const skoolDoor = (on: boolean) => { for (const id of ["adminnav", "settingsskoolnav"]) $(id).classList.toggle("hidden", !on); };
+  document.querySelectorAll<HTMLElement>("[data-admin-root]").forEach((el) => mountAdminPage(el, el.dataset.adminRoot as AdminPart, { supabase: supabase as any }));
+  const adminRows = (reads: boolean | null) => {
+    for (const k of READER_SECTIONS) {
+      const b = $("adminnav").querySelector<HTMLElement>(`[data-admin="${k}"]`)!;
+      b.classList.toggle("hidden", reads === false);
+      if (reads === null) b.dataset.dim = "1"; else delete b.dataset.dim;
+    }
+    if (reads !== false) return;
+    if (READER_SECTIONS.includes(adminSection)) adminSection = "answers";
+    if (adminOnly.value && activeTab === "settings" && isAdminSection(settingsSection) && READER_SECTIONS.includes(settingsSection)) quietly(() => openSettings(adminSection));
+  };
   effect(() => {
-    const on = isTeamSignal.value;
-    skoolDoor(false);
-    if (on) void listReader(supabase as any).then((yes) => skoolDoor(yes && isTeamSignal.value));
+    if (!isTeamSignal.value) return;
+    adminRows(null);
+    void listReader(supabase as any).then((yes) => { if (isTeamSignal.value) adminRows(yes); });
   });
-  $("skoolgo").addEventListener("click", () => openSettings("skool"));
+  $("adminnav").querySelectorAll<HTMLElement>("[data-admin]").forEach((b) => b.addEventListener("click", () => openSettings(b.dataset.admin!)));
+  /**
+   * The page follows the view. Admin view on: its own pages, the last one open. Off: the health page that was open
+   * before, or the Overview. An admin page whose address was kept opens Admin view once the server has said the account
+   * is the team's; a health page whose address was kept opens in Member view. Nothing moves before the address is on
+   * the page, or once nobody is signed in.
+   */
+  let adminDrawn = false, teamDrawn = false;
+  function followView() {
+    const on = adminOnly.value, team = accountTeam.value;
+    if (!landed || !userId) return;
+    const here = activeTab === "settings" && isAdminSection(settingsSection);
+    const firstKnown = team && !teamDrawn;
+    teamDrawn = team;
+    if (firstKnown && here && !on) { setViewAs("team"); return; }
+    if (on === adminDrawn) return;
+    adminDrawn = on;
+    $("settingsback").querySelector("span")!.textContent = on ? "Admin" : "My health";
+    if (on && askedPage) { askedPage = false; if (activeTab !== "settings") setViewAs("founding"); return; }
+    const move = () => { if (on) openSettings(adminSection); else if (here) setTab(lastPageTab); };
+    // the server's answer arriving on a first visit is not a press: it leaves no step for Back to stop on
+    if (firstKnown) quietly(move); else move();
+  }
+  effect(followView);
   // The Guide's page, for everyone but a founding member of the community (27 November 2026: "for skool we can hide the
   // guide page from the website - we have it in the app for skool users"): its tab, its strip on the Overview, and the
   // page itself when it is the one in view. One switch brings it back for them (horizon/member.ts GUIDE_FOR_FOUNDING).
@@ -4672,15 +4734,16 @@ const plansLink = planDoor("See the plans", false);
   effect(() => {
     const sw = adminSwitch(seenAs.value, accountTeam.value), el = $("adminswitch");
     el.classList.toggle("hidden", !sw); el.classList.toggle("grid", !!sw);
-    el.innerHTML = sw ? sw.segments.map((g) => `<button type="button" data-view-to="${g.to}" aria-pressed="${g.on}" class="min-h-9 rounded-[8px] px-2 text-[13px] font-semibold ${g.on ? "bg-accent-fill text-accent-text" : "text-text-2 hover:text-text"}">${g.label}</button>`).join("") : "";
-    el.querySelectorAll<HTMLElement>("[data-view-to]").forEach((b) => b.addEventListener("click", () => { if (b.getAttribute("aria-pressed") !== "true") setViewAs(b.dataset.viewTo as ViewAs); }));
+    el.innerHTML = sw ? sw.segments.map((g) => `<button type="button" data-view-to="${g.to}" aria-pressed="${g.on}" class="min-h-9 whitespace-nowrap rounded-[8px] px-1 text-[13px] font-semibold ${g.on ? "bg-accent-fill text-accent-text" : "text-text-2 hover:text-text"}">${g.label}</button>`).join("") : "";
+    el.querySelectorAll<HTMLElement>("[data-view-to]").forEach((b) => b.addEventListener("click", () => { if (b.getAttribute("aria-pressed") !== "true") { askedPage = false; setViewAs(b.dataset.viewTo as ViewAs); } }));
+    $("viewnote").textContent = sw?.note ?? ""; $("viewnote").classList.toggle("hidden", !sw?.note);
   });
   // Settings › Your offer: what goes with a horizon, for a test account, and only once the database has words for it
   mountOfferPage($("setofferroot"), { supabase: supabase as any });
   effect(() => {
-    const on = isTeamSignal.value;
+    const on = isTeamSignal.value && !adminOnly.value;
     $("settingsoffernav").classList.add("hidden");
-    if (on) void loadOffer(supabase as any).then((b) => { $("settingsoffernav").classList.toggle("hidden", !b || !isTeamSignal.value); });
+    if (on) void loadOffer(supabase as any).then((b) => { $("settingsoffernav").classList.toggle("hidden", !b || !isTeamSignal.value || adminOnly.value); });
   });
   const settingsView = mountSettings({ plan: $("setplanroot"), email: $("setemailroot"), appearance: $("setappearanceroot"), devices: $("setdevicesroot") }, {
     supabase: supabase as any, url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY,
@@ -4696,7 +4759,7 @@ const plansLink = planDoor("See the plans", false);
     plan: () => planInfoReal.value,
     onChange: (u) => showWhoAmI(u),
   });
-  // "See the site as" (Settings › For the team): the line that stays on every tab while a preview is on, and its way back.
+  // "See the site as" (Admin view › Testing): the line that stays on every tab while a preview is on, and its way back.
   // A change of view is a change of who the page is drawn for: the two panes that read the account once read it again.
   // 27 November 2026: one of the team's accounts opens on what a member sees, and the strip is always there for it,
   // saying which view is on and offering the other in one press (preview.ts viewStrip). No other account has one.
@@ -4713,10 +4776,8 @@ const plansLink = planDoor("See the plans", false);
     stripTo = strip?.to ?? "team";
     if (view !== viewDrawn) {
       viewDrawn = view; horizonView.refresh(); if (userId) void settingsView.refresh();
-      // the control sits on the team's page, which the previewed person does not have: left there, the page read
-      // "There is nothing on it for this account" and looked as if nothing had happened. Plan and billing is where
-      // the change first shows (the plan line, and the sentence of the last week).
-      if (view !== "team" && activeTab === "settings" && (settingsSection === "team" || settingsSection === "offer" || settingsSection === "skool")) openSettings("plan");
+      // the offer's page is the team's own: left open in another view it said there was nothing on it, as if nothing had happened
+      if (view !== "own" && view !== "team" && activeTab === "settings" && settingsSection === "offer") openSettings("plan");
     }
   });
   // The line under the name is the plan as the server knows it, on this load or from the last visit. Until one
@@ -4737,21 +4798,27 @@ const plansLink = planDoor("See the plans", false);
   }
   /** Settings, one section on the page: the link names it (Profile when it names none), the heading says it, the other five are not drawn. */
   function openSettings(sec = "") {
-    const asked: SettingsSection = isSettingsSection(sec) ? sec : "profile";
+    const asked: SettingsSection = settingsSectionOf(sec);
     // Settings › Sharing is not drawn for a founding member, nor in the Member view (state.ts sharingOpen)
     const want: SettingsSection = asked === "sharing" && !sharingOpen.value ? "profile" : asked;
+    if (isAdminSection(want)) {
+      adminSection = want;
+      // an admin page asked for from a health page (a kept link, Back): Admin view comes on with it
+      if (accountTeam.value && !adminOnly.value) { askedPage = false; setViewAs("team"); }
+    }
     if (activeTab !== "settings" || want !== settingsSection) step();
-    settingsSection = want;
+    settingsSection = want; settingsOpen.value = want;
     setTab("settings");
+    $("adminnav").querySelectorAll<HTMLElement>("[data-admin]").forEach((b) => b.setAttribute("aria-current", b.dataset.admin === want ? "page" : "false"));
     $("settingsnav").querySelectorAll<HTMLElement>("[data-settings]").forEach((b) => { b.setAttribute("aria-current", b.dataset.settings === want ? "page" : "false"); if (b.dataset.settings === want) showLitChip(b); });
     document.querySelectorAll<HTMLElement>("[data-settings-section]").forEach((el) => el.classList.toggle("hidden", el.dataset.settingsSection !== want));
     $("settingstitle").textContent = SETTINGS_SECTIONS.find(([k]) => k === want)?.[1] ?? "Settings";
-    $("settingseyebrow").textContent = want === "skool" ? "Admin" : "Settings";
+    $("settingseyebrow").textContent = isAdminSection(want) ? "Admin" : "Settings";
     history.replaceState(null, "", hashFor("settings", ""));
     window.scrollTo({ top: 0 });
   }
   $("settingsnav").querySelectorAll<HTMLElement>("[data-settings]").forEach((b) => b.addEventListener("click", () => openSettings(b.dataset.settings!)));
-  $("settingsback").addEventListener("click", () => setTab(lastPageTab));
+  $("settingsback").addEventListener("click", () => { if (adminOnly.value) openSettings(adminSection); else setTab(lastPageTab); });
   $("setsharinggo").addEventListener("click", openAccess);
   $("setnamechange").addEventListener("click", () => { setTab("overview"); $("namechange").click(); });
   const acctMenu = (open: boolean) => {

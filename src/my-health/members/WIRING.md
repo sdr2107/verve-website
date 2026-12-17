@@ -18,7 +18,7 @@ The server's half is in METTracker: `supabase/migrations/20261217_members_page.s
 - **Nothing is switched on from this page.** Sending the email makes a link. Pro and Horizon start when the member uses
   it (`../join.ts`), and not before.
 - **Who may open it is the database's decision** (`list_readers`), the same one account that reads the letter's list.
-  Its two rows in the left column are drawn after the database has said so, in Admin view only.
+  Its row is in Admin view's left column only (it left Settings on 17 December 2026), and goes if the database says no.
 - **A member's link is never sent to this page.** It is in the member's email and nowhere else.
 - **The page holds names, addresses and days.** It shows no health figure.
 - **Leaving is by hand.** Skool does not tell Verve that somebody cancelled. The founder looks on Skool and sets the

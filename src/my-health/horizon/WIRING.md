@@ -301,8 +301,8 @@ recording of it: the page after "Keep this horizon" was eleven blocks and about 
 - **This week** and **The science** are the Guide's plan card drawn in two parts (`views/GuidePlan.tsx PlanPart`): the
   week and its climb, then the six FITT-VP letters as six small cards, why they apply, and the rules with their
   sources. The plan's arithmetic and words are untouched.
-- **What left the horizon.** The panel of our own notes (the offer) is under Settings › For the team, drawn only for
-  the named test accounts (`views/TesterPanel.tsx TeamPage`). The week with a coach is drawn only where a coach
+- **What left the horizon.** The panel of our own notes (the offer) is Admin view › Our notes, and members' answers are
+  Admin view › Members' answers, for the team's accounts only (`views/TesterPanel.tsx AdminPage`). The week with a coach is drawn only where a coach
   writes or edits the plan.
 - **The set-up** (`views/Programme.tsx`). The first card has no Back. Every card has one least height and stays where
   it is (the page moves only when the set-up's top is out of sight). The page's greeting steps aside while a horizon
@@ -499,3 +499,20 @@ The founder's canvas "Verve, Horizon Snapshot", approved with "yes, build it, we
 - While a horizon is being set up the row of five is on the page as before, and the sidebar lists no steps.
 - Steps lead with the total: "58,520 in total · 8,360 a day".
 - `HORIZON_SNAPSHOT = false` in `pages.ts` brings back the row of five with its three tabs.
+
+## Admin view holds the admin pages and nothing else (17 December 2026)
+
+The founder: "i want the admin view page to be simple to do only admin related tasks - no horizons overview in depth etc
+should be here - can we separate that out and keep the admin page simple".
+
+- **Two views, one switch** (`preview.ts adminSwitch`, `state.ts adminOnly`). Admin view ("team"): the left column is the
+  six pages of `account.ts ADMIN_SECTIONS` and nothing else. Member view ("founding"): the health pages, as a member reads them.
+- **The pages**: Skool community, Members' answers, The letter, The list, Our notes, Testing. Each is a section of
+  Settings underneath (so `#settings-letter` is an address), drawn by `views/SkoolCommunity.tsx` or
+  `views/TesterPanel.tsx AdminPage`, and reads nothing until it is open (`state.ts settingsOpen`). The three that hold
+  people's addresses are for the account the database names (`list/api.ts listReader`). `#settings-team` opens the list.
+- **The test features** (the Guide's tab, Messages, Sharing, Your offer, six and twelve months, delete) were what Admin
+  view showed until that day. They are the view "own": Admin view › Testing › My pages, with test features.
+- **The page follows the view** (`pages/my-health.astro followView`). A health page named in an address opens in Member
+  view even when Admin view was left on; an admin page named in one opens Admin view; with nothing named, Admin view opens
+  on its first page. `tests/admin-view.test.mjs`.

@@ -108,7 +108,7 @@ test("who reads the answers is said before the person types, and after", () => {
   assert.match(five, /"As you answered when you started\. "\}\{WHO_READS_AFTER\}<\/p>/);
 });
 
-test("the team's list: one function, read in the team's view only, and nothing drawn when it cannot be read", async () => {
+test("the team's list: one function, read in Admin view only, and it says so when it cannot be read", async () => {
   assert.equal(TEAM_ANSWERS_FN, "horizon_answers_for_team");
   const row = { horizon_id: "h1", email: "asha@example.com", started_on: "2026-11-29", aim: "lose", health_now: "Tired by mid-afternoon",
     health_wanted: "Four floors without stopping", obstacle_1: "Long days", obstacle_2: null, obstacle_3: "Knee pain", limits: "pain", answered_at: "2026-11-29T08:00:00Z" };
@@ -124,10 +124,13 @@ test("the team's list: one function, read in the team's view only, and nothing d
   assert.equal(await loadTeamAnswers({ rpc: async () => { throw new Error("offline"); } }), null);
   assert.deepEqual(await loadTeamAnswers({ rpc: async () => ({ data: [], error: null }) }), []);
   const list = read("../src/my-health/views/TeamAnswers.tsx");
-  assert.match(list, /if \(!rows\) return null;/);
+  // a page of Admin view since 17 December 2026, so it says it could not be read and does not stand empty
+  assert.match(list, /if \(!rows\) return <p[^>]*>The answers could not be read just now\./);
   const view = read("../src/my-health/views/Horizon.tsx");
-  assert.match(view, /\{isTeam\.value && accountTeam\.value \? <TeamAnswers sb=\{deps\.supabase\} \/> : null\}/);
-  assert.equal([...view.matchAll(/<TeamAnswers /g)].length, 1, "drawn in one place");
+  assert.doesNotMatch(view, /TeamAnswers/, "not on the Horizon page: it is a page of anybody's health");
+  const admin = read("../src/my-health/views/TesterPanel.tsx");
+  assert.match(admin, /if \(!isTeam\.value\) return [\s\S]*?if \(part === "answers"\) return <TeamAnswers sb=\{sb\} \/>;/, "asked for in Admin view only");
+  assert.equal([...admin.matchAll(/<TeamAnswers /g)].length, 1, "drawn in one place");
 });
 
 test("Delete: the team's view always; a member only for a Start that did not finish (29 November 2026)", () => {

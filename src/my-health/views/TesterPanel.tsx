@@ -22,14 +22,16 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PersonData } from "../derive/person.ts";
 import { openTargets, pacesOf, toTarget, type Target } from "../horizon/derive.ts";
 import { todayStr } from "../derive/format.ts";
-import { derived, horizons, isTeam, testerState, seenAs, setViewAs } from "../state.ts";
-import { VIEW_AS, VIEW_AS_HEAD, VIEW_AS_NOTE } from "../horizon/preview.ts";
+import { accountTeam, derived, horizons, isTeam, setViewAs, settingsOpen, testerState } from "../state.ts";
+import type { AdminSection } from "../account.ts";
+import { VIEW_AS, VIEW_AS_NOTE } from "../horizon/preview.ts";
 import { waitingWords } from "../known.ts";
 import { guidePlan, isGuideStored, type GuideStored } from "../horizon/guidePlan.ts";
 import { guidePlanReady, listWeekNotes, loadPanel, type HorizonFull } from "../horizon/api.ts";
 import { fill, horizonFacts, type Facts } from "../horizon/facts.ts";
 import type { WeekNote } from "../horizon/programme.ts";
 import { listReader } from "../list/api.ts";
+import { TeamAnswers } from "./TeamAnswers.tsx";
 import { TheLetter } from "./TheLetter.tsx";
 import { TheList } from "./TheList.tsx";
 
@@ -143,63 +145,63 @@ export function HorizonPanel({ sb, h, targets, person, today, guideOn }: { sb: S
 }
 
 /**
- * Settings › For the team: Verve's own notes, for the named test accounts and nobody else. For the account the
- * database names as the reader of the letter's list, the list is here too and opens first (./TheList.tsx, board 29). The panel that stood in the
- * middle of a horizon lives here (the founder, 18 November 2026: it "is an internal document - we should not be
- * showing the user that after 6 weeks we plan this or that"). Its words are still rows in the database; with an open
- * horizon on the page it is filled with that horizon's counts, as it was.
+ * Admin view's pages but for the Skool community's (views/SkoolCommunity.tsx): members' answers, the letter, the list,
+ * our own notes, and Testing. Until 17 December 2026 they were one page with tabs, Settings › For the team, and the
+ * answers stood at the foot of the Horizon tab; the founder: "i want the admin view page to be simple to do only admin
+ * related tasks". Each is a row of Admin view's left column and is drawn only while it is open, so none reads its rows
+ * before it is asked for. The letter and the list are for the account the database names as the list's reader.
  */
-/**
- * "See the site as" (../horizon/preview.ts, 26 November 2026): the team's account shown the page as a founding member
- * would see it, at three points of their twelve weeks. It is drawn here, on the team's own page, so only a team
- * account can turn a preview on; the way back from one is the line at the top of every tab (pages/my-health.astro),
- * because this page is hidden in a preview as it is for a member.
- */
-function SeeAs() {
-  const now = seenAs.value;
+export type AdminPart = Exclude<AdminSection, "skool">;
+
+/** Testing: the pages as somebody else sees them, and the team's own pages with the test features on (../horizon/preview.ts). */
+function Testing() {
   return (
-    <div class="flex flex-col gap-2 rounded-[12px] border border-border bg-card p-4" data-see-as>
-      <div class="text-[13px] font-semibold text-text" id="seeashead">{VIEW_AS_HEAD}</div>
-      <div class="flex flex-wrap gap-1 self-start rounded-[14px] border border-border bg-alt p-1" role="radiogroup" aria-labelledby="seeashead">
-        {VIEW_AS.map((v) => (
-          <button type="button" role="radio" aria-checked={now === v.key} onClick={() => setViewAs(v.key)} key={v.key}
-            class={`min-h-9 rounded-[10px] px-3.5 text-[13px] font-semibold transition-colors ${now === v.key ? "bg-card text-text shadow-[0_1px_0_rgba(20,20,28,0.06)]" : "text-text-2 hover:text-text"}`}>{v.label}</button>
+    <div class="flex flex-col" data-see-as>
+      <ul class="m-0 flex list-none flex-col p-0">
+        {VIEW_AS.map((v, i) => (
+          <li key={v.key} class={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 ${i ? "border-t border-border" : "pt-0"}`}>
+            <div class="flex min-w-0 max-w-[46ch] flex-col gap-0.5"><span class="text-[15px] font-semibold text-text">{v.label}</span><span class="text-[13px] leading-snug text-text-2">{v.note}</span></div>
+            <button type="button" onClick={() => setViewAs(v.key)} aria-label={`Open: ${v.label}`} class="inline-flex min-h-10 items-center rounded-[10px] border border-border-strong bg-alt px-4 text-[13.5px] font-semibold text-text transition-colors hover:border-accent-border">Open</button>
+          </li>
         ))}
-      </div>
-      <Quiet>{VIEW_AS_NOTE}</Quiet>
+      </ul>
+      <div class="border-t border-border pt-3"><Quiet>{VIEW_AS_NOTE}</Quiet></div>
     </div>
   );
 }
 
-function TeamPage({ sb }: { sb: SupabaseClient }) {
-  const tester = isTeam.value, hs = horizons.value, person = derived.value;
+/** Our own notes: rows in the database, for the team's accounts alone; an open horizon fills the first with its own counts. */
+function Notes({ sb }: { sb: SupabaseClient }) {
+  const hs = horizons.value, person = derived.value;
   const [guideOn, setGuideOn] = useState(false);
   useEffect(() => { let on = true; void guidePlanReady(sb).then((g) => { if (on) setGuideOn(g); }); return () => { on = false; }; }, []);
-  // the letter's list, for an account the database names as its reader (../list/api.ts); it opens first
-  const [reader, setReader] = useState(false);
-  const [view, setView] = useState<"list" | "letter" | "notes">("notes");
-  useEffect(() => { let on = true; if (!tester) { setReader(false); return; } void listReader(sb).then((r) => { if (on) { setReader(r); if (r) setView("list"); } }); return () => { on = false; }; }, [tester]);
-  if (!tester) return <Quiet>{waitingWords(testerState.value, "This page holds notes for Verve's own test accounts. There is nothing on it for this account.")}</Quiet>;
   const h = (hs ?? []).find((x) => !x.closed_at && x.programme) ?? null;
-  const tab = (key: "list" | "letter" | "notes", label: string) => (
-    <button type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)}
-      class={`min-h-9 rounded-full px-3.5 text-[13px] font-semibold transition-colors ${view === key ? "bg-card text-text shadow-[0_1px_0_rgba(20,20,28,0.06)]" : "text-text-2 hover:text-text"}`}>{label}</button>
-  );
-  // the list and the letter are the reader's alone (board 32: the letter is the third tab, beside the list)
-  const tabs = <div class="flex flex-wrap gap-1 self-start rounded-full border border-border bg-alt p-1" role="tablist" aria-label="For the team">{tab("list", "The list")}{tab("letter", "The letter")}{tab("notes", "Our notes")}</div>;
-  if (reader && view === "list") return <div class="flex flex-col gap-4"><SeeAs />{tabs}<TheList sb={sb} /></div>;
-  if (reader && view === "letter") return <div class="flex flex-col gap-4"><SeeAs />{tabs}<TheLetter sb={sb} /></div>;
   return (
     <div class="flex flex-col gap-4">
-      <SeeAs />
-      {reader ? tabs : null}
       <Quiet>Our own notes, on test accounts only. Nobody else is shown this page, and nothing on it is offered to anyone. The words are rows in the database, not in the website's code.</Quiet>
       {h && person ? <HorizonPanel sb={sb} h={h} targets={openTargets(h.targets).map(toTarget)} person={person} today={todayStr()} guideOn={guideOn} /> : <Keyed sb={sb} panel="horizon" />}
       <Keyed sb={sb} panel="plans" />
-      {!h ? <Quiet>With an open horizon on the page, the first panel is filled with that horizon's own counts. Open Horizon once, then come back.</Quiet> : null}
+      {!h ? <Quiet>With an open horizon of your own, the first panel is filled with its counts. Open Horizon once in Member view, then come back.</Quiet> : null}
     </div>
   );
 }
-export function mountTeamPage(root: HTMLElement, deps: { supabase: SupabaseClient }): void {
-  render(<TeamPage sb={deps.supabase} />, root);
+
+/** The letter or the list, once the database has said this account reads it. */
+function ForReader({ sb, children }: { sb: SupabaseClient; children: any }) {
+  const [reader, setReader] = useState<boolean | null>(null);
+  useEffect(() => { let on = true; void listReader(sb).then((r) => { if (on) setReader(r); }); return () => { on = false; }; }, []);
+  if (reader === null) return <Quiet>{waitingWords("asking", "")}</Quiet>;
+  return reader ? children : <Quiet>There is nothing on this page for this account.</Quiet>;
+}
+
+function AdminPage({ sb, part }: { sb: SupabaseClient; part: AdminPart }) {
+  if (settingsOpen.value !== part) return null;
+  if (!isTeam.value) return <Quiet>{accountTeam.value ? "This page is in the Admin view. Switch to it at the top of the left column." : waitingWords(testerState.value, "There is nothing on this page for this account.")}</Quiet>;
+  if (part === "answers") return <TeamAnswers sb={sb} />;
+  if (part === "letter") return <ForReader sb={sb}><TheLetter sb={sb} /></ForReader>;
+  if (part === "list") return <ForReader sb={sb}><TheList sb={sb} /></ForReader>;
+  return part === "notes" ? <Notes sb={sb} /> : <Testing />;
+}
+export function mountAdminPage(root: HTMLElement, part: AdminPart, deps: { supabase: SupabaseClient }): void {
+  render(<AdminPage sb={deps.supabase} part={part} />, root);
 }

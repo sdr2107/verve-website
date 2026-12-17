@@ -47,7 +47,7 @@ test("the chart is shown to a test account only, through the one question My hea
   assert.match(gate, /const answer = await teamAnswer\(supabase, uid\);\s*if \(answer == null\) return;/, "an ask that failed changes nothing");
   assert.match(gate, /remember\(uid, \{ team: answer \}\);\s*show\(answer\);/, "a no closes it again");
   // 26 November 2026: one of the team's accounts shown the site as a founding member reads what a member reads here
-  assert.match(gate, /const show = \(team: boolean\) => \{ const yes = team && viewAsFor\(readViewAs\(\), team\) === "team"; chart\.hidden = !yes; closed\.hidden = yes; \};/);
+  assert.match(gate, /const show = \(team: boolean\) => \{ const yes = team && asItself\(viewAsFor\(readViewAs\(\), team\)\); chart\.hidden = !yes; closed\.hidden = yes; \};/);
 });
 
 test("inside My health no link opens the hidden page: every one asks the one helper where it leads", () => {

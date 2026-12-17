@@ -8,8 +8,8 @@
  * programme_testers) with every five-step horizon's answers, and anyone else with nothing. No rule opens the table
  * itself, and nothing here reaches a model, an email or a coach.
  *
- * The page asks only in the team's view, and draws nothing at all when the function is not there yet or the answer
- * cannot be read (views/TeamAnswers.tsx). Pure but for loadTeamAnswers; tests/team-answers.test.mjs.
+ * The page asks only in Admin view, on the page named Members' answers, and says so when they cannot be read
+ * (views/TeamAnswers.tsx). Pure but for loadTeamAnswers; tests/team-answers.test.mjs.
  */
 import { AIMS } from "./bodyTargets.ts";
 import { LIMITS, QUESTIONS, answersOf } from "./questionnaire.ts";

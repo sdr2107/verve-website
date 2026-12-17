@@ -259,12 +259,23 @@ export const SETTINGS_SECTIONS = [
   // What goes with a horizon, for the named test accounts only (views/Offer.tsx OfferPage): its door is drawn when the
   // database holds words for it, and its name on the door is the only word of it in this repository.
   ["offer", "Your offer"],
-  // Verve's own notes, for the named test accounts only (views/TesterPanel TeamPage). It was a block in the middle of a
-  // horizon until 18 November 2026, when the founder took it off the reader's page: "an internal document".
-  // The founder's own page for the members of the community (views/SkoolCommunity.tsx), apart from the team's notes so
-  // the two are not confused (17 December 2026). Its doors are drawn in Admin view, for the list's reader only.
-  ["skool", "Skool community"],
-  ["team", "For the team"],
+  // ── Admin view's own pages, from here down (17 December 2026, the founder: "i want the admin view page to be simple
+  // to do only admin related tasks - no horizons overview in depth etc should be here"). They are never in Settings'
+  // list: Admin view's left column is these and nothing else. Until that day the last four were one page, "For the team".
+  ["skool", "Skool community"],     // views/SkoolCommunity.tsx
+  ["answers", "Members' answers"],  // views/TeamAnswers.tsx; it stood at the foot of the Horizon tab
+  ["letter", "The letter"],         // views/TheLetter.tsx
+  ["list", "The list"],             // views/TheList.tsx
+  ["notes", "Our notes"],           // views/TesterPanel.tsx
+  ["testing", "Testing"],           // views/TesterPanel.tsx: the pages as another person sees them, or with the test features on
 ] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number][0];
 export const isSettingsSection = (s: string): s is SettingsSection => SETTINGS_SECTIONS.some(([k]) => k === s);
+
+export const ADMIN_SECTIONS = ["skool", "answers", "letter", "list", "notes", "testing"] as const satisfies readonly SettingsSection[];
+export type AdminSection = (typeof ADMIN_SECTIONS)[number];
+export const isAdminSection = (s: string): s is AdminSection => (ADMIN_SECTIONS as readonly string[]).includes(s);
+/** The ones that hold members' or readers' addresses: for the account the database names as the list's reader (list/api.ts listReader). */
+export const READER_SECTIONS: readonly AdminSection[] = ["skool", "letter", "list"];
+/** The old address of the team's page opens the list, which is what it opened on. */
+export const settingsSectionOf = (s: string): SettingsSection => (s === "team" ? "list" : isSettingsSection(s) ? s : "profile");

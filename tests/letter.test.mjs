@@ -128,9 +128,11 @@ test("the page draws no email of its own: it shows what the function returns, in
   assert.match(api, /functions\/v1\/letter/);
 });
 
-test("the letter is the reader's third tab, beside the list", () => {
-  assert.match(team, /tab\("list", "The list"\)\}\{tab\("letter", "The letter"\)\}\{tab\("notes", "Our notes"\)/);
-  assert.match(team, /if \(reader && view === "letter"\)/, "drawn only for the account the database names");
+test("the letter and the list are pages of Admin view, for the reader alone", () => {
+  assert.match(team, /if \(part === "letter"\) return <ForReader sb=\{sb\}><TheLetter sb=\{sb\} \/><\/ForReader>;/);
+  assert.match(team, /if \(part === "list"\) return <ForReader sb=\{sb\}><TheList sb=\{sb\} \/><\/ForReader>;/);
+  assert.match(team, /return reader \? children :/, "drawn only for the account the database names");
+  assert.match(team, /if \(settingsOpen\.value !== part\) return null;/, "and read only while the page is open");
 });
 
 test("Send is offered only after the test, and only for the number typed", () => {
