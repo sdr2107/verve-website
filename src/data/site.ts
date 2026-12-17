@@ -13,7 +13,8 @@ export const APP_STORE_URL = "https://apps.apple.com/app/id6760022278";
 /**
  * Google Play, once the Android app ships: put its address here and /get
  * starts sending Android visitors to it and shows the second button. Until
- * then it is null, and /get says Android is coming.
+ * then it is null, and /get says Android is coming. The same day, the welcome email to a member of the community has
+ * its own line for it: METTracker supabase/functions/member-welcome/letter.ts (my-health/members/WIRING.md).
  */
 export const PLAY_STORE_URL: string | null = null;
 /** The page "Get the app" opens, in a new tab: it routes to the store for the device. */

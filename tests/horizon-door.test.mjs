@@ -174,13 +174,13 @@ test("a row of the side list marked hidden is not drawn: the row's own rule does
   // Without the partner every account saw "Your offer" and "For the team" in Settings (14 to 26 November 2026).
   assert.match(page, /:is\(#tabbar, #settingsnav\) \.mh-tab \{ display: flex;/);
   assert.match(page, /:is\(#tabbar, #settingsnav\) \.mh-tab\.hidden \{ display: none; \}/);
-  // the two rows that are the team's start hidden, and the page shows them only for a team account
-  for (const id of ["settingsoffernav", "settingsteamnav"]) assert.match(page, new RegExp('id="' + id + '" class="mh-tab hidden"'));
+  // the three rows that are the team's start hidden, and the page shows them only for a team account
+  for (const id of ["settingsoffernav", "settingsskoolnav", "settingsteamnav"]) assert.match(page, new RegExp('id="' + id + '" class="mh-tab hidden"'));
   assert.match(page, /\$\("settingsteamnav"\)\.classList\.toggle\("hidden", !isTeamSignal\.value\)/);
 });
 
 test("choosing a preview on the team's page moves to Plan and billing, a page the previewed person has", () => {
-  assert.match(page, /view !== "team" && activeTab === "settings" && \(settingsSection === "team" \|\| settingsSection === "offer"\)\) openSettings\("plan"\)/);
+  assert.match(page, /view !== "team" && activeTab === "settings" && \(settingsSection === "team" \|\| settingsSection === "offer" \|\| settingsSection === "skool"\)\) openSettings\("plan"\)/);
 });
 
 test("a kept horizon does not say the Guide still checks it, and no horizon's page sells Horizon as part of Pro while it is not offered", () => {

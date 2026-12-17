@@ -261,6 +261,9 @@ export const SETTINGS_SECTIONS = [
   ["offer", "Your offer"],
   // Verve's own notes, for the named test accounts only (views/TesterPanel TeamPage). It was a block in the middle of a
   // horizon until 18 November 2026, when the founder took it off the reader's page: "an internal document".
+  // The founder's own page for the members of the community (views/SkoolCommunity.tsx), apart from the team's notes so
+  // the two are not confused (17 December 2026). Its doors are drawn in Admin view, for the list's reader only.
+  ["skool", "Skool community"],
   ["team", "For the team"],
 ] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number][0];
