@@ -149,7 +149,13 @@ test("every video is searchable by what it says, and links to itself on YouTube 
 // though its Substack and X posts were in place. A video's post is now a hit of its own, under Read.
 test("a video's written post is found under Read, and opens in a tab of its own", () => {
   const index = readFileSync(join(SRC, "pages/search-index.json.ts"), "utf8");
-  assert.match(index, /k: "post", t: v\.title/, "each video with a post adds a post hit");
+  assert.match(index, /k: "post", t: v\.posts\?\.title \?\? v\.title/, "each video with a post adds a post hit, under the article's own title where it has one");
+  // 17 Dec 2026: the fatty liver article covers two videos, so it is listed once and found by what either says
+  assert.match(index, /v\.posts\?\.title \? entries\.find\(\(e\) => e\.k === "post" && e\.u === post\)/, "an article behind several videos is one hit");
+  for (const v of VIDEOS.filter((x) => x.posts?.title)) {
+    const shared = VIDEOS.filter((x) => x.posts?.substack === v.posts.substack);
+    assert.ok(shared.every((x) => x.posts.title === v.posts.title && x.posts.x === v.posts.x), `${v.slug}: the videos of one article name it the same way`);
+  }
   // 9 Dec 2026: the low back pain post was on Substack and X, and the search showed only Substack
   assert.match(index, /\["Substack", v\.posts\?\.substack\], \["X", v\.posts\?\.x\]/, "a post on Substack and X is a hit on each");
   assert.doesNotMatch(index, /v\.posts\?\.substack \?\? v\.posts\?\.x/, "never one place standing for both");

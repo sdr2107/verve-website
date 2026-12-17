@@ -132,9 +132,13 @@ export const GET: APIRoute = () => {
     const places: [string, string | undefined][] = [["Substack", v.posts?.substack], ["X", v.posts?.x]];
     for (const [where, post] of places) {
       if (!post) continue;
+      const words = [(VIDEO_WORDS as Record<string, string>)[v.slug] ?? "", topic?.label ?? "", theme?.label ?? "", theme?.sub ?? ""].join(" ");
+      // one article behind several videos (its `title` is set): one hit, found by what any of them says
+      const listed = v.posts?.title ? entries.find((e) => e.k === "post" && e.u === post) : undefined;
+      if (listed) { listed.x += ` ${words}`; continue; }
       entries.push({
-        k: "post", t: v.title, s: `The written post, on ${where}.`, u: post, d: "", h: [],
-        x: [(VIDEO_WORDS as Record<string, string>)[v.slug] ?? "", topic?.label ?? "", theme?.label ?? "", theme?.sub ?? ""].join(" "),
+        k: "post", t: v.posts?.title ?? v.title, s: `The written post, on ${where}.`, u: post, d: "", h: [],
+        x: words,
         m: `${where} ↗`,
       });
     }
