@@ -120,7 +120,7 @@ function Row({ sb, r, today, said, onDone }: { sb: SupabaseClient; r: MemberRow;
       <SaidLine said={said} />
       {open === "day" ? (
         <div class="flex flex-col gap-2.5 rounded-[12px] border border-border bg-alt p-3.5">
-          <label class="text-[12.5px] text-text-2">{r.kind === "free" ? "Their last day" : "The last day they have paid for"}<input type="date" class={`${field} max-w-[220px]`} min={today} value={day} onInput={(e) => setDay(e.currentTarget.value)} /></label>
+          <label class="text-[12.5px] text-text-2">{r.kind === "free" ? "Their last day" : "The last day they have paid for"}{" "}<br /><input type="date" class={`${field} max-w-[220px]`} min={today} value={day} onInput={(e) => setDay(e.currentTarget.value)} /></label>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" class={ghost} disabled={busy || !day} onClick={() => void last(day)}>Save the day</button>
             {r.state !== "active" ? <button type="button" class={ghost} disabled={busy} onClick={() => void last(null)}>{r.state === "left" ? "Bring them back" : "They are staying"}</button> : null}
