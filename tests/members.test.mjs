@@ -84,7 +84,10 @@ test("a last day, in words", () => {
 
 test("a page of its own: its own row in the left column and in Settings, both hidden until the reader is in Admin view", () => {
   assert.equal(SETTINGS_SECTIONS.find(([k]) => k === "skool")[1], "Skool community");
-  assert.match(page, /id="skoolgo" class="mh-tab hidden"/);
+  assert.match(page, /<nav id="adminnav" aria-label="Admin" class="[^"]*\bhidden\b[^"]*">\s*<button type="button" id="skoolgo"/);
+  // at the top of the column, under the switch and above the name: at its foot it could not be found
+  const at = ['id="adminswitch"', 'id="adminnav"', 'id="peoplewrap"', 'id="tabbar"'].map((x) => page.indexOf(x));
+  assert.ok(at.every((i) => i > 0) && at[0] < at[1] && at[1] < at[2] && at[2] < at[3], JSON.stringify(at));
   assert.match(page, /id="settingsskoolnav" class="mh-tab hidden" data-settings="skool"/);
   assert.match(page, /<section id="settings-skool" data-settings-section="skool"[^>]*class="hidden">/);
   // the rows are drawn only after the database has said this account is the reader, and go at once with the view

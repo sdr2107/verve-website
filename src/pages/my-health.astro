@@ -313,6 +313,11 @@ const plansLink = planDoor("See the plans", false);
              "keep it easy to access in the left bar column"). It writes the same kept choice the strip does
              (horizon/preview.ts adminSwitch, state.ts setViewAs). Never drawn for a member. -->
         <div id="adminswitch" role="group" aria-label="Admin view or Member view" class="mb-3 hidden grid-cols-2 gap-1 rounded-[10px] border border-border bg-card p-1"></div>
+        <!-- Admin view only, for the one account that reads the community's list (views/SkoolCommunity.tsx). Right under the
+             switch: at the foot of the column it was below the fold, and the founder could not find it (17 December 2026). -->
+        <nav id="adminnav" aria-label="Admin" class="-mt-1 mb-3 hidden lg:-mt-5 lg:mb-0">
+          <button type="button" id="skoolgo" class="mh-tab w-full"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.5M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg><span>Skool community</span></button>
+        </nav>
         <div id="peoplewrap" class="min-h-[44px]" data-dim="1">
           <!-- two places on one sign-in: your own health, and your clients (only when someone shares with you) -->
           <div id="spaceswitch" class="mb-3"></div>
@@ -369,9 +374,6 @@ const plansLink = planDoor("See the plans", false);
           <div id="accesswrap" data-dim="1">
             <button type="button" id="accessgo" class="mh-tab w-full"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Sharing</span><span id="accesssub" class="mh-count"></span></button>
           </div>
-          <!-- Admin view only, for the one account that reads the community's list (views/SkoolCommunity.tsx; 17 December 2026) -->
-          <h3 id="adminhead" class="t-eyebrow mb-2 mt-5 hidden px-3">Admin</h3>
-          <button type="button" id="skoolgo" class="mh-tab hidden"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.5M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg><span>Skool community</span></button>
         </nav>
         <!-- Settings has its own navigation; it takes the sidebar's place while Settings is open (board 08).
              The way back is first; then the six sections, one on the page at a time. -->
@@ -994,17 +996,17 @@ const plansLink = planDoor("See the plans", false);
   [data-dim="1"] { opacity: 0.45; }
 
   /* ── the sidebar: three groups of tabs with their sub-links, Settings' own navigation, the account at the foot ── */
-  :is(#tabbar, #settingsnav) .mh-tab { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; border-radius: 9px; font-size: 13.5px; font-weight: 500; color: var(--color-text-2); border: 1px solid transparent; white-space: nowrap; text-align: left; transition: color 0.12s, background-color 0.12s; }
+  :is(#adminnav, #tabbar, #settingsnav) .mh-tab { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; border-radius: 9px; font-size: 13.5px; font-weight: 500; color: var(--color-text-2); border: 1px solid transparent; white-space: nowrap; text-align: left; transition: color 0.12s, background-color 0.12s; }
   /* A row that is not for this account. The rule above draws every row, and it won over the `hidden` class: from
      14 to 26 November 2026 every account saw "Your offer" and "For the team" in Settings. */
-  :is(#tabbar, #settingsnav) .mh-tab.hidden { display: none; }
-  :is(#tabbar, #settingsnav) .mh-tab:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-ink) 4%, transparent); }
+  :is(#adminnav, #tabbar, #settingsnav) .mh-tab.hidden { display: none; }
+  :is(#adminnav, #tabbar, #settingsnav) .mh-tab:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-ink) 4%, transparent); }
   /* the lit row: a raised pill on the tinted panel */
   :is(#tabbar, #settingsnav) .mh-tab[aria-current="page"] { color: var(--color-text); font-weight: 600; background: var(--color-card); border-color: var(--color-border); }
   /* the tab whose section is on the page: named, not raised; its lit sub-link is the pill */
   #tabbar:has(.mh-sub[aria-current="page"]) .mh-tab[aria-current="page"] { background: transparent; border-color: transparent; }
   #settingsnav .mh-back { color: var(--color-accent-text); font-weight: 600; }
-  :is(#tabbar, #settingsnav, #acctmenu) .mh-ico { flex-shrink: 0; }
+  :is(#adminnav, #tabbar, #settingsnav, #acctmenu) .mh-ico { flex-shrink: 0; }
   #tabbar .mh-badge { margin-left: auto; border-radius: 999px; border: 1px solid var(--color-accent-border); background: var(--color-accent-fill); padding: 1px 7px; font-family: var(--font-mono); font-size: 10px; font-weight: 500; color: var(--color-accent-text); }
   #tabbar .mh-count { margin-left: auto; font-family: var(--font-mono); font-size: 11px; font-weight: 500; color: var(--color-text-3); }
   #tabbar .mh-count:empty { display: none; }
@@ -1051,7 +1053,7 @@ const plansLink = planDoor("See the plans", false);
   /* the box scrolls inside itself on a short window; its bar is thin and wears the panel's own colours */
   #mhside { scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }
   /* one of the two navigations at a time: the page's tabs, or Settings' own with the way back */
-  #mhside[data-nav="settings"] #peoplewrap, #mhside[data-nav="settings"] #tabbar { display: none; }
+  #mhside[data-nav="settings"] :is(#adminnav, #peoplewrap, #tabbar) { display: none; }
   #mhside[data-nav="page"] #settingsnav { display: none; }
   /* the account menu: four rows, opened above the name on a desk and below it on a phone */
   #acctmenu .mh-menuitem { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; border-radius: 8px; font-size: 13.5px; font-weight: 500; color: var(--color-text-2); text-align: left; }
@@ -4624,10 +4626,7 @@ const plansLink = planDoor("See the plans", false);
   // ... so we do not confuse it with anything"). One row in the left column and one in Settings, both in Admin view only
   // and only for the account the database names as the list's reader; the page itself asks again.
   mountSkoolPage($("setskoolroot"), { supabase: supabase as any });
-  const skoolDoor = (on: boolean) => {
-    for (const id of ["skoolgo", "settingsskoolnav"]) $(id).classList.toggle("hidden", !on);
-    $("adminhead").classList.toggle("lg:block", on);
-  };
+  const skoolDoor = (on: boolean) => { for (const id of ["adminnav", "settingsskoolnav"]) $(id).classList.toggle("hidden", !on); };
   effect(() => {
     const on = isTeamSignal.value;
     skoolDoor(false);
