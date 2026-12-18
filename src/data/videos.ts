@@ -27,7 +27,7 @@
 
 export type VideoGroup = "how-verve-works" | "fitness" | "movement" | "sleep-heart" | "body" | "wider-picture";
 
-export type BeyondTheme = "arteries-plaque" | "heart-scans" | "risk-family" | "athletes-heart" | "everyday-habits" | "stroke" | "well-being" | "heart-rhythm" | "back-health" | "liver-health";
+export type BeyondTheme = "arteries-plaque" | "heart-scans" | "risk-family" | "athletes-heart" | "everyday-habits" | "stroke" | "well-being" | "heart-rhythm" | "back-health" | "liver-health" | "sleep-health";
 
 export interface Video {
   slug: string;
@@ -75,6 +75,7 @@ export const THEMES: { key: BeyondTheme; label: string; sub: string }[] = [
   { key: "heart-rhythm", label: "Heart rhythm", sub: "Palpitations: the red flags, and the tests that find the cause" },
   { key: "back-health", label: "Back health", sub: "Low back pain: what helps, and when to see a doctor" },
   { key: "liver-health", label: "Liver health", sub: "Fatty liver: what it is, how it is found, and how to reverse it" },
+  { key: "sleep-health", label: "Sleep health", sub: "Obstructive sleep apnoea: what causes it, how to test for it, and the treatment" },
 ];
 
 export const VIDEOS: Video[] = [
@@ -158,6 +159,8 @@ export const VIDEOS: Video[] = [
   { slug: "arc-low-back-pain", title: "Low back pain: what helps, and when to see a doctor", seconds: 176, group: "wider-picture", theme: "back-health", youtube: "fsott8EhpcY", posts: { substack: "https://roplekarsudeep.substack.com/p/low-back-pain-what-helps-and-when", x: "https://x.com/RoplekarSudeep/status/2130487865906016766" } },
   { slug: "arc-fatty-liver-part1", title: "Fatty liver (MASLD), part 1: what it is, how common it is and why it develops", seconds: 177, group: "wider-picture", theme: "liver-health", youtube: "gpM5tUXD7yg", posts: { title: "Fatty liver: common, silent and often reversible", substack: "https://roplekarsudeep.substack.com/p/fatty-liver-common-silent-and-often", x: "https://x.com/RoplekarSudeep/status/2133407307082108949" } },
   { slug: "arc-fatty-liver-part2", title: "Fatty liver (MASLD), part 2: how it is found, who to test for fibrosis, and how to reverse it", seconds: 179, group: "wider-picture", theme: "liver-health", youtube: "D_H-cpvlGoM", posts: { title: "Fatty liver: common, silent and often reversible", substack: "https://roplekarsudeep.substack.com/p/fatty-liver-common-silent-and-often", x: "https://x.com/RoplekarSudeep/status/2133407307082108949" } },
+  { slug: "arc-sleep-apnoea-part1", title: "Obstructive sleep apnoea (OSA), part 1: what causes it, who is affected, what are the symptoms and how to test for OSA", seconds: 179, group: "wider-picture", theme: "sleep-health", posts: { title: "Snoring, gasping, always tired? It could be sleep apnoea", substack: "https://roplekarsudeep.substack.com/p/snoring-gasping-always-tired-it-could", x: "https://x.com/RoplekarSudeep/status/2133722064234446967" } },
+  { slug: "arc-sleep-apnoea-part2", title: "Obstructive sleep apnoea (OSA), part 2: how to test for OSA and what's the treatment", seconds: 164, group: "wider-picture", theme: "sleep-health", posts: { title: "Snoring, gasping, always tired? It could be sleep apnoea", substack: "https://roplekarsudeep.substack.com/p/snoring-gasping-always-tired-it-could", x: "https://x.com/RoplekarSudeep/status/2133722064234446967" } },
 ];
 
 export const videoSrc = (v: Video) => `/video/${v.slug}/${v.slug}.mp4`;
