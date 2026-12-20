@@ -22,7 +22,7 @@ import { dedupeSessions, doseOf, mergeWeeks, type WeekRow } from "./activity.ts"
 import { backgroundOf, fmtHMin, meanOver, weekZones, writerOf } from "./signals.ts";
 import { restingBPOf } from "./markers.ts";
 import { fitnessSummary } from "./activity.ts";
-import { metsOfTest, tierIndexFromCategory, tierIndexOf, tierRowFor, tierShort } from "./fitness.ts";
+import { metsOfTest, tierIndexOf, tierIndexShown, tierRowForTest, tierShort } from "./fitness.ts";
 import { judgeValue } from "./body.ts";
 import { REMNANT_LABEL } from "./lipids.ts";
 
@@ -177,9 +177,10 @@ export function snapshotOf(d: PersonData, months: 3 | 6 | 12, today = new Date()
   const fit = fitnessSummary(d.crf, today);
   const tests = fit.tests.map((t) => ({ d: String(t.measured_on), v: metsOfTest(t) ?? t.v / 3.5, cat: t.category }));
   const tNow = tests[tests.length - 1] ?? null, tThen = nearest(tests.filter((t) => t.d < (tNow?.d ?? today)), anchor, 60);
-  const tierRow = tierRowFor(d.profile?.age, d.profile?.sex);
+  // one row for both figures, the one the latest test is read against, so "from" and "to" are on one scale
+  const tierRow = tierRowForTest(d.profile, tNow?.d);
   fh.push(row("Fitness", "METs", 1, tThen ? { v: tThen.v, d: tThen.d } : null, tNow ? { v: tNow.v, d: tNow.d } : null, (t, n) => {
-    const ni = tNow ? (tierIndexFromCategory(tNow.cat) ?? tierIndexOf(n!, tierRow)) : null, ti = t != null ? tierIndexOf(t, tierRow) : null;
+    const ni = tNow ? tierIndexShown(n, tNow.cat, d.profile, tierRow) : null, ti = t != null ? tierIndexOf(t, tierRow) : null;
     if (ni == null) return { text: "", tone: "neutral" };
     return { text: ti != null && ti !== ni ? `${tierShort(ni).toLowerCase()}, from ${tierShort(ti).toLowerCase()}` : `${tierShort(ni).toLowerCase()} for your age and sex`, tone: ni >= 2 ? "good" : ni === 1 ? "caution" : "concern" };
   }));

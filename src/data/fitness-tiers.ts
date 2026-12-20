@@ -8,6 +8,15 @@
  * `crfPerformanceCategories` (ages 40 and over) and `acsmCRFCategories`
  * (under 40). Copied on 2026-10-06; if the app's file changes, change this
  * one the same day. The equations are from `lib/calculations.ts` in the app.
+ *
+ * Corrected on 2026-12-20, with the app (verve-met-tracker PR 203): the rows
+ * for 40 and over are Table 2 of Mandsager et al., JAMA Network Open 2018,
+ * "Classification of Cardiorespiratory Fitness by Age and Sex", as printed
+ * (doi 10.1001/jamanetworkopen.2018.3605, open full text PMC6324439). Until
+ * then both files credited the paper and held round bands 2 METs wide, 0.4
+ * to 2.0 METs lower, with one row for 70 and over; the paper prints 70 to 79
+ * and 80 and over as two. tests/tier-table.test.mjs types the paper's cells
+ * out again and checks every one.
  */
 
 import { RUN_LINES, WALK_LINES, runExampleText, walkExampleText, tierIndex, type Sex } from "./first-number.ts";
@@ -33,19 +42,21 @@ export interface TierRow {
 export const TIERS_MEN: TierRow[] = [
   { age: "20–29", bounds: [9.4, 10.4, 12.1, 13.3] },
   { age: "30–39", bounds: [9.0, 10.1, 11.7, 12.9] },
-  { age: "40–49", bounds: [8.0, 10.0, 12.0, 14.0] },
-  { age: "50–59", bounds: [7.0, 9.0, 11.0, 13.0] },
-  { age: "60–69", bounds: [6.0, 8.0, 10.0, 12.0] },
-  { age: "70+", bounds: [5.0, 7.0, 9.0, 11.0] },
+  { age: "40–49", bounds: [9.8, 11.0, 12.5, 14.7] },
+  { age: "50–59", bounds: [8.2, 10.0, 11.4, 14.0] },
+  { age: "60–69", bounds: [7.0, 8.5, 10.0, 13.0] },
+  { age: "70–79", bounds: [6.0, 7.0, 8.5, 11.5] },
+  { age: "80+", bounds: [5.1, 6.3, 7.3, 10.0] },
 ];
 
 export const TIERS_WOMEN: TierRow[] = [
   { age: "20–29", bounds: [6.7, 8.3, 9.4, 10.6] },
   { age: "30–39", bounds: [6.5, 7.7, 9.0, 10.2] },
-  { age: "40–49", bounds: [6.0, 8.0, 10.0, 12.0] },
-  { age: "50–59", bounds: [5.0, 7.0, 9.0, 11.0] },
-  { age: "60–69", bounds: [4.0, 6.0, 8.0, 10.0] },
-  { age: "70+", bounds: [3.5, 5.0, 7.0, 9.0] },
+  { age: "40–49", bounds: [7.4, 9.0, 10.4, 13.3] },
+  { age: "50–59", bounds: [7.0, 8.1, 10.0, 13.0] },
+  { age: "60–69", bounds: [6.0, 7.0, 8.5, 11.1] },
+  { age: "70–79", bounds: [5.0, 6.0, 7.0, 10.0] },
+  { age: "80+", bounds: [4.4, 5.5, 6.3, 8.4] },
 ];
 
 /** The five printed ranges for a row: "to 9.3", "9.4–10.3", …, "13.3+". */
@@ -61,12 +72,22 @@ export function tierRanges(row: TierRow): string[] {
   ];
 }
 
+/**
+ * Which row of a table an age reads: a decade each from 20, and everyone of 80
+ * and over on the last. The one copy of the rule on the site (the app's is
+ * lib/crf.ts crfBracket); under 20 answers 0, and the caller decides whether
+ * the tables reach that far.
+ */
+export function tierRowIndex(age: number): number {
+  const decade = Math.floor((age - 20) / 10);
+  return Math.max(0, Math.min(Number.isFinite(decade) ? decade : 0, TIERS_MEN.length - 1));
+}
+
 /** The table row for an age, or null under 20, where the tables do not reach. */
 export function tierRowFor(sex: Sex, age: number): TierRow | null {
   if (!(age >= 20)) return null;
   const rows = sex === "female" ? TIERS_WOMEN : TIERS_MEN;
-  const i = age >= 70 ? 5 : Math.floor((age - 20) / 10);
-  return rows[Math.min(i, rows.length - 1)];
+  return rows[tierRowIndex(age)];
 }
 
 /**
