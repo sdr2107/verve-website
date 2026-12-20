@@ -40,7 +40,7 @@ import { bodyHeadline, bodyListOf } from "../derive/body.ts";
 import { sleepHeartSummary } from "../derive/heart.ts";
 import { RANGE_LABEL, SHELVES, alongsideHtml, chartSvg, drawnFor, workoutsListHtml, type Marker, type Rng } from "../derive/lenses.ts";
 import { backgroundOf, dayBars, efficiencyOf, fmtHMin, fmtSigned1, inBedWindow, latestWith, meanOver, rowOn, stagesOf, weekZones, wristTemp, writerLine, writerOf } from "../derive/signals.ts";
-import { VO2_CAVEAT, metsOfTest, tierIndexFromCategory, tierIndexOf, tierRangeWords, tierRowFor, tierShort, tierWords, vo2OfTest } from "../derive/fitness.ts";
+import { VO2_CAVEAT, metsOfTest, tierIndexShown, tierRangeWords, tierRowForTest, tierShort, tierWords, vo2OfTest } from "../derive/fitness.ts";
 import { REMNANT_LABEL } from "../derive/lipids.ts";
 import { Pager } from "./Pager.tsx";
 import { detailLine, detailsFor, testLine } from "../fitnessTest.ts";
@@ -98,8 +98,8 @@ function cardsOf(d: NonNullable<typeof derived.value>, self: boolean, unit: "met
   {
     const l = fit.latest;
     const mets = metsOfTest(l), vo2 = vo2OfTest(l);
-    const row = tierRowFor(d.profile?.age, d.profile?.sex);
-    const tier = l ? (tierIndexFromCategory(l.category) ?? (mets != null ? tierIndexOf(mets, row) : null)) : null;
+    const row = tierRowForTest(d.profile, l?.measured_on);
+    const tier = l ? tierIndexShown(mets, l.category, d.profile, row) : null;
     const prevMets = metsOfTest(fit.prevSame), prevVo2 = vo2OfTest(fit.prevSame);
     const change = unit === "mets" ? (mets != null && prevMets != null ? mets - prevMets : null) : (vo2 != null && prevVo2 != null ? vo2 - prevVo2 : null);
     const method = l ? methodLabel(l.method) : "";
@@ -350,9 +350,9 @@ function UnitSwitch() {
 function TierStrip({ d }: { d: NonNullable<typeof derived.value> }) {
   const fit = fitnessSummary(d.crf, todayStr());
   const l = fit.latest; if (!l) return null;
-  const row = tierRowFor(d.profile?.age, d.profile?.sex);
+  const row = tierRowForTest(d.profile, l.measured_on);
   const mets = metsOfTest(l);
-  const idx = tierIndexFromCategory(l.category) ?? (mets != null ? tierIndexOf(mets, row) : null);
+  const idx = tierIndexShown(mets, l.category, d.profile, row);
   const ranges = tierRangeWords(row);
   return (
     <span class="mt-3 block">

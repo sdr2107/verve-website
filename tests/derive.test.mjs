@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { activitySummary, fitnessSummary, weeksFrom, mergeWeeks, dedupeSessions, doseReason, mergeBy, actsByDay, doseOf, isWorkout, STEP_LINES } from "../src/my-health/derive/activity.ts";
 import { backgroundOf, weekZones, dayBars, inBedWindow, efficiencyOf, wristTemp, writerOf } from "../src/my-health/derive/signals.ts";
-import { tierRowFor, tierIndexOf, tierIndexFromCategory, tierWords } from "../src/my-health/derive/fitness.ts";
+import { tierRowFor, tierIndexOf, tierIndexFromCategory, tierWords, ageOnTestDay, tierRowForTest, tierIndexShown } from "../src/my-health/derive/fitness.ts";
 import { markerPointsFrom, labRowsFrom, inRange, chartKeyFor } from "../src/my-health/derive/markers.ts";
 import { sleepHeartSummaryRaw, HRV_MIN_NIGHTS } from "../src/my-health/derive/heart.ts";
 import { buildMarkers, drawnFor } from "../src/my-health/derive/lenses.ts";
@@ -280,15 +280,47 @@ test("the stored readings read: the in-bed window, efficiency, wrist temperature
   assert.equal(writerOf([r], "2026-11-08"), "WHOOP");
 });
 
-test("the fitness tiers come from the app's table for the age and sex; the stored category is the one shown", () => {
+test("the fitness tiers come from the app's table for the age and sex", () => {
   const row = tierRowFor(46, "male");
   assert.equal(row.age, "40–49");
-  assert.equal(tierIndexOf(8.9, row), 1, "8.9 METs at 40–49 for a man sits in below average by the table");
+  assert.equal(tierIndexOf(8.9, row), 0, "8.9 METs at 40–49 for a man is low by the paper's table (below average starts at 9.8)");
+  assert.equal(tierIndexOf(10.2, row), 1);
+  assert.equal(tierIndexOf(9.76, row), 1, "read as it is printed: 9.76 shows as 9.8");
+  assert.equal(tierIndexOf(9.74, row), 0);
   assert.equal(tierIndexFromCategory("aboveAverage"), 2);
   assert.equal(tierIndexFromCategory("above-average"), 2);
   assert.equal(tierIndexFromCategory(null), null);
   assert.equal(tierWords(2), "Above average for your age and sex");
-  assert.equal(tierRowFor(72, "female").age, "70+");
+  assert.equal(tierRowFor(72, "female").age, "70–79");
+  assert.equal(tierRowFor(84, "female").age, "80+");
+  assert.equal(tierRowFor(null, "female").age, "20–29", "an unknown age reads the first row, as before");
+});
+
+// 20 Dec 2026: the 40-and-over rows were corrected to the paper's. The word the app saved with a test is the old
+// table's until that person's phone has the corrected build, so the page reads the table itself. "Asha" is nobody.
+test("the tier shown is the table's answer for the age on the day of the test; the saved word only when the page cannot grade", () => {
+  const asha = { age: 44, sex: "female", date_of_birth: "1982-03-02" };
+  assert.equal(ageOnTestDay(asha, "2026-11-14"), 44);
+  assert.equal(ageOnTestDay(asha, "2022-01-10"), 39);
+  assert.equal(ageOnTestDay(asha, "2032-03-02"), 50);
+  assert.equal(ageOnTestDay({ age: 44, sex: "female" }, "2022-01-10"), 44, "no date of birth: the age on file");
+  assert.equal(ageOnTestDay(asha, null), 44, "no day: the age on file");
+  assert.equal(ageOnTestDay(null, "2026-11-14"), null);
+  assert.equal(tierRowForTest(asha, "2026-11-14").age, "40–49");
+  assert.equal(tierRowForTest(asha, "2022-01-10").age, "30–39");
+  assert.equal(tierRowForTest(asha, "2032-06-01").age, "50–59");
+
+  const row = tierRowForTest(asha, "2026-11-14");
+  // 8.5 METs was saved as above average on the old table (8.0 to 9.9); the paper puts it in below average (7.4 to 8.9)
+  assert.equal(tierIndexShown(8.5, "above-average", asha, row), 1);
+  assert.equal(tierIndexShown(9.4, "above-average", asha, row), 2);
+  // without the age or the sex the page cannot grade: the saved word stands
+  assert.equal(tierIndexShown(8.5, "above-average", { sex: "female" }, tierRowFor(null, "female")), 2);
+  assert.equal(tierIndexShown(8.5, "above-average", { age: 44 }, tierRowFor(44, null)), 2);
+  assert.equal(tierIndexShown(8.5, "above-average", null, tierRowFor(null, null)), 2);
+  // no figure: the saved word; neither: nothing
+  assert.equal(tierIndexShown(null, "high", asha, row), 3);
+  assert.equal(tierIndexShown(null, null, asha, row), null);
 });
 
 // ── stage 2 (8 Nov 2026): the Body list port, last week, the snapshot, the store's name ──

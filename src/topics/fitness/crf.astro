@@ -6,15 +6,22 @@ import CrfMapCard from "../../components/science/CrfMapCard.astro";
 import {
   CRF_SECTION,
 } from "../../data/science";
+import { TIERS_MEN, TIER_LABELS, tierRanges } from "../../data/fitness-tiers";
 
-/** The five tiers as the app draws them for one reader; the caption says whose. */
-const tiers = [
-  { range: "under 8.0", label: "Low", bar: "rgba(244,63,94,0.45)" },
-  { range: "8.0\u20139.9", label: "Below average", bar: "rgba(251,191,36,0.5)", lit: true },
-  { range: "10.0\u201311.9", label: "Above average", bar: "rgba(129,140,248,0.45)" },
-  { range: "12.0\u201313.9", label: "High", bar: "rgba(6,182,212,0.4)" },
-  { range: "14.0+", label: "Elite", bar: "rgba(52,211,153,0.4)" },
-];
+/**
+ * The five tiers as the app draws them for one reader; the caption says whose.
+ * The figures are read from the tier table (src/data/fitness-tiers.ts), not
+ * typed here: until 20 Dec 2026 this strip carried its own copy of the row,
+ * and it was the old one.
+ */
+const ROW = TIERS_MEN.find((r) => r.age === "40\u201349")!;
+const BARS = ["rgba(244,63,94,0.45)", "rgba(251,191,36,0.5)", "rgba(129,140,248,0.45)", "rgba(6,182,212,0.4)", "rgba(52,211,153,0.4)"];
+const tiers = tierRanges(ROW).map((range, i) => ({
+  range: i === 0 ? `under ${ROW.bounds[0].toFixed(1)}` : range,
+  label: TIER_LABELS[i],
+  bar: BARS[i],
+  lit: i === 1,
+}));
 ---
 
 <div class="mt-[18px] rounded-2xl border border-ink/8 bg-ink/4 p-5 sm:px-[22px]">
