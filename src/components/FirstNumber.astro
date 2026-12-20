@@ -22,10 +22,15 @@
  * sign-in is. What happens after sign-in is My health's.
  */
 import { firstNumber, WALK_EXAMPLE, type FirstNumber } from "../data/first-number";
-import { tierFor, tierSourceShort, TIER_LABELS } from "../data/fitness-tiers";
+import { tierFor, TIER_SOURCE_SHORT, TIER_LABELS, TIERS_MEN, TIERS_WOMEN } from "../data/fitness-tiers";
 
-/** The scale every ladder is drawn on: zero to sixteen METs, so the axis never flatters. */
-const AXIS = 16;
+/**
+ * The scale every ladder is drawn on: one fixed length from zero, so the axis never flatters. It is read
+ * from the table: one MET past the highest line any row draws (Elite for men of 18 to 19 starts at 16.3,
+ * so the scale ends at 18). It was a typed 16 until the paper's rows under 40 came in, whose top lines
+ * (15.7, 16.3) would have left the top tier no room on it.
+ */
+const AXIS = Math.ceil(Math.max(...[...TIERS_MEN, ...TIERS_WOMEN].map((r) => r.bounds[3]))) + 1;
 
 const sample = firstNumber({ test: "walk6", metres: WALK_EXAMPLE.metres, age: WALK_EXAMPLE.age, sex: WALK_EXAMPLE.sex, weightKg: WALK_EXAMPLE.weightKg }) as Extract<FirstNumber, { ok: true }>;
 const tier = tierFor(sample.sex, sample.age, sample.mets)!;
@@ -120,7 +125,7 @@ const seg = "min-h-10 flex-1 whitespace-nowrap rounded-[8px] px-1.5 text-[12.5px
     <p data-fn-next class="text-[14px] leading-[1.5] text-text-primary">{tier.next ? `${tier.next.label} starts at ${tier.next.from.toFixed(1)} METs. That is ${tier.next.away.toFixed(1)} away.` : ""}</p>
     <p data-fn-notes class="font-mono text-[10.5px] leading-[1.6] text-text-3">
       <span data-fn-working>{sample.working}</span><br />
-      <span data-fn-source>Walk: Hong et al. 2019 &middot; Tiers: {tierSourceShort(sample.age)}</span><br />
+      <span data-fn-source>Walk: Hong et al. 2019 &middot; Tiers: {TIER_SOURCE_SHORT}</span><br />
       <span data-fn-limit>A field test, not a lab test.</span>
     </p>
 
@@ -148,7 +153,7 @@ const seg = "min-h-10 flex-1 whitespace-nowrap rounded-[8px] px-1.5 text-[12.5px
 
 <script>
   import { firstNumber, type Sex, type Test } from "../data/first-number";
-  import { tierFor, tierSourceShort, TIER_LABELS } from "../data/fitness-tiers";
+  import { tierFor, TIER_SOURCE_SHORT, TIER_LABELS } from "../data/fitness-tiers";
 
   const STEP = [16, 32, 54, 78, 100];
   const TEST_WORDS: Record<Test, string> = { walk6: "Six-minute walk", run12: "Twelve-minute run" };
@@ -157,7 +162,7 @@ const seg = "min-h-10 flex-1 whitespace-nowrap rounded-[8px] px-1.5 text-[12.5px
   function mount(card: HTMLElement) {
     if (card.dataset.fnMounted) return;
     card.dataset.fnMounted = "1";
-    const AXIS = Number(card.dataset.axis) || 16;
+    const AXIS = Number(card.dataset.axis) || 18;
     const q = <T extends HTMLElement>(sel: string) => card.querySelector(sel) as T;
     const form = q<HTMLFormElement>("[data-fn-form]");
     const inputs = { metres: form.elements.namedItem("metres") as HTMLInputElement, age: form.elements.namedItem("age") as HTMLInputElement, weight: form.elements.namedItem("weight") as HTMLInputElement };
@@ -250,11 +255,11 @@ const seg = "min-h-10 flex-1 whitespace-nowrap rounded-[8px] px-1.5 text-[12.5px
         el.next.textContent = t.next ? `${t.next.label} starts at ${t.next.from.toFixed(1)} METs. That is ${t.next.away.toFixed(1)} away.` : `${TIER_LABELS[4]} is the top tier in this table.`;
       } else {
         el.ladder.classList.add("hidden");
-        el.tier.textContent = "—"; el.forWhom.textContent = "the tier tables start at age 20";
+        el.tier.textContent = "—"; el.forWhom.textContent = "the tier table starts at age 18";
         el.next.textContent = "";
       }
       el.working.textContent = r.working;
-      el.source.textContent = `${r.test === "run12" ? "Run: Cooper, JAMA 1968" : "Walk: Hong et al. 2019"}${t ? ` · Tiers: ${tierSourceShort(r.age)}` : ""}`;
+      el.source.textContent = `${r.test === "run12" ? "Run: Cooper, JAMA 1968" : "Walk: Hong et al. 2019"}${t ? ` · Tiers: ${TIER_SOURCE_SHORT}` : ""}`;
       el.limit.textContent = r.over60 ? "A field test, not a lab test. Over 60 the app uses a line that also takes height (Šagát et al., 2023)." : "A field test, not a lab test.";
       const d = new Date(), on = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       kept = { test: r.test, distance_m: r.metres, age: r.age, sex: r.sex, weight_kg: r.test === "walk6" ? r.weightKg : (Number.isFinite(input.weightKg) ? input.weightKg : null), mets: r.mets, vo2: r.vo2, tier: t ? t.label : null, on };

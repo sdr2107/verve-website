@@ -31,7 +31,7 @@ export const CRF_SECTION: Citation[] = [
   {
     title: "Mandsager et al, Cleveland Clinic 2018",
     summary:
-      "122,007 patients. Being below vs above average CRF carries the same mortality risk as smoking or diabetes. Low to Elite CRF shows a 5-fold difference in all-cause mortality. Verve uses this data for ages 40+ and ACSM/Cooper Institute normative data for ages 18–39.",
+      "122,007 patients. Being below vs above average CRF carries the same mortality risk as smoking or diabetes. Low to Elite CRF shows a 5-fold difference in all-cause mortality. Verve reads its fitness tiers from this study's table at every age, 18 and over.",
     url: "https://pubmed.ncbi.nlm.nih.gov/30646252/",
     color: "#be123c",
   },

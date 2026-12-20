@@ -43,20 +43,20 @@ const tiers = tierRanges(ROW).map((range, i) => ({
     ))}
   </div>
   <p class="mt-3.5 text-[12.5px] leading-relaxed text-text-tertiary">
-    Figures in METs, for one reader. Your own table depends on your age and
-    sex, and on which dataset covers you.
+    Figures in METs, for one reader. Your own row depends on your age and
+    sex.
   </p>
 </div>
 
 <div class="mt-6"><VideoSlot topic="crf" /></div>
 <div class="mt-6 rounded-2xl border border-ink/8 bg-ink/4 p-6">
   <p class="text-sm leading-relaxed text-text-secondary">
-    <strong class="text-text-primary">Ages 18&ndash;39:</strong> ACSM / Cooper
-    Institute adult VO&#8322;Max norms (1997), converted to METs.
-    <strong class="text-text-primary">Ages 40+:</strong> Cleveland Clinic
-    treadmill data (Mandsager 2018, 122,007 patients). Both use the same
-    5-tier system (Low &rarr; Elite) &mdash; Verve automatically selects the
-    correct source based on your profile age.
+    <strong class="text-text-primary">Every age, 18 and over:</strong> Cleveland
+    Clinic treadmill data (Mandsager 2018, 122,007 patients), the table as the
+    paper prints it: one row for ages 18&ndash;19, one for each decade, and one
+    for 80 and over. The five tiers (Low &rarr; Elite) are cut at the same
+    percentiles in every row, so a tier means the same place among people of
+    your age and sex, whatever your age.
   </p>
 </div>
 <div class="mt-4 grid gap-4 sm:grid-cols-2">

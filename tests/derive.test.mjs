@@ -293,7 +293,7 @@ test("the fitness tiers come from the app's table for the age and sex", () => {
   assert.equal(tierWords(2), "Above average for your age and sex");
   assert.equal(tierRowFor(72, "female").age, "70–79");
   assert.equal(tierRowFor(84, "female").age, "80+");
-  assert.equal(tierRowFor(null, "female").age, "20–29", "an unknown age reads the first row, as before");
+  assert.equal(tierRowFor(null, "female").age, "18–19", "an unknown age reads the first row, which is now 18 to 19");
 });
 
 // 20 Dec 2026: the 40-and-over rows were corrected to the paper's. The word the app saved with a test is the old

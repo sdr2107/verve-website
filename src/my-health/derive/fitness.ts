@@ -19,7 +19,7 @@ import { ageOn } from "../horizon/heartBand.ts";
 
 export const VO2_CAVEAT = "Estimated by your wearable; such estimates miss the lab figure by 7 to 16 % on average.";
 
-/** The row of the tier table for this age and sex; under 20 reads the 20–29 row, an unknown sex the men's. */
+/** The row of the tier table for this age and sex; under 20, or an unknown age, reads the 18–19 row, an unknown sex the men's. */
 export function tierRowFor(age: number | null | undefined, sex: string | null | undefined): TierRow {
   const rows = String(sex ?? "").toLowerCase() === "female" ? TIERS_WOMEN : TIERS_MEN;
   return rows[tierRowIndex(Number(age) || 0)];

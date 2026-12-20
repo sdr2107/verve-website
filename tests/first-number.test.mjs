@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { firstNumber, runVo2, walkVo2, metsFromVo2, runWorking, walkWorking, tierIndex, RUN_LINES, WALK_LINES } from "../src/data/first-number.ts";
-import { RUN, WALK, tierFor, tierRowFor, tierSourceShort, TIERS_MEN, TIERS_WOMEN } from "../src/data/fitness-tiers.ts";
+import { RUN, WALK, tierFor, tierRowFor, TIER_SOURCE_SHORT, TIERS_MEN, TIERS_WOMEN } from "../src/data/fitness-tiers.ts";
 
 test("the sheet's two worked examples come out of the functions the tool uses", () => {
   // the run: 2,400 m
@@ -54,19 +54,21 @@ test("the tier is read from the app's tables, at the figure as printed", () => {
   assert.equal(tierIndex([8, 10, 12, 14], 7.9), 0);
   assert.equal(tierIndex([8, 10, 12, 14], 8), 1);
   assert.equal(tierIndex([8, 10, 12, 14], 14), 4);
-  assert.equal(tierRowFor("male", 45), TIERS_MEN[2]);
-  assert.equal(tierRowFor("female", 29), TIERS_WOMEN[0]);
-  assert.equal(tierRowFor("female", 70), TIERS_WOMEN[5]);
-  assert.equal(tierRowFor("female", 79), TIERS_WOMEN[5]);
-  assert.equal(tierRowFor("female", 80), TIERS_WOMEN[6], "80 and over is its own row, as the paper prints it");
-  assert.equal(tierRowFor("male", 93), TIERS_MEN[6]);
-  assert.equal(tierRowFor("male", 19), null, "the tables start at 20");
+  // rows are found by their name here, not their position: a row for 18 to 19 was added above them on 20 Dec 2026
+  const row = (rows, age) => rows.find((r) => r.age === age);
+  assert.equal(tierRowFor("male", 45), row(TIERS_MEN, "40–49"));
+  assert.equal(tierRowFor("female", 29), row(TIERS_WOMEN, "20–29"));
+  assert.equal(tierRowFor("female", 70), row(TIERS_WOMEN, "70–79"));
+  assert.equal(tierRowFor("female", 79), row(TIERS_WOMEN, "70–79"));
+  assert.equal(tierRowFor("female", 80), row(TIERS_WOMEN, "80+"), "80 and over is its own row, as the paper prints it");
+  assert.equal(tierRowFor("male", 93), row(TIERS_MEN, "80+"));
+  assert.equal(tierRowFor("male", 19), row(TIERS_MEN, "18–19"), "18 and 19 have a row of their own, as the paper prints it");
+  assert.equal(tierRowFor("male", 17), null, "the table starts at 18");
   const t = tierFor("male", 45, 10.0);
   assert.equal(t.label, "Below average");
   assert.deepEqual(t.next, { label: "Above average", from: 11, away: 1 });
   assert.equal(tierFor("male", 45, 14.9).next, null, "the top tier has no next");
   assert.equal(tierFor("female", 52, 6.96).label, "Below average", "6.96 is printed as 7.0 and read as 7.0");
   assert.equal(tierFor("female", 52, 6.94).label, "Low", "6.94 is printed as 6.9");
-  assert.equal(tierSourceShort(45), "Mandsager et al., JAMA Netw Open 2018");
-  assert.match(tierSourceShort(31), /ACSM/);
+  assert.equal(TIER_SOURCE_SHORT, "Mandsager et al., JAMA Netw Open 2018", "one study at every age");
 });
