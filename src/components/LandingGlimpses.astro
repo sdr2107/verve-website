@@ -11,7 +11,20 @@
  * without it shows the frames at once. The Trends line draws left to
  * right, once, over 400 ms, when its frame is in view. All of it is off
  * under prefers-reduced-motion, and the frames are complete without script.
+ *
+ * The Activity frame's tier is not typed here. It is what the tier table
+ * gives its sample figure for the page's sample person, the man of 45 the
+ * Find-your-number tool on this page starts with, so the frame's word and
+ * lit segment cannot say something the tool and the sheet do not. Until
+ * 20 December 2026 the frame said "Below average", typed by hand from the
+ * table before it was corrected to the paper's; by the paper it is Low.
  */
+import { tierFor } from "../data/fitness-tiers.ts";
+import { WALK_EXAMPLE } from "../data/first-number.ts";
+
+/** The sample fitness figure, in METs, and where the table puts it. */
+const FITNESS_METS = 8.7;
+const fitness = tierFor(WALK_EXAMPLE.sex, WALK_EXAMPLE.age, FITNESS_METS)!;
 const frame = "theme-dark vrv-enter flex w-full max-w-[250px] flex-col gap-2.5 rounded-[28px] border border-border bg-canvas px-4 pb-7 pt-[18px] sm:h-[400px] sm:pb-[18px]";
 const tile = "flex flex-col gap-1.5 rounded-[14px] border border-border bg-card p-3";
 const eb = "font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-text-3";
@@ -27,14 +40,14 @@ const body = [
 
 <ul class="grid grid-cols-1 justify-items-center gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-4" role="list">
   <li class="flex w-full max-w-[250px] flex-col gap-4">
-    <div class={frame} role="img" aria-label="The Activity tab, sample figures: fitness 8.7 METs, below average for your age; weekly dose 640 of 1,000 MET-minutes">
+    <div class={frame} role="img" aria-label={`The Activity tab, sample figures: fitness ${FITNESS_METS.toFixed(1)} METs, ${fitness.label.toLowerCase()} for your age; weekly dose 640 of 1,000 MET-minutes`}>
       <span class={eb}>Activity</span>
       <div class={tile}>
         <span class="text-[11.5px] text-text-2">Fitness</span>
-        <span><span class={big}>8.7</span><span class={unit}>METs</span></span>
-        <span class={small}>Below average for your age</span>
+        <span><span class={big}>{FITNESS_METS.toFixed(1)}</span><span class={unit}>METs</span></span>
+        <span class={small}>{fitness.label} for your age</span>
         <span class="mt-0.5 flex gap-[3px]" aria-hidden="true">
-          {[0, 1, 2, 3, 4].map((i) => <span class:list={["h-[5px] flex-1 rounded-[3px]", i === 1 ? "bg-accent" : "bg-border-strong"]}></span>)}
+          {[0, 1, 2, 3, 4].map((i) => <span class:list={["h-[5px] flex-1 rounded-[3px]", i === fitness.index ? "bg-accent" : "bg-border-strong"]}></span>)}
         </span>
       </div>
       <div class={tile}>

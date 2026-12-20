@@ -16,6 +16,12 @@
  *
  * Each screen is a fixed 300px box with overflow hidden, so it reads as a
  * phone screen cut off mid-scroll rather than a diagram that ran out.
+ *
+ * The fitness sample is 8.7 METs, Low: the tier table's word for the site's
+ * sample person, a man of 45 (src/data/fitness-tiers.ts; Below average starts
+ * at 9.8 for him). It read "Below Average" in amber until 20 December 2026,
+ * typed from the table before it was corrected to the paper's. Low takes the
+ * app's colour for it, red. No page uses this component at present.
  */
 
 const SCREEN =
@@ -41,7 +47,7 @@ const rings = [
 ];
 
 const snapshot = [
-  { label: "Fitness", value: "Below Avg", ring: "border-success/30" },
+  { label: "Fitness", value: "Low", ring: "border-danger/30" },
   { label: "Body", value: "Watch", ring: "border-warning/30" },
   { label: "Sleep", value: "6h 29", ring: "border-ink/10" },
   { label: "Activity", value: "Low Active", ring: "border-warning/30" },
@@ -63,10 +69,10 @@ const snapshot = [
         ))}
       </div>
 
-      <div class="mt-2.5 rounded-xl border border-warning/40 bg-ink/[0.03] p-[11px]">
-        <p class="font-mono text-[8px] uppercase tracking-[0.08em] text-warning">CRF</p>
+      <div class="mt-2.5 rounded-xl border border-danger/40 bg-ink/[0.03] p-[11px]">
+        <p class="font-mono text-[8px] uppercase tracking-[0.08em] text-danger">CRF</p>
         <p class="mt-[5px] flex items-baseline gap-1.5">
-          <span class="text-[15px] font-extrabold text-warning">Below Average</span>
+          <span class="text-[15px] font-extrabold text-danger">Low</span>
           <span class="text-[11px] font-bold text-text-primary">8.7 METs</span>
         </p>
         <!-- the five tiers, in the app's own order: low to elite -->
@@ -157,7 +163,7 @@ const snapshot = [
       <div class="mt-3 rounded-xl border border-ink/8 bg-ink/[0.03] px-[11px] py-1">
         <div class="flex items-center border-b border-ink/[0.06] py-2.5">
           <span class="flex-1 text-[11.5px] font-semibold text-text-primary">The Route</span>
-          <span class="font-mono text-[9.5px] text-warning">8.7 METs</span>
+          <span class="font-mono text-[9.5px] text-danger">8.7 METs</span>
         </div>
         <div class="flex items-center border-b border-ink/[0.06] py-2.5">
           <span class="flex-1 text-[11.5px] font-semibold text-text-primary">Over Time</span>
