@@ -108,10 +108,12 @@ export const GET: APIRoute = () => {
   }
   // the fitness tier tables: the cut-points a first number is read against
   for (const [who, rows] of [["men", TIERS_MEN], ["women", TIERS_WOMEN]] as const) {
+    // the row a result shows: 40 to 49, found by its name (it was picked by position until a row was added above it)
+    const shown = rows.find((r) => r.age === "40–49") ?? rows[0];
     entries.push({
       k: "threshold", t: `Fitness tiers, ${who}`, s: "Fitness", u: topicHref("crf"), d: `${TIER_LABELS.join(", ")}: five tiers in METs, read against your age.`, h: [],
-      x: [rows.map((r) => `${r.age}: ${tierRanges(r).map((x, i) => `${TIER_LABELS[i]} ${x}`).join(", ")}`).join(". "), TIER_SOURCES.over40, TIER_SOURCES.under40, "cardiorespiratory fitness CRF METs tier category"].join(" "),
-      b: `${rows[2].age}: ${tierRanges(rows[2]).map((x, i) => `${TIER_LABELS[i]} ${x}`).join(" · ")}`,
+      x: [rows.map((r) => `${r.age}: ${tierRanges(r).map((x, i) => `${TIER_LABELS[i]} ${x}`).join(", ")}`).join(". "), TIER_SOURCES.table, "cardiorespiratory fitness CRF METs tier category"].join(" "),
+      b: `${shown.age}: ${tierRanges(shown).map((x, i) => `${TIER_LABELS[i]} ${x}`).join(" · ")}`,
     });
   }
   // every video, landing where it is played
