@@ -81,3 +81,15 @@ test("where a figure lands, by the paper", () => {
     }
   }
 });
+
+test("the landing page's sample frame: 8.7 METs for the page's sample person is Low", async () => {
+  // LandingGlimpses.astro reads its word and its lit segment from tierFor for WALK_EXAMPLE's person at 8.7 METs.
+  // The frame said "Below average", typed by hand, until the table was corrected; this is what it reads now.
+  const { WALK_EXAMPLE } = await import("../src/data/first-number.ts");
+  assert.equal(WALK_EXAMPLE.sex, "male");
+  assert.equal(WALK_EXAMPLE.age, 45);
+  const t = tierFor(WALK_EXAMPLE.sex, WALK_EXAMPLE.age, 8.7);
+  assert.equal(t.label, "Low");
+  assert.equal(t.index, 0);
+  assert.equal(t.next.from, 9.8);
+});
