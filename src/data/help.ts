@@ -128,11 +128,10 @@ export const HELP_DOORS: HelpDoor[] = [
       { q: "What reaches the app, and what stays here?",
         a: "The markers the app tracks, under Metabolic, Heart and Muscle, go to your app and wait there for your check. Everything else a report holds stays on this site.",
         link: { label: "Open Body", href: `${MY}#body` } },
-      // pages/my-health.astro, deleting a report ("The PDF is removed; its values stay"); public/privacy
-      // ("Email us to have particular values removed")
+      // pages/my-health.astro, deleting a report ("The PDF and everything read from it are deleted"; 21 December 2026)
       { q: "Can I remove a report?",
-        a: "Delete on the report's card removes the PDF, and the values read from it stay. To have particular values removed, write to us.",
-        link: { label: "Write to us", href: `#${WRITE_ID}` } },
+        a: "Delete on the report's card deletes the PDF and everything read from it: its values on Labs, its findings and its note. Values you sent to the app stay in the app, where you can delete them.",
+        link: REPORTS },
     ],
   },
   {
