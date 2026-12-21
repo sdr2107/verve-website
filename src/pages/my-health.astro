@@ -5033,10 +5033,26 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
     if (kind === "send") { reviewQueue = []; reviewPos = { n: 0, of: 0 }; await reviewFromArchive(path); return; }
     if (kind === "rename") { await renameReport(name, extra ?? ""); return; }
     if (kind === "del") {
-      // Removing a copy needs no question; deleting a report does. Its
-      // values stay on Labs either way — only the PDF goes.
-      if (extra !== "quiet" && !confirm(`Delete "${pretty(name)}"? The PDF is removed; its values stay on your Labs tab.`)) return;
-      await supabase.storage.from("reports").remove([path]);
+      // Removing a copy needs no question; deleting a report does.
+      // DELETING A REPORT deletes what was read from it (the founder, 21 December 2026, for the privacy review):
+      // its values on Labs, its imaging impression and findings, the record of the document (the name printed
+      // on it) and its note. Values already sent to the app are the app's readings now, and stay there.
+      // REMOVING A COPY (a duplicate, "quiet") takes the file and its own record and note only: its values were
+      // filed once, against the original.
+      const copy = extra === "quiet";
+      if (!copy && !confirm(`Delete "${pretty(name)}"? The PDF and everything read from it are deleted: its values on your Labs tab, its findings and its note. Values you sent to the app stay in the app.`)) return;
+      const { error: fileErr } = await supabase.storage.from("reports").remove([path]);
+      if (fileErr) { msg("upmsg", `Could not delete: ${fileErr.message}`, true); return; }
+      const steps = [
+        supabase.from("web_reports").delete().eq("owner_id", userId).eq("path", path),
+        supabase.from("report_notes").delete().eq("owner_id", userId).eq("path", path),
+        ...(copy ? [] : [
+          supabase.from("web_labs").delete().eq("user_id", userId).eq("report_path", path),
+          supabase.from("imaging_reports").delete().eq("user_id", userId).eq("report_path", path),
+        ]),
+      ];
+      const failed = (await Promise.all(steps)).find((r) => r.error);
+      msg("upmsg", failed ? `The PDF is deleted, but some of what was read from it is not (${failed.error!.message}). Write to us from Help and we will remove it.` : "");
       await refresh();
       return;
     }
