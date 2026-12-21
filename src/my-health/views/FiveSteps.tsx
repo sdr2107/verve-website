@@ -301,9 +301,9 @@ export function FiveSetup({ sb, person, today, personId, userId, onStarted, onEr
   /** A horizon the function has started and Start has not finished: pressing Start again picks up where it stopped. */
   const [startedId, setStartedId] = useState<string | null>(null);
   const [answersKept, setAnswersKept] = useState(false);
-  // "Your week", the Monday email: offered here only while it is off, and ticked until the person unticks it
+  // "Your week", the Monday email: offered here only while it is off, and unticked until the person ticks it (21 December 2026, as in QuickSetup.tsx)
   const [weekly, setWeekly] = useState<WeeklyState | null>(null);
-  const [emailMe, setEmailMe] = useState(true);
+  const [emailMe, setEmailMe] = useState(false);
   useEffect(() => { let live = true; void userId().then((uid) => (uid ? loadWeekly(sb, uid) : null)).then((w) => { if (live) setWeekly(w); }).catch(() => { /* the line is not offered */ }); return () => { live = false; }; }, []);
   const offersEmail = weekly?.state === "off";
 

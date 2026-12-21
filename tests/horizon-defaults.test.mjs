@@ -111,8 +111,10 @@ test("the set-up opens short; the set-up with every choice is kept in the code b
   assert.match(quick, /if \(guideOn && !answered\) \{ setProblem\("Answer the three questions about your health\."\); return; \}/);
   // nothing is ticked on for them: the check-in's own email stays off, as in the full set-up
   assert.match(quick, /email_checkin: false/);
-  // the Monday email (27 November 2026, "Yes, ticked"): offered only while "Your week" is off, ticked, and switched on at Start by Settings' own call
-  assert.match(quick, /const \[emailMe, setEmailMe\] = useState\(true\);/);
+  // the Monday email (27 November 2026): offered only while "Your week" is off, switched on at Start by Settings' own call,
+  // and UNTICKED until the person ticks it (21 December 2026: consent is their own tick), here and in the full set-up
+  assert.match(quick, /const \[emailMe, setEmailMe\] = useState\(false\);/);
+  assert.match(readFileSync(new URL("../src/my-health/views/FiveSteps.tsx", import.meta.url), "utf8"), /const \[emailMe, setEmailMe\] = useState\(false\);/);
   assert.match(quick, /const offersEmail = weekly\?\.state === "off";/);
   assert.match(quick, /if \(uid && offersEmail && emailMe\) writes\.push\(saveWeekly\(sb, uid, true, browserZone\(\)\)/);
   assert.match(quick, /\{offersEmail \? \(\n\s+<label [^>]*data-quick="email">/);
