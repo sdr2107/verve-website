@@ -108,16 +108,16 @@
 <body>
 
   <h1>Verve &mdash; Privacy Policy</h1>
-  <p class="subtitle">Effective date: March 6, 2026 &middot; Last updated: November 2, 2026</p>
+  <p class="subtitle">Effective date: March 6, 2026 &middot; Last updated: December 21, 2026</p>
 
-  <p>Verve is a fitness and health tracker made by Sadiya Healthcare Private Limited, a company registered in India (CIN U58202MR2026PTC482242) with its registered office at Flat 403, Plot 152, Sector 2, Ulwe, Panvel, Raigad, Maharashtra 410206, India ("we"). It is an iPhone app ("the App") and a website, <a href="https://verve-app.health">verve-app.health</a> ("the Website"), which share one account. This policy explains what Verve collects, where it is kept, who else receives it, and what you can do about it. It covers both the App and the Website.</p>
+  <p>Verve is a fitness and health tracker made by Sadiya Healthcare Private Limited, a company registered in India (CIN U58202MR2026PTC482242) with its registered office at Flat 403, Plot 152, Sector 2, Ulwe, Panvel, Raigad, Maharashtra 410206, India ("we"). It is an app for iPhone, with an Android app coming ("the App"), and a website, <a href="https://verve-app.health">verve-app.health</a> ("the Website"), which share one account. This policy explains what Verve collects, where it is kept, who else receives it, and what you can do about it. It covers both the App and the Website.</p>
 
   <div class="highlight">
     <strong>In brief</strong>
     <ul>
-      <li>You need an account to use Verve. While you are signed in, what you enter and the workouts and weight Verve reads from Apple Health are backed up to our servers in Mumbai, India.</li>
-      <li>Daily watch readings (sleep, resting heart rate, heart rate variability, steps and more) are backed up only if you turn on <strong>Back up watch readings</strong>. It is off until you turn it on.</li>
-      <li>When you ask the Guide (Verve's AI feature) or upload a report to be read, that information is sent to Anthropic, the AI provider, to produce the answer. Your name and email are not sent with Guide requests.</li>
+      <li>You need an account to use Verve. While you are signed in, what you enter and the workouts Verve reads from Apple Health or Health Connect are backed up to our servers in Mumbai, India.</li>
+      <li>Daily watch readings (sleep, resting heart rate, heart rate variability, steps, weighings and more) are backed up only if you turn on <strong>Back up watch readings</strong>. It is off until you turn it on.</li>
+      <li>When you ask the Guide (Verve's AI feature) or upload a report to be read, that information is sent to Anthropic, the AI provider, to produce the answer. If you take part in Horizon, our 12-week programme, its check-ins are written by Anthropic's model on a schedule, once you have agreed to AI summaries. Your name and email are not sent with these requests.</li>
       <li>On iPhone, Verve asks before using your advertising identifier. Our attribution partner Tenjin and our subscription service RevenueCat receive device and install information either way.</li>
       <li>We do not sell your data, and nothing read from Apple Health is used for advertising.</li>
     </ul>
@@ -155,12 +155,24 @@
   <ul>
     <li>Everything listed under "What you enter" above, except your Guide questions, which are not stored.</li>
     <li>The workouts Verve reads from Apple Health or Health Connect, with their heart rate, calories and effort.</li>
-    <li>Your weight history: the last 400 days of weighings from Apple Health or Health Connect, and any weight you type.</li>
+    <li>A weight you type in Settings.</li>
+    <li>Weekly totals worked out on your phone: your exercise dose, minutes in each heart-rate zone, strength sessions and minutes of background activity.</li>
   </ul>
 
   <h3>Daily watch readings: only if you turn them on</h3>
-  <p>Resting heart rate, steps, sleep times and stages, one-minute heart rate recovery, night heart rate variability, energy burned, standing and sitting time, walking cadence, blood pressure from a cuff, and body fat, lean body mass and waist from a scale or a tape are backed up only if you turn on <strong>Back up watch readings</strong> in Settings &rarr; Your data &rarr; Backup. It is off until you turn it on. The first backup after you turn it on covers up to five years of these daily readings, then the last five weeks on each sync. Turning it off deletes the backed-up readings from your account at once.</p>
-  <p>Blood pressure read from Apple Health or Health Connect is shown in the App but not backed up. Blood pressure you type is backed up with your other values.</p>
+  <p>The following are backed up only if you turn on <strong>Back up watch readings</strong> in Settings &rarr; Your data &rarr; Backup. It is off until you turn it on.</p>
+  <ul>
+    <li>Resting heart rate; steps and walking cadence; walking and running distance.</li>
+    <li>Sleep: total, timing, stages, time in bed, wakes, sleeping heart rate and sleep regularity.</li>
+    <li>One-minute heart rate recovery and night heart rate variability.</li>
+    <li>Energy burned and activity level; standing and sitting time; minutes in each heart-rate zone and in background activity.</li>
+    <li>Blood oxygen, breathing rate, and wrist or skin temperature.</li>
+    <li>Blood pressure from a cuff, and body fat, lean body mass and waist from a scale or a tape.</li>
+    <li>Weighings: from App version 1.6.4, the last 400 days of weighings from Apple Health or Health Connect. (Earlier versions back these up on every sync, whether or not the switch is on.)</li>
+    <li>The short name of the device that recorded each reading.</li>
+    <li>With these, the weekly totals also carry the week's steps, cadence, energy, distance, sitting time, resting heart rate, average weight, heart rate recovery and device names.</li>
+  </ul>
+  <p>The first backup after you turn it on covers up to five years of these daily readings, then the last five weeks on each sync. Turning it off deletes the backed-up readings and weighings from your account at once, and clears these figures from the weekly totals. The switch's own screen lists every kind of reading it copies. Blood pressure you type is always backed up with your other values.</p>
 
   <div class="table-wrap"><table>
     <thead>
@@ -168,8 +180,8 @@
     </thead>
     <tbody>
       <tr><td>Profile, health questions, logged workouts, fitness tests, lab, blood pressure, waist and body values</td><td>Your phone, and backed up to Supabase (Mumbai, India)</td><td>iOS encryption; TLS in transit, encrypted at rest, row-level security</td></tr>
-      <tr><td>Workouts and weight read from Apple Health or Health Connect</td><td>The health store, your phone, and backed up to Supabase (Mumbai, India)</td><td>As above</td></tr>
-      <tr><td>Daily watch readings</td><td>The health store and your phone; Supabase only with Back up watch readings on</td><td>As above; deleted from Supabase when the switch is turned off</td></tr>
+      <tr><td>Workouts read from Apple Health or Health Connect, and a weight you type</td><td>The health store, your phone, and backed up to Supabase (Mumbai, India)</td><td>As above</td></tr>
+      <tr><td>Daily watch readings, and weighings from the health store</td><td>The health store and your phone; Supabase only with Back up watch readings on</td><td>As above; deleted from Supabase when the switch is turned off</td></tr>
       <tr><td>Reports you upload on the Website, and the values read from them</td><td>Supabase (Mumbai, India)</td><td>Private storage, row-level security, TLS in transit, encrypted at rest</td></tr>
       <tr><td>Sign-in token</td><td>iOS Keychain, or Android Keystore-protected storage</td><td>Hardware-backed encryption</td></tr>
     </tbody>
@@ -190,16 +202,19 @@
   <h2>4. The Website and My health</h2>
 
   <h3>Signing in</h3>
-  <p>The Website uses the same account as the App. You sign in with a password or with a code we email you. The name you give at the greeting is stored in your profile and used in the App.</p>
+  <p>The Website uses the same account as the App. You sign in with a password, with a code we email you, or with Apple or Google. The name you give at the greeting is stored in your profile and used in the App.</p>
+  <p><strong>Your age.</strong> Before an account is made or an email address is taken, the Website asks you to confirm that you are 18 or over. We store the words you agreed to and the time. If you sign in with Apple or Google, the tick waits in your browser until the sign-in returns.</p>
+  <p><strong>Pro trial.</strong> The Website offers a 14-day Pro trial with no card. We record when it started and send you trial emails through Resend; the first carries your fitness number.</p>
 
   <h3>Reports you upload</h3>
-  <p>PDFs and photos of your lab and imaging reports are stored in a private folder that only your account can open, on Supabase servers in Mumbai, India. Photos are reduced in size in your browser before upload. Deleting a report removes the file at once.</p>
+  <p>PDFs and photos of your lab, imaging and exercise-test reports (such as a treadmill test, or a test with a mask) are stored in a private folder that only your account can open, on Supabase servers in Mumbai, India. Photos are reduced in size in your browser before upload.</p>
 
   <h3>Reading a report</h3>
   <p>To read a report, our server sends <strong>the whole file</strong> to Anthropic's Claude model. That means everything printed on it reaches Anthropic, including the patient's name, date of birth and any ID numbers on the page. The model returns the values, units, reference ranges, dates, the report's wording, and the patient name as printed, which we use to check the report belongs to the right person. Under Anthropic's commercial terms the file and the reply are not used to train models and are deleted from Anthropic's systems within 30 days, unless kept to enforce its usage policy or as required by law. We count how many reports each account reads per day, to apply a limit.</p>
 
   <h3>What Verve keeps from a report</h3>
-  <p>Every value read, with its unit, the lab's printed reference range, its section and date; an imaging report's impression and findings as printed; the report's type, date and the patient name as printed; and, for the markers the App tracks, a copy in your App's lab history, marked unchecked until you confirm it there. These stay after the file is deleted. Email us to have particular values removed, or delete your account to remove everything.</p>
+  <p>Every value read, with its unit, the lab's printed reference range, its section and date; an imaging report's impression and findings as printed; for an exercise-test report, its protocol, time, peak heart rate and the reason the test stopped, kept with your fitness result; the report's type, date and the patient name as printed; and, for the markers the App tracks, a copy in your App's lab history, marked unchecked until you confirm it there.</p>
+  <p><strong>Deleting a report</strong> deletes the file and everything read from it at once: its values, its findings, the record of the report and any note on it. Values you chose to send to the App stay there as App readings, until you delete them there or delete your account.</p>
 
   <h3>People you look after</h3>
   <p>You can keep pages for people you look after, such as a parent or a child, with their name, birth year and reports. Only do this if you are their parent or guardian or have their permission. You are responsible for what you add about them, and you can remove it at any time.</p>
@@ -224,10 +239,40 @@
   <p>Each read is filed on your page by date, with any note you add, so you can compare reads and download or share one. Reads are kept until you delete them or your account. A read you share with a coach or clinician is copied into your Messages with them. Your first read is free; further reads come with Pro.</p>
 
   <h3>Newsletter</h3>
-  <p>You can ask for the newsletter in three places: the box on the sign-up form, the question on My health, and the email box on the Start page. In each case we record the address, the time, and the sentence you agreed to, on our Supabase servers in Mumbai, India. A welcome email is sent through Resend. The newsletter itself is sent through Substack, which holds your address under its own privacy policy once we move it there. We use the address for the newsletter and for nothing else. Every letter carries an unsubscribe link, and a reply asking to stop is honoured: the address is then removed from our list and from Substack.</p>
+  <p>You can ask for the newsletter in three places: the box on the sign-up form, the question on My health, and the email box on the Start page. In each case we record the address, the time, and the sentence you agreed to, on our Supabase servers in Mumbai, India. A welcome email and the newsletter itself are sent through Resend, from our own list. Addresses on our earlier Substack list were copied once into our list; Substack still holds that earlier list under its own privacy policy, and we no longer send through it. We use the address for the newsletter and for nothing else. Every letter carries an unsubscribe link, and a reply asking to stop is honoured. When you unsubscribe, we keep the address marked as stopped, so that we do not write to you again.</p>
+
+  <h3>Horizon, the 12-week programme</h3>
+  <p>Horizon is a programme on My health. At present it is open to members of our community and to test accounts. When you set one up, we store:</p>
+  <ul>
+    <li>your targets and start values for weight, waist, hip, fitness and steps, and your height;</li>
+    <li>three screening answers: whether you are active, whether you have a heart, kidney or metabolic disease, and whether you have symptoms on exercise. On our server they decide whether an exercise plan is offered; they are not sent to Anthropic;</li>
+    <li>your answers, in your own words, about your health today, where you want to be, what stops you, and any pain or limitation;</li>
+    <li>the exercise plan, each week's figures, the reason you give for a missed week (which can be "illness"), and the questions you type to the Horizon chat, word for word.</li>
+  </ul>
+  <p><strong>Check-ins written by AI on a schedule.</strong> Once you have agreed to AI summaries, our server writes your Monday, monthly and final check-ins with Anthropic's Claude model, without you pressing anything. It sends your targets as paces, the plan and the week's figures; your name, email, reports and notes are removed first. The Horizon chat sends your question with the plan's figures. A question that names a symptom is not sent to the model; it gets fixed words instead. Under Anthropic's commercial terms, requests are not used to train models and are deleted from Anthropic's systems within 30 days, unless kept to enforce its usage policy or as required by law.</p>
+  <p><strong>Who else sees it.</strong> The Verve team sees the answers you give when you set up a horizon, on a private team page, to follow how members are doing. Those answers are not sent to the AI, in an email or to a coach. If you share your page with a coach, the coach can see your check-ins and change lines of your plan.</p>
+  <p><strong>Deleting it.</strong> "Delete this horizon" removes the horizon and everything kept under it at once, the set-up answers included. Your readings stay. Horizon is also deleted with your account.</p>
+
+  <h3>Emails we send</h3>
+  <p>All our emails are sent through Resend, and we keep a record of each one sent. Besides sign-in codes, invitations, the new-phone notice and the newsletter, they are:</p>
+  <ul>
+    <li><strong>"Your week"</strong>, every Monday, only if you tick it: this week's figures beside last week's (minutes of exercise, weekly dose, sleep, resting heart rate, weight, fitness, and your waist and hip at the start), and your Horizon pace. These are health figures, sent to your inbox.</li>
+    <li><strong>Horizon check-ins by email</strong>, off unless you choose them.</li>
+    <li><strong>Trial emails</strong> for the Website's Pro trial.</li>
+    <li><strong>The welcome email</strong> for community members, with their link (below).</li>
+  </ul>
+
+  <h3>Writing to us</h3>
+  <p>The "Write to us" form on the Help page keeps your message and the address for our reply, and the page you were on and your browser only if you tick the box for them. It starts unticked. The message is stored on our Supabase servers in Mumbai and sent to our inbox through Resend. Messages are deleted with your account, including any sent while signed out from the same address.</p>
+
+  <h3>Our community on Skool</h3>
+  <p>We run a paid community on Skool (skool.com), a US platform. Skool holds members' names, profiles, payments, posts and messages under its own terms and privacy policy; we do not send it any data. Community members get Verve Pro and Horizon. To give them access, we keep, on a private admin page, a member's name and email, whether they pay or were invited free, a short note, when we sent their welcome email, and the email of the Verve account that used their link. Access is kept on a list by email, with a last day. These are kept until we remove them, and are deleted at once if you delete your Verve account.</p>
+
+  <h3>Booking a call</h3>
+  <p>Some of our pages link to Calendly, where you can book a call with our founder. What you type there goes to Calendly under its own privacy policy; Verve's pages do not send it anything.</p>
 
   <h3>On your device</h3>
-  <p>The Website sets no cookies and loads no analytics or advertising scripts. Your browser keeps your sign-in session and a few small preferences until you sign out or clear site data. One page, the Start page's sheet, loads fonts from Google Fonts, so Google receives your IP address when you open it. The Website is hosted by GitHub Pages, which logs visitors' IP addresses for security; Verve does not receive them.</p>
+  <p>The Website sets no cookies and loads no analytics or advertising scripts. Nor does it load fonts or anything else from other companies. Your browser keeps your sign-in session and a few small preferences until you sign out or clear site data. Before you sign in, the "Find your number" tool keeps the test you chose, the distance, your age, sex, weight and result in your browser, and the Horizon page keeps the aims you typed there, until you sign in. The Website is hosted by GitHub Pages, which logs visitors' IP addresses for security; Verve does not receive them.</p>
 
   <h2>5. Advertising attribution and subscriptions</h2>
 
@@ -257,16 +302,17 @@
     </thead>
     <tbody>
       <tr><td>Supabase</td><td>Accounts, backup, reports, our servers</td><td>Everything in your account backup and on My health (sections 2 and 4)</td><td>US company; your data is stored in Mumbai, India</td></tr>
-      <tr><td>Anthropic</td><td>The Guide; reading reports</td><td>Guide requests (section 3); report files you ask us to read (section 4)</td><td>United States</td></tr>
+      <tr><td>Anthropic</td><td>The Guide; reading reports; Horizon check-ins and chat</td><td>Guide requests (section 3); report files you ask us to read, and Horizon check-ins and chat (section 4)</td><td>United States</td></tr>
       <tr><td>Tenjin</td><td>Ad attribution</td><td>Device and install information, your account ID, four events (section 5)</td><td>United States</td></tr>
       <tr><td>RevenueCat</td><td>Subscriptions</td><td>Account ID, subscription status, device identifiers (section 5)</td><td>United States</td></tr>
       <tr><td>Apple</td><td>Apple Health, Sign in with Apple, App Store</td><td>Under Apple's privacy policy</td><td>United States</td></tr>
       <tr><td>Google</td><td>Sign in with Google; Google Play on Android</td><td>Under Google's privacy policy</td><td>United States</td></tr>
-      <tr><td>Resend</td><td>Sends sign-in codes, invitations, the newsletter welcome email and the one-time notice when your account is opened on a new phone</td><td>Your email address and the email's content</td><td>United States</td></tr>
-      <tr><td>Substack</td><td>Sends the newsletter</td><td>Your email address, if you subscribe</td><td>United States</td></tr>
+      <tr><td>Resend</td><td>Sends every email we send: sign-in codes, invitations, the new-phone notice, the newsletter, "Your week", Horizon check-ins, trial emails, the community welcome email, and messages from the Help page to our inbox (section 4)</td><td>Your email address and the email's content, which for "Your week" and Horizon check-ins includes health figures</td><td>United States</td></tr>
+      <tr><td>Substack</td><td>Our earlier newsletter list. We no longer send through it</td><td>Your email address, if you were on that list</td><td>United States</td></tr>
       <tr><td>Sentry</td><td>Crash reports from the App</td><td>When the App crashes: the stack trace, the App's version, your iOS or Android version and device model. Never your name, email, account ID or any health data</td><td>United States</td></tr>
       <tr><td>GitHub</td><td>Hosts the Website</td><td>Visitors' IP addresses, in GitHub's security logs</td><td>United States</td></tr>
-      <tr><td>Google Fonts</td><td>Fonts on one Website page</td><td>Your IP address, when you open that page</td><td>United States</td></tr>
+      <tr><td>Skool</td><td>Our paid community</td><td>Nothing from us. It holds what members give it, under its own terms</td><td>United States</td></tr>
+      <tr><td>Calendly</td><td>Booking a call with our founder</td><td>What you type if you book a call</td><td>United States</td></tr>
     </tbody>
   </table></div>
   <p>Some of these companies process data outside India, mainly in the United States. We share with each only what it needs for the purpose listed, and we do not sell your data to anyone.</p>
@@ -275,11 +321,13 @@
   <ul>
     <li><strong>On your phone</strong>: until you clear it in Settings or uninstall the App.</li>
     <li><strong>Your account backup</strong>: while your account exists. When you delete a workout or an entry, it is hidden everywhere and marked deleted in your backup; it is erased when you delete your account.</li>
-    <li><strong>Daily watch readings</strong>: until you turn off Back up watch readings or delete your account.</li>
-    <li><strong>Uploaded reports</strong>: until you delete them. The values read from them stay while your account exists.</li>
+    <li><strong>Daily watch readings and the health store's weighings</strong>: until you turn off Back up watch readings or delete your account.</li>
+    <li><strong>Uploaded reports</strong>: until you delete them. Deleting a report deletes everything read from it; values you sent to the App stay there as App readings.</li>
+    <li><strong>Horizon</strong>: until you delete the horizon or your account.</li>
     <li><strong>AI requests and report files sent for reading</strong>: deleted by Anthropic within 30 days.</li>
-    <li><strong>Deleting your account</strong> (App &rarr; Settings &rarr; Delete account, or <em>Delete my account</em> on the Website's My health page) deletes, at once and without you having to contact us: your account, your backup, your uploaded reports and every value read from them, the people you look after and everything filed under them, your shares and notes, your newsletter sign-up, and your customer record at RevenueCat.</li>
-    <li><strong>What deleting your account cannot reach</strong>: data still on your phone, until you delete the App; your address at Substack if it was already moved there (use the unsubscribe link); Tenjin's install records, kept under Tenjin's own policy (email us and we will ask Tenjin to delete them); a RevenueCat record of a phone from before you signed in on it, holding device identifiers only, which RevenueCat keeps apart from your account's record (email us and we will ask RevenueCat to delete it); and what Apple and Google hold under their own policies.</li>
+    <li><strong>Deleting your account</strong> (App &rarr; Settings &rarr; Delete account, or <em>Delete my account</em> on the Website's My health page) deletes, at once and without you having to contact us: your account, your backup, your uploaded reports and every value read from them, the people you look after and everything filed under them, your horizons, your shares and notes, your messages to us, your newsletter sign-up, your customer record at RevenueCat, and the records we keep by your email address: your community member record, the founding-member and free-Pro lists, a coach or clinician record, and other people's requests and unanswered invitations naming your address.</li>
+    <li><strong>What we keep after you delete your account, because it is another person's record</strong>: messages and files you sent on another person's page, kept for that person with your link to them removed; a page another person owns that you had claimed, which stays with its owner; and an invitation from another person whose thread already holds their messages.</li>
+    <li><strong>What deleting your account cannot reach</strong>: data still on your phone, until you delete the App; your address on our earlier Substack list (email us, or use the unsubscribe link in a Substack letter); copies of emails already sent, held by Resend under its own policy; Tenjin's install records, kept under Tenjin's own policy (email us and we will ask Tenjin to delete them); a RevenueCat record of a phone from before you signed in on it, holding device identifiers only, which RevenueCat keeps apart from your account's record (email us and we will ask RevenueCat to delete it); and what Apple and Google hold under their own policies.</li>
   </ul>
 
   <h2>8. Your choices and rights</h2>
@@ -293,7 +341,7 @@
     <li><strong>View or delete a report</strong>: the Reports tab on the Website.</li>
     <li><strong>Stop sharing your page</strong>: the Give access panel on My health.</li>
     <li><strong>Unsubscribe from the newsletter</strong>: the link in any letter.</li>
-    <li><strong>Delete your account</strong>: App &rarr; Settings &rarr; Delete account, or <em>Delete my account</em> on My health. Everything on our servers is deleted at once.</li>
+    <li><strong>Delete your account</strong>: App &rarr; Settings &rarr; Delete account, or <em>Delete my account</em> on My health. Everything on our servers is deleted at once, except another person's records listed in section 7.</li>
     <li><strong>Ask us</strong> for a copy of your data, to correct something, to delete particular data, or to withdraw your consent. Email the address below; we reply within 30 days.</li>
   </ul>
 
@@ -312,8 +360,8 @@
   <ul>
     <li>We do not use Apple Health or Health Connect data for advertising or marketing, and we do not sell it.</li>
     <li>No health or fitness data, from Apple Health, Health Connect or entered by you, is sent to Tenjin or RevenueCat.</li>
-    <li>Apple Health and Health Connect data is shared with a third party only to give you a Verve feature you asked for: summaries go to Anthropic when you use the Guide (section 3).</li>
-    <li>Workouts and weight read from Apple Health or Health Connect, and daily watch readings if you turn the switch on, are backed up to your account on Supabase as described in section 2. Verve never stores health-store data in iCloud or Google Drive.</li>
+    <li>Apple Health and Health Connect data is shared with a third party only to give you a Verve feature you asked for: summaries go to Anthropic when you use the Guide (section 3) or Horizon (section 4), and figures go through Resend in the emails you choose (section 4).</li>
+    <li>Workouts read from Apple Health or Health Connect, and daily watch readings and weighings if you turn the switch on, are backed up to your account on Supabase as described in section 2. Verve never stores health-store data in iCloud or Google Drive.</li>
   </ul>
 
   <h2>12. Changes to this policy</h2>
