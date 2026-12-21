@@ -13,10 +13,11 @@
  * number is kept to, the three answers and the Guide's plan. The three questions stay: they decide whether a plan is
  * offered at all and whether it carries harder minutes (the ACSM's screening of 2015; guidePlan.ts).
  *
- * ONE MORE LINE, the same day (the founder: "Yes, ticked"): "Email me my week on Mondays", ticked. The set-up left
+ * ONE MORE LINE, the same day (the founder: "Yes, ticked"): "Email me my week on Mondays". The set-up left
  * both email switches off, so a new member who set a horizon had no Monday email at all. The line is shown only to
  * someone whose "Your week" is off; ticked at Start it turns that one switch on (accountApi.ts saveWeekly, the same
- * call Settings makes), with the browser's zone. It is their own tick to take off, and every email has a way out.
+ * call Settings makes), with the browser's zone. It STARTS UNTICKED (the founder, 21 December 2026, for the privacy
+ * review: the Monday email carries health figures, and consent is a box the person ticks, never one ticked for them).
  *
  * AND THE LOCKS (the founder, the same day: "6 months and 12 months should be locked with a lock sign for skool
  * founders - that opens up after the 12 weeks and once they pay monthly subscription"). For a member's first horizon
@@ -86,9 +87,9 @@ export function QuickSetup({ sb, person, today, personId, guideOn, hasOthers, us
   const outcome = answered ? screenOutcome(screen as ScreenAnswers) : null;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
-  // "Your week", the Monday email: offered here only while it is off, and ticked until the person unticks it
+  // "Your week", the Monday email: offered here only while it is off, and unticked until the person ticks it
   const [weekly, setWeekly] = useState<WeeklyState | null>(null);
-  const [emailMe, setEmailMe] = useState(true);
+  const [emailMe, setEmailMe] = useState(false);
   useEffect(() => { let live = true; void userId().then((uid) => (uid ? loadWeekly(sb, uid) : null)).then((w) => { if (live) setWeekly(w); }); return () => { live = false; }; }, []);
   const offersEmail = weekly?.state === "off";
 
