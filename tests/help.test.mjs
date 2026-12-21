@@ -81,7 +81,7 @@ test("the product still says what the answers say it says", () => {
     ["pages/how-it-works.astro", read("src/pages/how-it-works.astro"), ["free shows your numbers, Pro reads them. Nothing free is taken away when a trial ends.", "reads the phone's health store and nothing else"]],
     ["components/FirstNumber.astro", read("src/components/FirstNumber.astro"), ["Six-minute walk", "Twelve-minute run"]],
     ["pages/unsubscribe.astro", read("src/pages/unsubscribe.astro"), ["newsletter_unsubscribe", "weekly_email_off", "horizon_email_off"]],
-    ["public/privacy", read("public/privacy/index.html"), ["your newsletter sign-up", "Email us to have particular values removed"]],
+    ["public/privacy", read("public/privacy/index.html"), ["your newsletter sign-up", "deletes the file and everything read from it"]],
   ]) for (const p of phrases) assert.ok(text.includes(p), `${file} no longer says "${p}": read the answer that leans on it again`);
   const scopes = read("src/my-health/derive/scopes.ts");
   for (const label of ["Labs", "Imaging", "Activity and fitness", "Body measurements", "Sleep and heart"]) assert.ok(scopes.includes(`"${label}"`), label);
