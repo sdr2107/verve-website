@@ -10,7 +10,8 @@ export default {
     "tiers": "Paluch et al, JACC 2023 (n=111,309 participants, 7.1-year follow-up) · Banach et al, Lancet 2025 meta-analysis",
     "cvdPlateau": "Paluch et al, JACC 2023 — CVD mortality benefit plateaus around 7,200 steps/day",
     "optimalSteps": "Banach et al, Lancet 2025 meta-analysis — all-cause mortality optimal ~8,800 steps/day",
-    "cadence": "Strain et al, JAMA Internal Medicine 2022 — peak 30-min cadence independently predicts all-cause and CVD mortality, independent of total step volume"
+    "cadence": "Del Pozo Cruz et al, JAMA Internal Medicine 2022 (PMID 36094529) — peak 30-min cadence went with lower all-cause and CVD mortality beyond total step volume. That study's measure is the 30 fastest minutes of a day, added up; the app's is a sustained pace (lib/cadence.ts), so its figures are not compared with the app's",
+    "cadenceBands": "The six bands are Tudor-Locke et al, British Journal of Sports Medicine 2018 (PMID 29858465): 40 to 59 purposeful steps, 60 to 79 slow walking, 80 to 99 medium walking, 100 to 119 brisk walking, 120 and over all faster movement; under 40 joins the paper's incidental (1 to 19) and sporadic (20 to 39) movement. 100 steps a minute is about 3 METs, moderate intensity, for most adults (the same paper). About 130 is 6 METs, vigorous, at ages 21 to 60 (Tudor-Locke et al, IJBNPA 2019 and 2020, PMID 30654810 and 33168018); at 61 to 85 few people reach it (2021, PMID 34556146). Set by the founder on 23 December 2026, from his research brief for the course lesson on steps; until then the app had four bands (under 80, 80 to 99, 100 to 129, 130 and over), of which 80 was the app's own"
   },
   "tiers": [
     {
@@ -58,15 +59,31 @@ export default {
     {
       "key": "incidental",
       "label": "Incidental",
-      "sublabel": "Slow / casual movement",
+      "sublabel": "Moving about the house or office",
       "min": 0,
-      "max": 79,
+      "max": 39,
       "color": "#94a3b8"
     },
     {
       "key": "purposeful",
       "label": "Purposeful",
-      "sublabel": "Moderate walking pace",
+      "sublabel": "Purposeful steps, not yet a walk",
+      "min": 40,
+      "max": 59,
+      "color": "#b0a08a"
+    },
+    {
+      "key": "slow",
+      "label": "Slow walking",
+      "sublabel": "Light intensity",
+      "min": 60,
+      "max": 79,
+      "color": "#d6a445"
+    },
+    {
+      "key": "medium",
+      "label": "Medium walking",
+      "sublabel": "Light intensity, close to moderate",
       "min": 80,
       "max": 99,
       "color": "#f59e0b"
@@ -74,16 +91,16 @@ export default {
     {
       "key": "brisk",
       "label": "Brisk",
-      "sublabel": "Aerobic benefit",
+      "sublabel": "Moderate intensity for most adults",
       "min": 100,
-      "max": 129,
+      "max": 119,
       "color": "#3b82f6"
     },
     {
-      "key": "vigorous",
-      "label": "Vigorous",
-      "sublabel": "High-intensity",
-      "min": 130,
+      "key": "fast",
+      "label": "Fast",
+      "sublabel": "From about 130, vigorous for most adults",
+      "min": 120,
       "max": 9999,
       "color": "#8b5cf6"
     }
