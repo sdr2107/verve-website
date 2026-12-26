@@ -77,7 +77,7 @@ export const HELP_DOORS: HelpDoor[] = [
       // my-health/derive/fitness.ts VO2_CAVEAT; views/Overview.tsx (the row "Estimate", "Verve's own test · no
       // wearable needed"); components/FirstNumber.astro (six-minute walk, twelve-minute run)
       { q: "My fitness figure looks low.",
-        a: "A fitness figure estimated by a wearable misses the lab figure by 7 to 16 % on average, and the page marks it Estimate. A test of your own needs no wearable: a six-minute walk or a twelve-minute run.",
+        a: "A fitness figure estimated by a wearable misses the lab figure by 7 to 13 % on average, and the page marks it Estimate. A test of your own needs no wearable: a six-minute walk or a twelve-minute run.",
         link: { label: "Find your number", href: "/#find-your-number" } },
     ],
   },
