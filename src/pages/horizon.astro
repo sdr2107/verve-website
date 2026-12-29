@@ -3,8 +3,10 @@
  * /horizon — the way in to Horizon: five questions, in the founder's order, that end in a three-month horizon
  * (canvas "Verve, Horizon as a programme", board 03; the founder's notes of 15 November 2026).
  *
- * BEING TRIED, NOT OFFERED: the page is not linked from the bar, the footer or the landing page, and asks search
- * engines to leave it out. It carries no price and no offer.
+ * IN THE BAR, GATED (../data/site.ts HORIZON_PAGE_LINKED, on since 29 December 2026; the founder: "we will make the
+ * page live and gate it"): the page is in the top bar and the footer and open to search. It carries no price and
+ * no offer. Until that day it was linked from nowhere and asked search engines to leave it out; the switch brings
+ * that back. The gate is the one below: the questions are for members.
  *
  * FOR MEMBERS, from 26 November 2026 (../data/story.ts HORIZON_PUBLIC, off): the five questions are shown to a
  * signed-in account the programme is on for, one of Verve's own or a founding member (the database's
@@ -32,7 +34,7 @@ import Layout from "../layouts/Layout.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import Footer from "../components/Footer.astro";
 import { AIMS, BARRIERS } from "../data/programme.ts";
-import { ACCOUNT_PATH, GET_APP_PATH } from "../data/site.ts";
+import { ACCOUNT_PATH, GET_APP_PATH, HORIZON_PAGE_LINKED } from "../data/site.ts";
 import { COMMUNITY_URL } from "../data/community.ts";
 import LetterBox from "../components/LetterBox.astro";
 import { HORIZON_PUBLIC } from "../data/story.ts";
@@ -42,8 +44,8 @@ const section = "flex flex-col gap-3 border-t border-border pt-7";
 const num = "inline-flex h-7 w-7 items-center justify-center rounded-full border border-accent-border bg-accent-fill font-mono text-[12px] font-semibold text-accent-text";
 ---
 
-<Layout title={HORIZON_PUBLIC ? "Where do you want to be in three months? · Verve" : "Horizon · Verve"} description={HORIZON_PUBLIC ? "Five questions that end in a three-month horizon: your own numbers, a week worked out from them, and a check-in every Monday." : "Horizon comes with the Verve community on Skool: a date 12 weeks away, your own numbers, and your week by email every Monday."} cardType="summary" noindex>
-  <SiteHeader />
+<Layout title={HORIZON_PUBLIC ? "Where do you want to be in three months? · Verve" : "Horizon · Verve"} description={HORIZON_PUBLIC ? "Five questions that end in a three-month horizon: your own numbers, a week worked out from them, and a check-in every Monday." : "Horizon comes with the Verve community on Skool: a date 12 weeks away, your own numbers, and your week by email every Monday."} cardType="summary" noindex={!HORIZON_PAGE_LINKED}>
+  <SiteHeader current={HORIZON_PAGE_LINKED ? "horizon" : undefined} />
   <main class="mx-auto flex w-full max-w-[760px] flex-col gap-7 px-4 pb-24 pt-12 sm:px-6" data-way-in>
     {!HORIZON_PUBLIC && (
       <header class="flex flex-col gap-5" data-horizon-closed>
@@ -52,8 +54,10 @@ const num = "inline-flex h-7 w-7 items-center justify-center rounded-full border
           <h1 class="m-0 text-[32px] font-semibold leading-[1.12] tracking-[-0.02em] text-text sm:text-[38px]">Your week says where you are. A horizon says where you want to be.</h1>
           <p class="m-0 text-[16px] leading-relaxed text-text-2">A date 12 weeks away, the numbers you want different by then, and your week by email every Monday. You set every number. Verve promises no result.</p>
         </div>
-        <div class="flex flex-col items-start gap-3 rounded-[16px] border border-accent-border bg-accent-fill p-5" data-horizon-community>
-          <h2 class="m-0 text-[20px] font-semibold leading-tight text-text">Horizon comes with the community.</h2>
+        <div class="flex flex-col items-start gap-3 rounded-[16px] border border-border bg-card p-6" data-horizon-community>
+          <p class="m-0 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-text-3">How to get it</p>
+          <h2 class="m-0 text-[22px] font-semibold leading-tight text-text">Horizon comes with the community.</h2>
+          <p class="m-0 text-[15px] leading-relaxed text-text-2">Lead a healthy lifestyle, on Skool. For 12 weeks we train, learn and have fun together. You measure yourself at the start, follow your own plan, and test again at week 12.</p>
           <a href={COMMUNITY_URL} target="_blank" rel="noopener" class="inline-flex min-h-11 items-center rounded-[10px] bg-accent px-5 text-[15px] font-semibold text-canvas transition-opacity hover:opacity-90">Join on Skool</a>
           <p class="m-0 text-[14px] leading-relaxed text-text-2">Already a member? Open the link in your welcome email.</p>
         </div>

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { PLANS_PAGE_PUBLIC } from "../src/data/plans.ts";
-import { NAV, FOOTER_LINKS, APP_SOCIAL, FOUNDER_SOCIAL, APP_HANDLE, ACCOUNT_PATH } from "../src/data/site.ts";
+import { NAV, FOOTER_LINKS, APP_SOCIAL, FOUNDER_SOCIAL, APP_HANDLE, ACCOUNT_PATH, HORIZON_PAGE_LINKED } from "../src/data/site.ts";
 import { VIDEOS, GROUPS, THEMES, BEYOND, BEYOND_HREF, videosInGroup, videosInTheme } from "../src/data/videos.ts";
 import { STORY, STORY_ALL, STORY_TITLE, STORY_LINE, STORY_COUNT, HORIZON_PUBLIC } from "../src/data/story.ts";
 
@@ -20,7 +20,8 @@ function* files(dir) {
 
 test("the bar holds its places; what left it is still reachable from the footer", () => {
   // Plans is in the bar only while its page is public (data/plans.ts PLANS_PAGE_PUBLIC; tests/plans-hidden.test.mjs)
-  assert.deepEqual(NAV.map((l) => l.href), ["/how-it-works", "/science", ...(PLANS_PAGE_PUBLIC ? ["/plans"] : [])]);
+  // Horizon is in the bar while its page is linked (data/site.ts HORIZON_PAGE_LINKED; tests/programme.test.mjs)
+  assert.deepEqual(NAV.map((l) => l.href), ["/how-it-works", "/science", ...(HORIZON_PAGE_LINKED ? ["/horizon"] : []), ...(PLANS_PAGE_PUBLIC ? ["/plans"] : [])]);
   assert.equal(ACCOUNT_PATH, "/my-health");
   for (const href of ["/videos", "/sheet"]) assert.ok(FOOTER_LINKS.some((l) => l.href === href), `${href} is in the footer`);
   assert.ok(!NAV.some((l) => ["/start", "/videos", "/my-health"].includes(l.href)));
