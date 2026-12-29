@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { NAV, FOOTER_LINKS } from "../src/data/site.ts";
+import { NAV, FOOTER_LINKS, HORIZON_PAGE_LINKED, HORIZON_PAGE_PATH } from "../src/data/site.ts";
 import { horizonFacts, fill, needOf } from "../src/my-health/horizon/facts.ts";
 import { derivePerson } from "../src/my-health/derive/person.ts";
 import { addDays } from "../src/my-health/derive/format.ts";
@@ -299,16 +299,22 @@ test("the trainer's list reads a client's week from what the horizon already hol
   assert.equal(mondayRow({ ...H, title: "Boston Marathon, 18 April" }, [], null, day).horizon, "Boston Marathon · week 6 of 13");
 });
 
-// ── being tried, not offered ──
+// ── in the bar, gated (until 29 December 2026: being tried, linked from nowhere) ──
 
 const walk = (dir) => readdirSync(dir).flatMap((f) => { const p = join(dir, f); return statSync(p).isDirectory() ? walk(p) : /\.(astro|ts|tsx|js|mjs|json|md)$/.test(f) ? [p] : []; });
 
-test("the way in is being tried: out of search, linked from nowhere, with no price on it", () => {
+test("the Horizon page is in the bar and the footer and open to search while its switch is on, with no price on it", () => {
   const page = readFileSync("src/pages/horizon.astro", "utf8");
-  assert.match(page, /<Layout[^>]*\bnoindex\b/);
+  // the founder, 29 December 2026: "we will make the page live and gate it" (his mock, board 07)
+  assert.equal(HORIZON_PAGE_LINKED, true);
+  assert.equal(HORIZON_PAGE_PATH, "/horizon");
+  // one switch: linked and open to search together, or neither
+  assert.match(page, /<Layout[^>]*\bnoindex=\{!HORIZON_PAGE_LINKED\}/);
+  for (const list of [NAV, FOOTER_LINKS]) assert.equal(list.filter((l) => l.href.replace(/\/$/, "") === "/horizon").length, HORIZON_PAGE_LINKED ? 1 : 0);
+  assert.deepEqual(NAV.map((l) => l.label).slice(0, 3), ["How it works", "Science", "Horizon"], "after Science, as the mock draws it");
+  assert.match(page, /<SiteHeader current=\{HORIZON_PAGE_LINKED \? "horizon" : undefined\} \/>/, "the bar marks the page you are on");
   assert.doesNotMatch(page, /[$₹£€]\s?\d/);
-  for (const l of [...NAV, ...FOOTER_LINKS]) assert.notEqual(l.href.replace(/\/$/, ""), "/horizon");
-  // no other page links to it yet
+  // the bar and the footer are its links: no other page writes one by hand
   for (const f of walk("src").filter((x) => x.endsWith(".astro") && !x.endsWith("pages/horizon.astro"))) assert.doesNotMatch(readFileSync(f, "utf8"), /href="\/horizon\/?"/, f);
 });
 

@@ -89,7 +89,7 @@ export const COMPANY_PATH = "/company";
  */
 export const FOOTER_COMPANY_IN_FULL = false;
 
-export type NavKey = "start" | "how" | "science" | "videos" | "my-health" | "coach" | "clinician" | "plans";
+export type NavKey = "start" | "how" | "science" | "horizon" | "videos" | "my-health" | "coach" | "clinician" | "plans";
 
 export interface NavLink {
   key: NavKey;
@@ -98,6 +98,17 @@ export interface NavLink {
   /** Off-site: opens in a new tab. */
   external?: boolean;
 }
+
+/**
+ * The Horizon page in the top bar and the footer (the founder, 29 December 2026: "we will make the page live and
+ * gate it"; his mock "Verve · joining Horizon from Skool", board 07). The page says what Horizon is and that it
+ * comes with the community on Skool, and it is open to search. The tool itself stays for members: that gate is
+ * another switch (../my-health/horizon/access.ts HORIZON_PUBLIC, off), and this one does not touch it. Off: the
+ * page is at its address, linked from nowhere and kept out of search, as it was until that day. Nothing was
+ * deleted. tests/programme.test.mjs and tests/horizon-door.test.mjs follow this switch.
+ */
+export const HORIZON_PAGE_LINKED = true;
+export const HORIZON_PAGE_PATH = "/horizon";
 
 /**
  * The top bar: three places, then the way in and the app (11 November 2026,
@@ -111,6 +122,8 @@ export const NAV: NavLink[] = [
   // how the app works, section by section: the manual, and the six product videos
   { key: "how", label: "How it works", href: "/how-it-works" },
   { key: "science", label: "Science", href: "/science" },
+  // Horizon: what it is and how to get it (HORIZON_PAGE_LINKED above); the footer lists it too, as it lists the bar
+  ...(HORIZON_PAGE_LINKED ? [{ key: "horizon" as const, label: "Horizon", href: HORIZON_PAGE_PATH }] : []),
   // the plans page joins the nav when plans open and the page is public; until then it is at /plans for test accounts only
   ...(PLANS_OPEN && PLANS_PAGE_PUBLIC ? [{ key: "plans" as const, label: "Plans", href: "/plans" }] : []),
 ];

@@ -133,7 +133,7 @@ test("/horizon: the five questions are for an account the programme is on for; a
   const shut = src.slice(src.indexOf("data-horizon-closed"), src.indexOf("data-horizon-open"));
   assert.match(shut, />Your week says where you are\. A horizon says where you want to be\.<\/h1>/);
   assert.match(shut, />A date 12 weeks away, the numbers you want different by then, and your week by email every Monday\. You set every number\. Verve promises no result\.<\/p>/);
-  assert.match(shut, />Horizon comes with the community\.<\/h2>\s*<a href=\{COMMUNITY_URL\} target="_blank" rel="noopener" class="[^"]*">Join on Skool<\/a>\s*<p class="[^"]*">Already a member\? Open the link in your welcome email\.<\/p>/);
+  assert.match(shut, />How to get it<\/p>\s*<h2 class="[^"]*">Horizon comes with the community\.<\/h2>\s*<p class="[^"]*">Lead a healthy lifestyle, on Skool\. For 12 weeks we train, learn and have fun together\. You measure yourself at the start, follow your own plan, and test again at week 12\.<\/p>\s*<a href=\{COMMUNITY_URL\} target="_blank" rel="noopener" class="[^"]*">Join on Skool<\/a>\s*<p class="[^"]*">Already a member\? Open the link in your welcome email\.<\/p>/);
   assert.match(shut, />Guidance on exercise, not medical advice\.<\/p>/);
   assert.equal((shut.match(/<a /g) ?? []).length, 1, "one thing to press");
   assert.doesNotMatch(src, /not open yet/);
@@ -141,7 +141,9 @@ test("/horizon: the five questions are for an account the programme is on for; a
   assert.match(src, /<header class="[^"]*" data-horizon-open hidden=\{!HORIZON_PUBLIC\}>/);
   assert.match(src, /<div class="[^"]*" data-horizon-open hidden=\{!HORIZON_PUBLIC\}>\s*<div id="questions"/, "the questions are served hidden");
   assert.match(src, /<LetterBox questions="#questions" third=\{HORIZON_PUBLIC\} \/>/, "the letter's box stays, without its third thing to do");
-  assert.match(src, /noindex/);
+  // in the bar and open to search since 29 December 2026 (data/site.ts HORIZON_PAGE_LINKED); the gate below is untouched
+  assert.match(src, /noindex=\{!HORIZON_PAGE_LINKED\}/);
+  assert.equal(HORIZON_PUBLIC, false, "in the bar is not open to everyone: the questions stay for members");
   // the gate is the database's answer, asked as /plans asks about its chart
   assert.match(src, /import \{ accessAnswer \} from "\.\.\/my-health\/horizon\/api\.ts";/);
   assert.match(src, /if \(!uid\) return;/, "signed out: the page stays closed");
