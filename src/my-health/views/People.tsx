@@ -7,7 +7,7 @@
  */
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import { people, person, activeTab, firstName, actions, space, isClient, doc, myRole, peopleOn, type PersonLite } from "../state.ts";
+import { people, person, activeTab, firstName, actions, space, isClient, doc, myRole, peopleOn, sharingOpen, type PersonLite } from "../state.ts";
 import { scopeList } from "../derive/scopes.ts";
 import { ownerLine, viewerLine, careLine, roleChip } from "../derive/pageline.ts";
 import { HORIZON_SHARE_LINE } from "../horizon/pages.ts";
@@ -61,8 +61,9 @@ export function PersonMenu() {
         <span class="mx-2 my-1 h-px bg-ink/[0.08]" aria-hidden="true"></span>
         {others.length ? <button type="button" role="menuitem" id="everyone" aria-current={onGroup ? "true" : "false"} onClick={pick(() => actions.person("everyone"))} class={itemClass(onGroup)}><PeopleIcon /><span class="min-w-0 flex-1 truncate font-semibold">{inClients ? "All clients, ranked by movement" : "Everyone, ranked by movement"}</span><span class="font-mono text-[10.5px] text-text-tertiary">{others.length}</span></button> : null}
         {inClients ? null : plain("Add a person", () => actions.person("add"), "personadd")}
-        {plain("Ask someone to share with you", () => actions.person("ask"), "personask")}
-        {w && cur.id ? plain("Who can see this page", () => actions.person("access"), "personaccess") : null}
+        {/* the two ways into sharing: for the team, and for an account that already holds a share (../horizon/member.ts SHARING_FOR_EVERYONE) */}
+        {sharingOpen.value ? plain("Ask someone to share with you", () => actions.person("ask"), "personask") : null}
+        {sharingOpen.value && w && cur.id ? plain("Who can see this page", () => actions.person("access"), "personaccess") : null}
       </div>
     </div>
   );

@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { adminSwitch, viewStrip, seenFlags, VIEW_AS_KEY, ADMIN_VIEW_WORDS, MEMBER_VIEW_WORDS } from "../src/my-health/horizon/preview.ts";
-import { MESSAGES_FOR_FOUNDING, SHARING_FOR_FOUNDING, messagesTabShown, sharingShown, newHorizonLink, guidePageShown } from "../src/my-health/horizon/member.ts";
+import { MESSAGES_FOR_FOUNDING, SHARING_FOR_FOUNDING, SHARING_FOR_EVERYONE, holdsShare, messagesTabShown, sharingShown, newHorizonLink, guidePageShown } from "../src/my-health/horizon/member.ts";
 
 const TEAM = { tester: true, team: true };
 const page = readFileSync(new URL("../src/pages/my-health.astro", import.meta.url), "utf8");
@@ -49,9 +49,42 @@ test("Messages and Sharing: hidden for a founding member and in the Member view,
   assert.equal(messagesTabShown(member), false); assert.equal(sharingShown(member), false);
   assert.equal(messagesTabShown({ tester: true, team: false }), false, "a real founding member");
   assert.equal(messagesTabShown(admin), true); assert.equal(sharingShown(admin), true);
-  assert.equal(messagesTabShown({ tester: false, team: false }), true, "anyone who is not a founding member keeps them");
-  // the same rule as the Guide's page
-  for (const f of [member, admin, { tester: false, team: false }]) assert.equal(messagesTabShown(f), guidePageShown(f));
+  // the same rule as the Guide's page, for a member and for the team
+  for (const f of [member, admin]) assert.equal(messagesTabShown(f), guidePageShown(f));
+});
+
+// The founder, 29 December 2026, on the page of a new account that is not a member: "people tab has messages sharing
+// still actrive - i think we should hide this?", then "yes" to hiding both for everyone except the team.
+test("Messages and Sharing are the team's: an account that is neither the team's nor a member's has them only where it already holds a share", () => {
+  assert.equal(SHARING_FOR_EVERYONE, false);
+  const other = { tester: false, team: false };
+  assert.equal(messagesTabShown(other), false, "a new account: no Messages");
+  assert.equal(sharingShown(other), false, "a new account: no Sharing");
+  assert.equal(messagesTabShown(other, true), true, "a thread already there can still be read");
+  assert.equal(sharingShown(other, true), true, "who sees the page can still be changed or stopped");
+  assert.equal(messagesTabShown(seenFlags(TEAM, "own")), true); assert.equal(sharingShown(seenFlags(TEAM, "own")), true);
+  // a member is decided by the member's switches, share or no share
+  assert.equal(messagesTabShown({ tester: true, team: false }, true), false); assert.equal(sharingShown({ tester: true, team: false }, true), false);
+  // what counts as holding a share: any of the document's five lists, in either direction or waiting for an answer
+  assert.equal(holdsShare(null), false); assert.equal(holdsShare(undefined), false); assert.equal(holdsShare({}), false);
+  assert.equal(holdsShare({ grants_to_me: [], sharing: [], invites: [], asked: [], requests: [] }), false);
+  for (const k of ["grants_to_me", "sharing", "invites", "asked", "requests"]) assert.equal(holdsShare({ [k]: [{}] }), true, k);
+});
+
+test("the page learns of a share from its document, forgets it at sign-out, and hides every other way into sharing with the entry", () => {
+  const state = readFileSync(new URL("../src/my-health/state.ts", import.meta.url), "utf8");
+  const menu = readFileSync(new URL("../src/my-health/views/People.tsx", import.meta.url), "utf8");
+  assert.match(state, /messagesTabShown\(seenFlagsNow\.value, sharesHeld\.value\)/);
+  assert.match(state, /sharingShown\(seenFlagsNow\.value, sharesHeld\.value\)/);
+  assert.match(page, /if \(holdsShare\(d\)\) sharesHeld\.value = true;/);
+  assert.equal((page.match(/sharesSeen\(/g) ?? []).length, 4, "the four places a document arrives: the store, two fetches and the fresh copy");
+  assert.match(page, /sharesHeld\.value = false;/);
+  assert.match(page, /\$\("glanceask"\)\.classList\.toggle\("hidden", !share\)/);
+  assert.match(page, /\$\("glanceaddrline"\)\.classList\.toggle\("hidden", !share\)/);
+  assert.match(menu, /sharingOpen\.value \? plain\("Ask someone to share with you"/);
+  assert.match(menu, /sharingOpen\.value && w && cur\.id \? plain\("Who can see this page"/);
+  // "Add a person" is not sharing: it stays for everyone who has the people menu
+  assert.match(menu, /\{inClients \? null : plain\("Add a person"/);
 });
 
 test("the page obeys: the tab, the access entry and Settings › Sharing hidden, and every way into Messages lands on Horizon", () => {

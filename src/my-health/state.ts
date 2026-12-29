@@ -161,10 +161,18 @@ export const settingsOpen = signal<string>("");
 export const isFounding = computed(() => isFoundingMember(seenFlagsNow.value));
 /** Whether the Guide's page, its tab and every way into it are drawn for the account (horizon/member.ts guidePageShown). */
 export const guideShown = computed(() => guidePageShown(seenFlagsNow.value));
-/** Whether the Messages tab and every way into it are drawn (horizon/member.ts messagesTabShown): not for a founding member, nor in the Member view. */
-export const messagesShown = computed(() => messagesTabShown(seenFlagsNow.value));
-/** Whether Settings › Sharing and the sidebar's access entry are drawn (horizon/member.ts sharingShown): the same rule. */
-export const sharingOpen = computed(() => sharingShown(seenFlagsNow.value));
+/**
+ * The account already holds a share (horizon/member.ts holdsShare): written by the page as each document lands, and
+ * kept for the visit. While Messages and Sharing are not offered to everyone it keeps both for such an account.
+ */
+export const sharesHeld = signal(false);
+/**
+ * Whether the Messages tab and every way into it are drawn (horizon/member.ts messagesTabShown): not for a founding
+ * member, nor in the Member view; for anyone else outside the team only where a share is already held.
+ */
+export const messagesShown = computed(() => messagesTabShown(seenFlagsNow.value, sharesHeld.value));
+/** Whether Settings › Sharing, the sidebar's access entry and the people menu's two sharing entries are drawn (horizon/member.ts sharingShown): the same rule. */
+export const sharingOpen = computed(() => sharingShown(seenFlagsNow.value, sharesHeld.value));
 /** Whether the list of horizons is drawn under the Horizon tab (horizon/member.ts horizonListShown): the same rule. */
 export const horizonListOn = computed(() => horizonListShown(seenFlagsNow.value));
 /** Whether the people menu, the My health / Clients switch and the share line are drawn (horizon/member.ts peopleShown): the same rule. */

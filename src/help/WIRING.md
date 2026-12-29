@@ -8,7 +8,7 @@ to How it works, which opens on the videos.
 
 | File | What it holds |
 |---|---|
-| `src/data/help.ts` | THE DOORS AND THE ANSWERS: six doors, twenty-two questions. Above each answer, the code it was checked against. Pure; `tests/help.test.mjs`. |
+| `src/data/help.ts` | THE DOORS AND THE ANSWERS: six doors, twenty-two questions. Above each answer, the code it was checked against. Pure; `tests/help.test.mjs`. From 29 December 2026 the page shows five doors and nineteen questions: "Sharing with a coach or a doctor" is left out while sharing is not offered to everyone (`helpDoors`; `src/my-health/horizon/member.ts` `SHARING_FOR_EVERYONE`). Hidden, not deleted. |
 | `src/pages/help.astro` | The page: the first page, one small page behind each door, and the form. One address, one page shown at a time. |
 | `src/help/form.ts` | What the form checks before it sends, and the two things it may add. Pure; `tests/help.test.mjs`. |
 | `src/data/site.ts` | `HELP_PATH`, and Help in the footer's row. |

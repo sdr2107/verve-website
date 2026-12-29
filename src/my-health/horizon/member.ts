@@ -41,11 +41,31 @@ export const guidePageShown = (f: AccountFlags): boolean => GUIDE_FOR_FOUNDING |
  * "messaging and sharing need to stay hidden on the website horizon - that feature wont be used for skool at least
  * for now", and "the members view still shows messages and sharing tabs"). Off: neither the Messages tab nor the
  * sidebar's access entry is drawn for a founding member, nor in the team's Member view, and any way into Messages
- * lands on Horizon. The team's Admin view, and anyone who is not a founding member, keep both. Nothing is deleted:
- * true brings them back.
+ * lands on Horizon. The team's Admin view keeps both; an account that is neither is decided by SHARING_FOR_EVERYONE
+ * below. Nothing is deleted: true brings them back.
  */
 export const MESSAGES_FOR_FOUNDING: boolean = false;
-export const messagesTabShown = (f: AccountFlags): boolean => MESSAGES_FOR_FOUNDING || !isFoundingMember(f);
+/**
+ * Messages and Sharing for an account that is neither the team's nor a member's (the founder, 29 December 2026, on the
+ * page of a new account that is not a member: "people tab has messages sharing still actrive - i think we should hide
+ * this?", then "yes" to hiding both for everyone except the team). Off: the Messages tab, the sidebar's Sharing entry,
+ * Settings › Sharing, and the people menu's "Ask someone to share with you" and "Who can see this page" are drawn for
+ * the team's own accounts, and for an account that already holds a share (holdsShare below), so nobody loses the way
+ * to read a thread, or to change or stop who sees their page. The Help page's section on sharing goes with it
+ * (../../data/help.ts). "Add a person" is not sharing and stays. Nothing is deleted: true brings both back for everyone.
+ */
+export const SHARING_FOR_EVERYONE: boolean = false;
+/** The lists of the page's document (../document.ts) that say a share exists, in either direction, or waits for an answer. */
+export type ShareLists = { grants_to_me?: readonly unknown[] | null; sharing?: readonly unknown[] | null; invites?: readonly unknown[] | null; asked?: readonly unknown[] | null; requests?: readonly unknown[] | null };
+/**
+ * Whether the account already holds a share: a page is shared with it, it shares a page of its own (a share that was
+ * stopped still keeps its thread to read), or an invitation or a request is waiting on either side.
+ */
+export const holdsShare = (d: ShareLists | null | undefined): boolean =>
+  !!d && [d.grants_to_me, d.sharing, d.invites, d.asked, d.requests].some((l) => Array.isArray(l) && l.length > 0);
+/** `held`: the account already holds a share (holdsShare). A member is decided by the member's switch alone. */
+export const messagesTabShown = (f: AccountFlags, held: boolean = false): boolean =>
+  isFoundingMember(f) ? MESSAGES_FOR_FOUNDING : f.team || SHARING_FOR_EVERYONE || held;
 /**
  * The list of horizons under the Horizon tab in the left column ("Build fitness · 22 Feb", and the link to set one),
  * for a founding member (29 November 2026, the founder: "we do not need one more card below horizon that says build
@@ -70,7 +90,8 @@ export const peopleShown = (f: AccountFlags): boolean => PEOPLE_FOR_FOUNDING || 
 
 /** Settings › Sharing, and the sidebar's access entry, for a founding member: the same rule, one switch of its own. */
 export const SHARING_FOR_FOUNDING: boolean = false;
-export const sharingShown = (f: AccountFlags): boolean => SHARING_FOR_FOUNDING || !isFoundingMember(f);
+export const sharingShown = (f: AccountFlags, held: boolean = false): boolean =>
+  isFoundingMember(f) ? SHARING_FOR_FOUNDING : f.team || SHARING_FOR_EVERYONE || held;
 
 /**
  * Whether the set-up offers "More choices": the seven-card set-up of 18 November 2026 (views/Programme.tsx
