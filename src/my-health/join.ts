@@ -3,9 +3,15 @@
  * the page says for each answer.
  *
  * The founder, 9 December 2026: one-time link per member in the welcome message; sharing it should not work,
- * reusing it should not work. Members of the community get Pro and Horizon. Each new member is sent one address,
- * https://verve-app.health/my-health#join-<code>. They open it, sign in with the account they use in the Verve
- * app, press one button, and that account is put on the members' list.
+ * reusing it should not work. Each new member is sent one address, https://verve-app.health/my-health#join-<code>.
+ * They open it, sign in with the account they use in the Verve app, press one button, and that account is put on
+ * the members' list.
+ *
+ * 28 and 29 December 2026, the founder: membership is Horizon, and Pro in the app is separate, bought in the app by
+ * whoever wants it. So no word here says "Pro". The link is a page of its own (his mock "Verve · joining Horizon
+ * from Skool", boards 03 to 05): signed out, the sign-in page says only "Welcome. Your Horizon is ready."; signed
+ * in, one question and one button, "Start my Horizon"; after the press, the short list of what is left
+ * (./horizon/startList.ts).
  *
  * The database decides everything, and answers each call with one word: member_link_state says what a link is and
  * changes nothing; claim_member_link uses it. This file holds no rule of its own about who is a member. It reads
@@ -92,26 +98,36 @@ export function pageStore(): JoinStore {
 
 // ── the words ─────────────────────────────────────────────────────────────
 
-/** Signed out, one line over the sign-in card. */
-export const JOIN_SIGN_IN = "Sign in with the account you use in the Verve app. Your membership is then switched on for that account.";
-export const JOIN_HEADING = "Your membership";
+/** Signed out with a link waiting: what the sign-in page says in place of its own words (board 03). */
+export const JOIN_KICK = "Verve Horizon";
+export const JOIN_WELCOME = "Welcome. Your Horizon is ready.";
+/** The one line over the sign-in card. */
+export const JOIN_SIGN_IN = "Sign in with the account you use in the Verve app. Horizon is then switched on for that account.";
+/** Two small lines under the card. */
+export const JOIN_NO_APP = "Not got the app yet? Get it first and sign in there. Then open your link again.";
+export const JOIN_ONLY_YOU = "This link is only for you. It works once, within 30 days.";
+/** Signed in, over the offer (board 04). */
+export const JOIN_HEADING = "Is this your account?";
+/** Over every answer that is not the offer. */
+export const JOIN_HEADING_SAID = "Your Horizon";
 export const signedInAs = (email: string): string => `Signed in as ${email}.`;
 export const JOIN_CHECK = "Check it is the address in the Verve app: Settings, then Profile.";
-export const JOIN_BUTTON = "Switch on Pro and Horizon";
+export const JOIN_BUTTON = "Start my Horizon";
+/** What the one press does, under the button. */
+export const JOIN_PRESS = "One press switches Horizon on for this account, ends your link and takes you to your set-up.";
 /** On the button while the database is asked, and in the panel while it is first read. */
 export const JOIN_WAITING = "One moment";
 export const JOIN_SIGN_OUT = "Not this account? Sign out";
-export const JOIN_NEXT = "Next: take the fitness test in the Verve app, then set up your Horizon here.";
 export const JOIN_HORIZON_BUTTON = "Set up Horizon";
-export const JOIN_APP_LINE = "The app shows Pro the next time you open it.";
+export const JOIN_APP_LINE = "Keep the Verve app signed in with this account. It sends your data to Horizon.";
 export const JOIN_CLOSE = "Close";
 export const JOIN_FAILED = "That did not go through. Nothing was changed. Try again in a minute.";
 
 /** What the database's eight words, and a call that did not go through, mean to the person. */
 export const JOIN_WORDS = {
-  on: "You are in. Pro and Horizon are on for this account.",
-  yours: "This link is already used by this account. Pro and Horizon are on.",
-  member: "This account is already a member. Pro and Horizon are on.",
+  on: "You are in. Horizon is on for this account.",
+  yours: "This link is already used by this account. Horizon is on.",
+  member: "This account is already a member. Horizon is on.",
   used: "This link has already been used. Each link works once, for one account. Ask for a new one on Skool.",
   expired: "This link has expired. Ask for a new one on Skool.",
   unknown: "This link is not one of ours. Check that you opened all of it.",
@@ -161,26 +177,35 @@ export type JoinPanel = {
   quiet: string | null;
   /** The control that takes the panel off the page: on every answer that leaves nothing to press for the link. */
   close: string | null;
+  /** After the press: the page draws the list of what is left under the heading (./horizon/startList.ts), and its last row carries the button. */
+  list: boolean;
 };
+
+/** "You are in, Alexa." with the name the account is greeted by; "You are in." with none. */
+export const youAreIn = (name: string): string => { const who = name.replace(/\s+/g, " ").trim(); return who ? `You are in, ${who}.` : "You are in."; };
 
 /**
  * The panel for a stage, as words and controls; the page only draws it. There is never a control that does
- * nothing: the offer has its button and the way out, every answer has Close, and "on" has the next step too.
+ * nothing: the offer has its button and the way out, every answer has Close, and "on" has the list of what is
+ * left, whose last row is the next step.
  */
-export function joinPanel(stage: JoinStage, email: string): JoinPanel {
-  const base: JoinPanel = { heading: JOIN_HEADING, lines: [], trouble: null, button: null, signOut: null, quiet: null, close: null };
+export function joinPanel(stage: JoinStage, email: string, name = ""): JoinPanel {
+  const base: JoinPanel = { heading: JOIN_HEADING_SAID, lines: [], trouble: null, button: null, signOut: null, quiet: null, close: null, list: false };
   if (stage === "checking") return { ...base, quiet: JOIN_WAITING };
   if (stage === "open" || stage === "claiming" || stage === "failed") {
     const waiting = stage === "claiming";
     return {
       ...base,
+      heading: JOIN_HEADING,
       // an account with no address has nothing to name; the database then answers "no_email"
       lines: [...(email ? [signedInAs(email)] : []), JOIN_CHECK],
       trouble: stage === "failed" ? JOIN_FAILED : null,
       button: { label: waiting ? JOIN_WAITING : JOIN_BUTTON, does: "claim", disabled: waiting },
       signOut: { label: JOIN_SIGN_OUT, disabled: waiting },
+      quiet: JOIN_PRESS,
     };
   }
-  if (stage === "on") return { ...base, lines: [JOIN_WORDS.on, JOIN_NEXT], button: { label: JOIN_HORIZON_BUTTON, does: "horizon", disabled: false }, quiet: JOIN_APP_LINE, close: JOIN_CLOSE };
+  // the list's own first row says Horizon is on, so the sentence is not said twice
+  if (stage === "on") return { ...base, heading: youAreIn(name), quiet: JOIN_APP_LINE, close: JOIN_CLOSE, list: true };
   return { ...base, lines: [joinWords(stage)], close: JOIN_CLOSE };
 }

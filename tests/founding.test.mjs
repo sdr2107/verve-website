@@ -66,7 +66,7 @@ test("a date carries its year only when it is not today's, as the plan line besi
   assert.equal(continuityLine(member("2026-12-30", "2027-01-04")), "Your membership ends on 4 January 2027. You keep everything until then.");
   assert.equal(continuityLine(member("2027-01-02", "2027-01-04")), "Your membership ends on 4 January. You keep everything until then.");
   // the plan line beside it carries no date of its own: the sentence is the one place the last day is written
-  assert.equal(planLine({ plan: "pro", through: "founding", until: `${UNTIL}T12:00:00Z`, trial: { available: false, ends_at: null } }, new Date("2027-02-20T09:00:00Z")), "Pro · community member");
+  assert.equal(planLine({ plan: "pro", through: "founding", until: `${UNTIL}T12:00:00Z`, trial: { available: false, ends_at: null } }, new Date("2027-02-20T09:00:00Z")), "Horizon · community member");
 });
 
 test("the sentence promises nothing beyond the last day: no price, no subscription, no button's words", () => {

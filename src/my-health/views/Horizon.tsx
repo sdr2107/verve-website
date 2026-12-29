@@ -1451,7 +1451,7 @@ function FinalView({ deps, h, person, today, owner, canSet, nav, personId, hasOp
       {owner && endOrAddShown(isTeam.value) && (
         <div class="flex flex-wrap items-center gap-3">
           <Button onClick={() => void remove()}>Delete this horizon</Button>
-          <Quiet>Deleting removes this horizon and its read for good. Your readings stay.</Quiet>
+          <Quiet>Deleting removes this horizon and its read for good. Your readings stay in your account.</Quiet>
         </div>
       )}
     </>
@@ -1467,7 +1467,7 @@ function FinalView({ deps, h, person, today, owner, canSet, nav, personId, hasOp
 async function deleteAfterAsking(sb: SupabaseClient, h: HorizonFull, access: HorizonAccess | null): Promise<string | null | undefined> {
   // Free has one horizon, and its week does not begin again: said before the person removes the only one they can set
   const free = access && !access.pro ? " Free has one horizon: setting another after this is part of Pro." : "";
-  if (!confirm(`Delete the horizon "${h.title}"? Its targets, plan, check-ins and notes are removed for good. Your readings stay.${free} This cannot be undone.`)) return undefined;
+  if (!confirm(`Delete the horizon "${h.title}"? Its targets, plan, check-ins and notes are removed for good. Your readings stay in your Verve account. To remove them too, delete your account in the Verve app: Settings, then Delete account.${free} This cannot be undone.`)) return undefined;
   return deleteHorizon(sb, h.id);
 }
 

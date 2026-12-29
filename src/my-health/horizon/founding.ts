@@ -2,7 +2,8 @@
  * A member's last day, and the 7 days before it (26 November 2026; the words rewritten on 9 December 2026 for the
  * rule below).
  *
- * Members of the community pay monthly on Skool, and their membership gives them Pro and Horizon. The list holds one
+ * Members of the community pay monthly on Skool, and their membership gives them Horizon (Pro in the app is separate
+ * since 28 December 2026). The list holds one
  * last day for each member (METTracker supabase/migrations/20261125_founding_members.sql). The founder sets that day
  * far ahead when he adds a member, and moves it to the end of the paid month when the member cancels. Nothing else is
  * stored.

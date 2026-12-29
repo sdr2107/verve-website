@@ -130,9 +130,9 @@ test("a member of the community: the line carries no date, and the rows say it i
   assert.equal(info.through, "founding");
   // the same words whatever the last day is: far off, in this year, or not given
   for (const until of ["2027-02-23T12:00:00Z", "2036-12-09T12:00:00Z", "2026-12-20T12:00:00Z", null]) {
-    assert.equal(planLine({ ...info, until }, today), "Pro · community member", String(until));
+    assert.equal(planLine({ ...info, until }, today), "Horizon · community member", String(until));
     assert.deepEqual(planRows({ ...info, until }, today), {
-      renews: { value: "On Skool", note: "Included with your membership of the community. You pay and cancel on Skool. Nothing free is taken away when it ends." },
+      renews: { value: "On Skool", note: "Horizon comes with your membership of the community. You pay and cancel on Skool. Pro in the app is separate: you buy and cancel it in the app's store." },
       payment: { value: "—", note: "Paid on Skool. No card is held here." },
       receipts: "Your receipts are on Skool. None are kept here.",
     }, String(until));

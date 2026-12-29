@@ -4,8 +4,9 @@
  * it with anything").
  *
  * He adds a member when Skool tells him of one. One press makes the member's personal link and sends the welcome
- * email; Pro and Horizon start when the member uses the link, and not before. The page then says who is waiting, who
- * is in and who is leaving. It reads again each minute and when the window is looked at again.
+ * email; Horizon starts when the member uses the link, and not before. The page then says who is waiting, who is in
+ * and who is leaving, and for a member who is in, whether their horizon is started and which week it is in. It reads
+ * again each minute and when the window is looked at again.
  *
  * The database decides who may open it (list/api.ts listReader): for anyone else there is nothing to draw. It shows
  * names, addresses and days. It shows no health figure and no member's link.
@@ -17,8 +18,8 @@ import { todayStr } from "../derive/format.ts";
 import { accountTeam, isTeam, testerState } from "../state.ts";
 import { waitingWords } from "../known.ts";
 import { listReader } from "../list/api.ts";
-import { addMember, readMembers, removeLink, sendAgain, setLastDay } from "../members/api.ts";
-import { answerWords, groupsOf, kindWords, lastDayWords, nameOf, notReady, signsInLine, stateLine, type MemberKind, type MemberRow } from "../members/members.ts";
+import { addMember, readMemberHorizons, readMembers, removeLink, sendAgain, setLastDay } from "../members/api.ts";
+import { answerWords, groupsOf, horizonLine, kindWords, lastDayWords, nameOf, notReady, signsInLine, stateLine, type MemberHorizon, type MemberKind, type MemberRow } from "../members/members.ts";
 
 const Quiet = ({ children }: { children: any }) => <p class="m-0 text-[12.5px] leading-relaxed text-text-3">{children}</p>;
 const primary = "inline-flex min-h-11 items-center justify-center rounded-[10px] bg-accent px-4 text-[14px] font-semibold text-canvas disabled:opacity-60";
@@ -65,17 +66,17 @@ function AddMember({ sb, said, onSaid }: { sb: SupabaseClient; said: Said | null
         <button type="submit" class={`${primary} sm:flex-1`} disabled={busy}>{busy ? "Sending…" : "Send the welcome email"}</button>
       </div>
       <SaidLine said={said} />
-      <Quiet>Makes their personal link and sends it in the welcome email. Pro and Horizon start when they use the link.</Quiet>
+      <Quiet>Makes their personal link and sends it in the welcome email. Horizon starts when they use the link.</Quiet>
     </form>
   );
 }
 
 /** One member. The button opens what it needs under the row: a day to choose, or one question before a link is taken away. */
-function Row({ sb, r, today, said, onDone }: { sb: SupabaseClient; r: MemberRow; today: string; said: Said | null; onDone: (said: Said) => void }) {
+function Row({ sb, r, today, horizons, said, onDone }: { sb: SupabaseClient; r: MemberRow; today: string; /** Each member's newest horizon by their link's id; null until read. */ horizons: Record<string, MemberHorizon> | null; said: Said | null; onDone: (said: Said) => void }) {
   const [open, setOpen] = useState<"day" | "remove" | null>(null);
   const [day, setDay] = useState(r.until && r.until >= today ? r.until : "");
   const [busy, setBusy] = useState(false);
-  const name = nameOf(r), first = name.split(/\s+/)[0], line = stateLine(r, today), other = signsInLine(r);
+  const name = nameOf(r), first = name.split(/\s+/)[0], line = stateLine(r, today), other = signsInLine(r), horizon = horizonLine(r, horizons, today);
   const again = async () => {
     if (!r.id || busy) return;
     setBusy(true);
@@ -107,6 +108,7 @@ function Row({ sb, r, today, said, onDone }: { sb: SupabaseClient; r: MemberRow;
           <div class="truncate text-[14.5px] font-semibold text-text">{name}</div>
           {r.email && r.email !== name ? <div class="truncate text-[12.5px] text-text-2">{r.email}</div> : null}
           {other ? <div class="truncate text-[12.5px] text-text-3">{other}</div> : null}
+          {horizon ? <div data-member-horizon class={`text-[12.5px] ${horizon.late ? "font-semibold text-caution" : "text-text-2"}`}>{horizon.text}</div> : null}
           <div class={`text-[12.5px] sm:hidden ${line.late ? "font-semibold text-caution" : "text-text-2"}`}>{[kindWords(r.kind), line.text].filter(Boolean).join(" · ")}</div>
         </div>
         <span class="hidden text-[12.5px] text-text-2 sm:block">{kindWords(r.kind)}</span>
@@ -126,7 +128,7 @@ function Row({ sb, r, today, said, onDone }: { sb: SupabaseClient; r: MemberRow;
             {r.state !== "active" ? <button type="button" class={ghost} disabled={busy} onClick={() => void last(null)}>{r.state === "left" ? "Bring them back" : "They are staying"}</button> : null}
             <button type="button" class={plain} disabled={busy} onClick={() => setOpen(null)}>Cancel</button>
           </div>
-          <Quiet>Verve tells them in their last 7 days. After the day, Pro and Horizon stop by themselves.</Quiet>
+          <Quiet>Verve tells them in their last 7 days. After the day, Horizon stops by itself.</Quiet>
         </div>
       ) : null}
       {open === "remove" ? (
@@ -146,11 +148,14 @@ function Members({ sb }: { sb: SupabaseClient }) {
   const [said, setSaid] = useState<SaidAt | null>(null);
   const [today, setToday] = useState(todayStr());
   const on = useRef(true);
+  const [horizons, setHorizons] = useState<Record<string, MemberHorizon> | null>(null);
   const load = async () => {
-    const got = await readMembers(sb);
+    const [got, started] = await Promise.all([readMembers(sb), readMemberHorizons(sb)]);
     if (!on.current) return;
     setToday(todayStr()); setFailed(!got);
     if (got) setRows(got);
+    // a read that fails leaves the last one on the page; before the database has the function there is none, and no line is drawn
+    if (started) setHorizons(started);
   };
   useEffect(() => {
     on.current = true; void load();
@@ -176,7 +181,7 @@ function Members({ sb }: { sb: SupabaseClient }) {
           </div>
           {g.rows.length ? (
             <ul class="m-0 list-none rounded-[14px] border border-border bg-card p-0">
-              {g.rows.map((r) => <Row key={rowKey(r)} sb={sb} r={r} today={today} said={at(rowKey(r))} onDone={(s) => { setSaid({ ...s, at: rowKey(r) }); void load(); }} />)}
+              {g.rows.map((r) => <Row key={rowKey(r)} sb={sb} r={r} today={today} horizons={horizons} said={at(rowKey(r))} onDone={(s) => { setSaid({ ...s, at: rowKey(r) }); void load(); }} />)}
             </ul>
           ) : <p class="m-0 rounded-[14px] border border-border bg-card px-4 py-3 text-[13.5px] text-text-2">Nobody.</p>}
         </section>

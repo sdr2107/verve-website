@@ -60,10 +60,10 @@ test("Member: the programme, nothing that is the team's, and a last day far off 
   assert.deepEqual(s.flags, { tester: true, team: false });
   assert.equal(s.plan.plan, "pro"); assert.equal(s.plan.through, "founding");
   assert.equal(sampleUntil("founding", TODAY), "2027-01-21");
-  assert.equal(s.line, "Pro · community member");
+  assert.equal(s.line, "Horizon · community member");
   assert.equal(s.lastWeek, null, "not in the last week: no sentence");
   assert.equal(planRows(s.plan, NOW).renews.value, "On Skool");
-  assert.match(planRows(s.plan, NOW).renews.note, /^Included with your membership of the community\. You pay and cancel on Skool\./);
+  assert.match(planRows(s.plan, NOW).renews.note, /^Horizon comes with your membership of the community\. You pay and cancel on Skool\./);
   assert.equal(s.access.pro, true);
   assert.equal(previewLine("founding"), "Member view");
 });
@@ -72,7 +72,7 @@ test("Member, last week: the same person inside the last 7 days, reading the one
   const s = seen("founding_last_week");
   assert.deepEqual(s.flags, { tester: true, team: false });
   assert.equal(sampleUntil("founding_last_week", TODAY), "2026-11-29");
-  assert.equal(s.line, "Pro · community member");
+  assert.equal(s.line, "Horizon · community member");
   assert.equal(s.lastWeek, "Your membership ends on 29 November. You keep everything until then.");
   assert.equal(previewLine("founding_last_week"), "Previewing as a member in the last week");
 });

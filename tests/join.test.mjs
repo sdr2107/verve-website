@@ -6,9 +6,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  JOIN_KEY, JOIN_KEEP_MS, JOIN_SIGN_IN, JOIN_HEADING, JOIN_CHECK, JOIN_BUTTON, JOIN_WAITING, JOIN_SIGN_OUT, JOIN_NEXT, JOIN_HORIZON_BUTTON,
-  JOIN_APP_LINE, JOIN_CLOSE, JOIN_FAILED, JOIN_WORDS, JOIN_FINAL,
-  afterClaim, afterState, brokenJoinHash, forgetJoin, isFinal, joinCodeOf, joinPanel, joinWords, keepJoin, keptJoin, pageStore, signedInAs,
+  JOIN_KEY, JOIN_KEEP_MS, JOIN_SIGN_IN, JOIN_HEADING, JOIN_CHECK, JOIN_BUTTON, JOIN_WAITING, JOIN_SIGN_OUT, JOIN_HORIZON_BUTTON,
+  JOIN_APP_LINE, JOIN_CLOSE, JOIN_FAILED, JOIN_WORDS, JOIN_FINAL, JOIN_KICK, JOIN_WELCOME, JOIN_NO_APP, JOIN_ONLY_YOU, JOIN_HEADING_SAID, JOIN_PRESS,
+  afterClaim, afterState, brokenJoinHash, forgetJoin, isFinal, joinCodeOf, joinPanel, joinWords, keepJoin, keptJoin, pageStore, signedInAs, youAreIn,
 } from "../src/my-health/join.ts";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -132,21 +132,30 @@ test("a browser that keeps nothing is not an error, and the page's own store hol
 // ── the words ───────────────────────────────────────────────────────────────
 
 test("every answer's words, exactly", () => {
-  assert.equal(JOIN_SIGN_IN, "Sign in with the account you use in the Verve app. Your membership is then switched on for that account.");
-  assert.equal(JOIN_HEADING, "Your membership");
+  // the link's own page, signed out (the founder's mock of 29 December 2026, board 03)
+  assert.equal(JOIN_KICK, "Verve Horizon");
+  assert.equal(JOIN_WELCOME, "Welcome. Your Horizon is ready.");
+  assert.equal(JOIN_SIGN_IN, "Sign in with the account you use in the Verve app. Horizon is then switched on for that account.");
+  assert.equal(JOIN_NO_APP, "Not got the app yet? Get it first and sign in there. Then open your link again.");
+  assert.equal(JOIN_ONLY_YOU, "This link is only for you. It works once, within 30 days.");
+  // signed in (board 04)
+  assert.equal(JOIN_HEADING, "Is this your account?");
+  assert.equal(JOIN_HEADING_SAID, "Your Horizon");
+  assert.equal(JOIN_PRESS, "One press switches Horizon on for this account, ends your link and takes you to your set-up.");
+  assert.equal(youAreIn("Asha"), "You are in, Asha.");
+  assert.equal(youAreIn("  "), "You are in.");
   assert.equal(signedInAs(ASHA), "Signed in as asha@example.com.");
   assert.equal(JOIN_CHECK, "Check it is the address in the Verve app: Settings, then Profile.");
-  assert.equal(JOIN_BUTTON, "Switch on Pro and Horizon");
+  assert.equal(JOIN_BUTTON, "Start my Horizon");
   assert.equal(JOIN_SIGN_OUT, "Not this account? Sign out");
   assert.equal(JOIN_WAITING, "One moment");
-  assert.equal(JOIN_NEXT, "Next: take the fitness test in the Verve app, then set up your Horizon here.");
   assert.equal(JOIN_HORIZON_BUTTON, "Set up Horizon");
-  assert.equal(JOIN_APP_LINE, "The app shows Pro the next time you open it.");
+  assert.equal(JOIN_APP_LINE, "Keep the Verve app signed in with this account. It sends your data to Horizon.");
   assert.equal(JOIN_CLOSE, "Close");
   assert.deepEqual({ ...JOIN_WORDS }, {
-    on: "You are in. Pro and Horizon are on for this account.",
-    yours: "This link is already used by this account. Pro and Horizon are on.",
-    member: "This account is already a member. Pro and Horizon are on.",
+    on: "You are in. Horizon is on for this account.",
+    yours: "This link is already used by this account. Horizon is on.",
+    member: "This account is already a member. Horizon is on.",
     used: "This link has already been used. Each link works once, for one account. Ask for a new one on Skool.",
     expired: "This link has expired. Ask for a new one on Skool.",
     unknown: "This link is not one of ours. Check that you opened all of it.",
@@ -159,7 +168,7 @@ test("every answer's words, exactly", () => {
 });
 
 test("the owner's voice: no dash, no exclamation mark, a goal is never \"met\", nothing internal", () => {
-  const all = [JOIN_SIGN_IN, JOIN_HEADING, signedInAs(ASHA), JOIN_CHECK, JOIN_BUTTON, JOIN_SIGN_OUT, JOIN_WAITING, JOIN_NEXT, JOIN_HORIZON_BUTTON, JOIN_APP_LINE, JOIN_CLOSE, ...Object.values(JOIN_WORDS)];
+  const all = [JOIN_KICK, JOIN_WELCOME, JOIN_SIGN_IN, JOIN_NO_APP, JOIN_ONLY_YOU, JOIN_HEADING, JOIN_HEADING_SAID, JOIN_PRESS, youAreIn("Asha"), signedInAs(ASHA), JOIN_CHECK, JOIN_BUTTON, JOIN_SIGN_OUT, JOIN_WAITING, JOIN_HORIZON_BUTTON, JOIN_APP_LINE, JOIN_CLOSE, ...Object.values(JOIN_WORDS)];
   for (const s of all) {
     assert.equal(/[—–!]/.test(s), false, s);
     assert.equal(/\bmet\b/i.test(s), false, s);
@@ -167,8 +176,10 @@ test("the owner's voice: no dash, no exclamation mark, a goal is never \"met\", 
     assert.equal(/\s{2,}|^\s|\s$/.test(s), false, s);
   }
   // a sentence ends with a full stop; a heading and a control carry none
-  for (const s of [JOIN_SIGN_IN, signedInAs(ASHA), JOIN_CHECK, JOIN_NEXT, JOIN_APP_LINE, ...Object.values(JOIN_WORDS)]) assert.equal(s.endsWith("."), true, s);
-  for (const s of [JOIN_HEADING, JOIN_BUTTON, JOIN_SIGN_OUT, JOIN_WAITING, JOIN_HORIZON_BUTTON, JOIN_CLOSE]) assert.equal(/[.:]$/.test(s), false, s);
+  for (const s of [JOIN_WELCOME, JOIN_SIGN_IN, JOIN_NO_APP, JOIN_ONLY_YOU, JOIN_PRESS, youAreIn("Asha"), signedInAs(ASHA), JOIN_CHECK, JOIN_APP_LINE, ...Object.values(JOIN_WORDS)]) assert.equal(s.endsWith("."), true, s);
+  for (const s of [JOIN_KICK, JOIN_HEADING_SAID, JOIN_BUTTON, JOIN_SIGN_OUT, JOIN_WAITING, JOIN_HORIZON_BUTTON, JOIN_CLOSE]) assert.equal(/[.:]$/.test(s), false, s);
+  // membership is Horizon; Pro in the app is separate (the founder, 28 December 2026): no word of the link says "Pro"
+  for (const s of all) assert.equal(/\bPro\b/.test(s), false, s);
 });
 
 test("a word the page does not know reads as a call that did not go through", () => {
@@ -205,12 +216,13 @@ test("which answers settle the link: the code is forgotten for these six and kep
 
 test("the offer: whose account, where to check it, one button and the way out", () => {
   assert.deepEqual(joinPanel("open", ASHA), {
-    heading: "Your membership",
+    heading: "Is this your account?",
     lines: ["Signed in as asha@example.com.", "Check it is the address in the Verve app: Settings, then Profile."],
     trouble: null,
-    button: { label: "Switch on Pro and Horizon", does: "claim", disabled: false },
+    button: { label: "Start my Horizon", does: "claim", disabled: false },
     signOut: { label: "Not this account? Sign out", disabled: false },
-    quiet: null, close: null,
+    // what the one press does, under the button
+    quiet: "One press switches Horizon on for this account, ends your link and takes you to your set-up.", close: null, list: false,
   });
   // an account with no address has nothing to name
   assert.deepEqual(joinPanel("open", "").lines, [JOIN_CHECK]);
@@ -223,39 +235,45 @@ test("while the database is asked, the button says so and cannot be pressed twic
   assert.deepEqual(p.lines, joinPanel("open", ASHA).lines);
   assert.equal(p.trouble, null);
   // the first question on its way: the heading and one quiet line, so nothing moves when the answer comes
-  assert.deepEqual(joinPanel("checking", ASHA), { heading: "Your membership", lines: [], trouble: null, button: null, signOut: null, quiet: "One moment", close: null });
+  assert.deepEqual(joinPanel("checking", ASHA), { heading: "Your Horizon", lines: [], trouble: null, button: null, signOut: null, quiet: "One moment", close: null, list: false });
 });
 
 test("a try that did not go through: the words, and the button is back", () => {
   const p = joinPanel("failed", ASHA);
   assert.equal(p.trouble, "That did not go through. Nothing was changed. Try again in a minute.");
-  assert.deepEqual(p.button, { label: "Switch on Pro and Horizon", does: "claim", disabled: false });
+  assert.deepEqual(p.button, { label: "Start my Horizon", does: "claim", disabled: false });
   assert.deepEqual(p.signOut, { label: "Not this account? Sign out", disabled: false });
   assert.deepEqual(p.lines, joinPanel("open", ASHA).lines);
 });
 
-test("on: the two sentences, the next step, the line about the app, and Close", () => {
-  assert.deepEqual(joinPanel("on", ASHA), {
-    heading: "Your membership",
-    lines: ["You are in. Pro and Horizon are on for this account.", "Next: take the fitness test in the Verve app, then set up your Horizon here."],
+test("on: the greeting by name, the list of what is left, the line about the app, and Close", () => {
+  // the page draws the list under the heading (horizon/startList.ts); its first row says Horizon is on and its last carries the button
+  assert.deepEqual(joinPanel("on", ASHA, "Asha"), {
+    heading: "You are in, Asha.",
+    lines: [],
     trouble: null,
-    button: { label: "Set up Horizon", does: "horizon", disabled: false },
+    button: null,
     signOut: null,
-    quiet: "The app shows Pro the next time you open it.",
+    quiet: "Keep the Verve app signed in with this account. It sends your data to Horizon.",
     close: "Close",
+    list: true,
   });
+  // an account with no name yet is greeted without one
+  assert.equal(joinPanel("on", ASHA).heading, "You are in.");
+  // no other stage draws the list
+  for (const s of ["checking", "open", "claiming", "failed", "yours", "member", "used", "expired", "unknown", "no_email", "ask"]) assert.equal(joinPanel(s, ASHA, "Asha").list, false, s);
 });
 
 test("every other answer: its words alone, with Close and no button", () => {
   for (const s of ["yours", "member", "used", "expired", "unknown", "no_email", "ask"]) {
-    assert.deepEqual(joinPanel(s, ASHA), { heading: "Your membership", lines: [JOIN_WORDS[s]], trouble: null, button: null, signOut: null, quiet: null, close: "Close" }, s);
+    assert.deepEqual(joinPanel(s, ASHA), { heading: "Your Horizon", lines: [JOIN_WORDS[s]], trouble: null, button: null, signOut: null, quiet: null, close: "Close", list: false }, s);
   }
 });
 
 test("no stage leaves the person with nothing to press, but for the moment the first question is on its way", () => {
   for (const s of ["open", "claiming", "failed", "on", "yours", "member", "used", "expired", "unknown", "no_email", "ask"]) {
     const p = joinPanel(s, ASHA);
-    assert.equal(!!(p.button || p.close), true, s);
+    assert.equal(!!(p.button || p.close || p.list), true, s);
   }
   // every answer that settles the link can be closed
   for (const s of JOIN_FINAL) assert.equal(joinPanel(s, ASHA).close, "Close", s);
@@ -364,4 +382,53 @@ test("after on: the page asks again what the account holds, and Set up Horizon o
   assert.match(script, /function setUpHorizon\(\) \{\n\s+closeJoin\(\);\n\s+if \(horizonDoor\.value\) \{ setSectionState\("all"\); setTab\("horizon"\); window\.scrollTo\(\{ top: 0 \}\); return; \}\n\s+history\.replaceState\(null, "", location\.pathname \+ "#horizon"\);\n\s+location\.reload\(\);/);
   // boot's own road for an address on Horizon that arrives before the answer is still there
   assert.match(script, /if \(tab === "horizon" && !horizonDoor\.value\) \{ setTab\("overview"\); wantHorizon\(wanted\); return; \}/);
+});
+
+// ── the link is a page of its own (the founder's mock "Verve · joining Horizon from Skool", 29 December 2026) ──
+
+test("signed out with a link waiting, the sign-in page is the link's own: the welcome, and two small lines under the card", () => {
+  const card = page.slice(page.indexOf('<section id="auth"'), page.indexOf('<section id="pwreset"'));
+  // what steps aside is named in the markup, and the two lines have their place after the card's status line
+  assert.match(card, /<ol id="authstory" class="mt-1 hidden list-none flex-col gap-3\.5 p-0 lg:flex">/);
+  assert.match(card, /<p id="authlogin" class="hidden [^"]*lg:block">The login is the one you use in the app\.<\/p>/);
+  assert.match(card, /<p id="joinfoot" class="t-small mt-4 hidden text-text-3"><\/p>/);
+  assert.equal(card.indexOf('id="joinfoot"') > card.indexOf('id="authmsg"'), true);
+  // the line over the card calls it, so every way the line is drawn (boot, sign-out, a link on a page already open) draws the welcome too
+  assert.match(script, /\$\("joinline"\)\.textContent = words; show\("joinline", !!words\);\n\s+joinWelcome\(waiting\);/);
+  const fn = script.slice(script.indexOf("function joinWelcome(on: boolean)"), script.indexOf("function showJoinLine()") > script.indexOf("function joinWelcome(on: boolean)") ? script.indexOf("function showJoinLine()") : script.indexOf("/** One word from the database"));
+  assert.match(fn, /kick\.textContent = JOIN_KICK; title\.textContent = JOIN_WELCOME;/);
+  // the page's own heading is kept and put back when no link waits
+  assert.match(fn, /authOwn \?\?= \{ kick: kick\.textContent \?\? "", title: title\.textContent \?\? "" \};/);
+  assert.match(fn, /else if \(authOwn\) \{ kick\.textContent = authOwn\.kick; title\.textContent = authOwn\.title; authOwn = null; \}/);
+  assert.match(fn, /show\("authlede", !on\);\n\s+\$\("authstory"\)\.classList\.toggle\("lg:flex", !on\);\n\s+\$\("authlogin"\)\.classList\.toggle\("lg:block", !on\);/);
+  assert.match(fn, /\[JOIN_NO_APP, JOIN_ONLY_YOU\]/);
+  // written as text, never as markup
+  assert.equal(/innerHTML/.test(fn), false);
+  // a coach's or a clinician's door does not take the heading from a member whose link waits
+  assert.match(script, /You land on your patients: who shares a page with you, and what is due\.";\n\s+\}\n[^\n]*\n\s+if \(keptJoin\(joinStore, Date\.now\(\)\)\) joinWelcome\(true\);/);
+});
+
+test("signed in, the panel is the whole page while it is up, and the page is back on Close", () => {
+  // one attribute on the signed-in page, set from whether there is a stage; the styles hide the rest
+  assert.match(script, /function paintJoin\(\) \{\n\s+const el = \$\("joinpanel"\);\n[^\n]*\n\s+\$\("home"\)\.toggleAttribute\("data-joinpage", !!joinStage\); paintStart\(\);\n\s+if \(!joinStage\)/);
+  assert.equal((script.match(/data-joinpage/g) ?? []).length, 2, "set in one place; the other is its comment");
+  const styles = page.slice(page.indexOf("<style is:global>"), page.indexOf("</style>", page.indexOf("<style is:global>")));
+  assert.match(styles, /#home\[data-joinpage\] #mhside, #home\[data-joinpage\] #previewline, #home\[data-joinpage\] #joinpanel ~ \*, #home\[data-joinpage\] ~ #loading \{ display: none !important; \}/);
+  // the page's own "Reading your numbers" line is after the signed-in page, in the same <main>: it steps aside too
+  assert.match(page, /<\/section>\s*<p id="loading" class="[^"]*">Checking your session…<\/p>\s*<\/main>/);
+  assert.match(styles, /#home\[data-joinpage\] #joinpanel \{ margin: 28px auto 0; max-width: 520px; \}/);
+  // everything the page draws for a person comes after the panel in the same column, so the one rule covers it
+  const home = page.slice(page.indexOf('<section id="home"'));
+  for (const id of ["startlist", "pagehead", "tab-overview", "tab-horizon", "tab-settings"]) assert.equal(home.indexOf(`id="${id}"`) > home.indexOf('<section id="joinpanel"'), true, id);
+  // the greeting is by the name the page greets with
+  assert.match(script, /const p = joinPanel\(joinStage, userEmail, firstNameSignal\.value\);/);
+});
+
+test("after the press the team is told once, and nothing on the page waits for it", () => {
+  assert.match(script, /if \(stage === "on"\) freshenMembership\(\);\n[^\n]*\n\s+if \(stage === "on" \|\| stage === "yours"\) void tellJoined\(supabase as any\);/);
+  assert.equal((script.match(/tellJoined\(/g) ?? []).length, 1);
+  const api = read("../src/my-health/horizon/api.ts");
+  assert.match(api, /export async function tellJoined\(sb: SupabaseClient\): Promise<void> \{\n\s+await callHorizon\(sb, \{ action: "joined" \}\);\n\}/);
+  // the one call carries the action and nothing of the link: the function reads who is asking from the sign-in
+  assert.equal(/joined[^\n]*(code|join)/i.test(api.slice(api.indexOf("export async function tellJoined"), api.indexOf("const fail ="))), false);
 });

@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { answerWords, dayWords, groupsOf, kindWords, lastDayWords, nameOf, notReady, signsInLine, stateLine } from "../src/my-health/members/members.ts";
+import { answerWords, dayWords, groupsOf, horizonLine, kindWords, lastDayWords, nameOf, notReady, shortDay, signsInLine, stateLine } from "../src/my-health/members/members.ts";
 import { SETTINGS_SECTIONS } from "../src/my-health/account.ts";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -74,9 +74,9 @@ test("every word the server can answer is said, and only a sent email is good ne
 });
 
 test("a last day, in words", () => {
-  assert.equal(lastDayWords("set", "Asha", "2027-01-14", TODAY), "Asha keeps Pro and Horizon until 14 January 2027.");
-  assert.equal(lastDayWords("set", "Asha", TODAY, TODAY), "Asha keeps Pro and Horizon until the end of today.");
-  assert.equal(lastDayWords("off", "Asha", null, TODAY), "Asha has no last day now. Pro and Horizon stay on.");
+  assert.equal(lastDayWords("set", "Asha", "2027-01-14", TODAY), "Asha keeps Horizon until 14 January 2027.");
+  assert.equal(lastDayWords("set", "Asha", TODAY, TODAY), "Asha keeps Horizon until the end of today.");
+  assert.equal(lastDayWords("off", "Asha", null, TODAY), "Asha has no last day now. Horizon stays on.");
   assert.match(lastDayWords("past", "Asha", "2026-12-01", TODAY), /Choose today or a later day/);
   assert.match(lastDayWords("", "Asha", null, TODAY), /did not go through/);
   assert.equal(dayWords("2026-12-08", TODAY), "8 December");
@@ -108,4 +108,51 @@ test("the house voice: no exclamation mark and no em dash in the page's words", 
   const words = [...groupsOf([row("L", { state: "left" })]).flatMap((g) => [g.head, g.note])];
   for (const w of words) assert.doesNotMatch(w, /!|—|–/);
   assert.doesNotMatch(view.replace(/\/\*\*[\s\S]*?\*\//g, ""), /—|–/);
+});
+
+// ── a member's horizon (the founder, 29 December 2026: a record of who has started, for the day somebody cancels) ──
+
+test("a member who is in: whether their horizon is started, on which day, and which week it is in", () => {
+  const maya = ROWS[2];                                         // in since 8 December; today is the 17th
+  const started = (starts_on, ends_on, on = "2026-12-09") => ({ Maya: { started_at: at(on), starts_on, ends_on } });
+  // not started: the days since they used their link, worth a look from the third day
+  assert.deepEqual(horizonLine(maya, {}, TODAY), { text: "Horizon not started · 9 days", late: true });
+  assert.deepEqual(horizonLine({ ...maya, joined_at: at(TODAY) }, {}, TODAY), { text: "Horizon not started", late: false });
+  assert.deepEqual(horizonLine({ ...maya, joined_at: at("2026-12-16") }, {}, TODAY), { text: "Horizon not started · 1 day", late: false });
+  assert.deepEqual(horizonLine({ ...maya, joined_at: at("2026-12-15") }, {}, TODAY), { text: "Horizon not started · 2 days", late: false });
+  assert.deepEqual(horizonLine({ ...maya, joined_at: at("2026-12-14") }, {}, TODAY), { text: "Horizon not started · 3 days", late: true });
+  // started: the day Start was pressed, then the week, counted from the Monday week 1 begins
+  assert.deepEqual(horizonLine(maya, started("2026-12-14", "2027-03-07"), TODAY), { text: "Horizon started 9 Dec · week 1 of 12", late: false });
+  assert.equal(horizonLine(maya, started("2026-12-07", "2027-02-28"), TODAY).text, "Horizon started 9 Dec · week 2 of 12");
+  assert.equal(horizonLine(maya, started("2026-12-07", "2027-02-28"), "2027-02-28").text, "Horizon started 9 Dec 2026 · week 12 of 12");
+  // before its first Monday, and after its last day
+  assert.equal(horizonLine(maya, started("2026-12-21", "2027-03-14"), TODAY).text, "Horizon started 9 Dec · week 1 begins 21 Dec");
+  assert.equal(horizonLine(maya, started("2026-09-07", "2026-11-29", "2026-09-02"), TODAY).text, "Horizon started 2 Sep · ended 29 Nov");
+  // a horizon of another length says its own number of weeks
+  assert.equal(horizonLine(maya, started("2026-12-14", "2027-02-07"), TODAY).text, "Horizon started 9 Dec · week 1 of 8");
+  assert.equal(shortDay("2027-01-13", "2027-01-20"), "13 Jan");
+  // somebody leaving still has the line: it is the record wanted on the day they cancel
+  assert.equal(horizonLine(ROWS[4], { Leela: { started_at: at("2026-12-02"), starts_on: "2026-12-07", ends_on: "2027-02-28" } }, TODAY).text, "Horizon started 2 Dec · week 2 of 12");
+});
+
+test("no line about a horizon where there is nothing to say, and none until the database has been read", () => {
+  const maya = ROWS[2];
+  assert.equal(horizonLine(maya, null, TODAY), null, "not read, or the database has no such function yet");
+  assert.equal(horizonLine(ROWS[1], {}, TODAY), null, "waiting: the link is not used");
+  assert.equal(horizonLine(row("Nia", { state: "left", until: "2026-12-01" }), {}, TODAY), null);
+  assert.equal(horizonLine({ ...maya, id: null }, {}, TODAY), null, "put on the list by hand: no link to read it by");
+});
+
+test("the page reads the horizons beside the members, and a read that fails changes nothing", () => {
+  assert.match(api, /export async function readMemberHorizons\(sb: SupabaseClient\): Promise<Record<string, MemberHorizon> \| null> \{\n\s+try \{\n\s+const \{ data, error \} = await sb\.rpc\("members_horizons"\);\n\s+if \(error \|\| !Array\.isArray\(data\)\) return null;/);
+  assert.match(view, /const \[got, started\] = await Promise\.all\(\[readMembers\(sb\), readMemberHorizons\(sb\)\]\);/);
+  assert.match(view, /if \(started\) setHorizons\(started\);/);
+  assert.match(view, /horizon = horizonLine\(r, horizons, today\)/);
+  assert.match(view, /\{horizon \? <div data-member-horizon class=\{`text-\[12\.5px\] \$\{horizon\.late \? "font-semibold text-caution" : "text-text-2"\}`\}>\{horizon\.text\}<\/div> : null\}/);
+});
+
+test("membership is Horizon: no word on the page says Pro", () => {
+  const words = [...groupsOf([row("L", { state: "left" })]).flatMap((g) => [g.head, g.note]), lastDayWords("set", "Asha", "2027-01-14", TODAY), lastDayWords("off", "Asha", null, TODAY)];
+  for (const w of words) assert.doesNotMatch(w, /\bPro\b/, w);
+  assert.doesNotMatch(view.replace(/\/\*\*[\s\S]*?\*\//g, ""), /\bPro\b/);
 });

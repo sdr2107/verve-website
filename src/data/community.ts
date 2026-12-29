@@ -22,6 +22,13 @@ const COMMUNITY = {
 };
 export default COMMUNITY;
 
+/**
+ * Where a person joins: the About page of the community on Skool, "Lead a healthy lifestyle". Horizon comes with
+ * membership (the founder, 28 December 2026), so the public Horizon page (../pages/horizon.astro) sends a reader
+ * here. It is not the eating link above, which waits for its own address inside the community.
+ */
+export const COMMUNITY_URL = "https://www.skool.com/evidence-based-fitness-3586/about";
+
 /** The address when it is one the page may draw: https, no spaces. Null for anything else, the empty one among them. */
 export const eatingLinkOf = (c: { eatingLink: string } = COMMUNITY): string | null =>
   (/^https:\/\/[^\s"'<>]+$/.test(c.eatingLink) ? c.eatingLink : null);
