@@ -96,6 +96,15 @@ async function callHorizon(sb: SupabaseClient, body: Record<string, unknown>): P
     return { ok: resp.ok, status: resp.status, out: await resp.json().catch(() => ({})) };
   } catch { return { ok: false, status: 0, out: {} }; }
 }
+/**
+ * Tell the team, once, that this account has used its member's link (the horizon function's `joined`; the founder,
+ * 29 December 2026: "We should get a notification"). The function sends one email for one link however often it is
+ * asked. Nothing on the page waits for the answer and it never throws: a function that does not know the word yet
+ * answers 400, and nothing is changed.
+ */
+export async function tellJoined(sb: SupabaseClient): Promise<void> {
+  await callHorizon(sb, { action: "joined" });
+}
 const fail = <T,>(status: number, out: any): Result<T> => ({ ok: false, error: mapError(status, out), status, detail: String(out?.detail ?? out?.error ?? "") });
 
 // ── one question, one request (../once.ts) ──

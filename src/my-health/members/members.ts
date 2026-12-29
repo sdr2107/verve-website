@@ -5,12 +5,20 @@
  *
  * The rows come from the database's members_list() (METTracker supabase/migrations/20261217_members_page.sql), which
  * decides each member's state and answers the page's one reader only. This file puts the rows in groups and says
- * them. It decides nothing about who holds Pro or Horizon, and it never sees a member's link: the page is not sent it.
+ * them. It decides nothing about who holds Horizon, and it never sees a member's link: the page is not sent it.
  *
- *   waiting   the link is not used yet. Pro and Horizon are off.
+ *   waiting   the link is not used yet. Horizon is off.
  *   active    they used their link. No last day is set.
  *   leaving   a last day is set and has not passed.
  *   left      the last day has passed.
+ *
+ * Membership is Horizon (the founder, 28 December 2026): Pro in the app is separate, so no word here says "Pro".
+ *
+ * A member who is in has one line more (the founder, 29 December 2026: "We should get a notification once user
+ * starts his horizon - so we have a record of that, this is useful if they cancel skool subscription"): whether
+ * their horizon is started, on which day, and which week it is in. The days come from the database's
+ * members_horizons() (METTracker supabase/migrations/20261229_member_notices.sql). Until that is there the line is
+ * not drawn.
  *
  * Pure; tests/members.test.mjs.
  */
@@ -48,10 +56,10 @@ const latest = (k: (r: MemberRow) => string | null) => (a: MemberRow, b: MemberR
 export function groupsOf(rows: MemberRow[]): Group[] {
   const of = (s: MemberState) => rows.filter((r) => r.state === s);
   const groups: Group[] = [
-    { key: "waiting", head: "Waiting", note: "Link not used yet. Pro and Horizon are still off.", rows: of("waiting").sort(latest((r) => r.emailed_at ?? r.made_at)) },
-    { key: "active", head: "Active", note: "They used their link. Pro and Horizon are on.", rows: of("active").sort(latest((r) => r.joined_at)) },
-    { key: "leaving", head: "Leaving", note: "Pro and Horizon stop by themselves after the last day.", rows: of("leaving").sort((a, b) => String(a.until).localeCompare(String(b.until))) },
-    { key: "left", head: "Left", note: "Pro and Horizon are off.", rows: of("left").sort(latest((r) => r.until)) },
+    { key: "waiting", head: "Waiting", note: "Link not used yet. Horizon is still off.", rows: of("waiting").sort(latest((r) => r.emailed_at ?? r.made_at)) },
+    { key: "active", head: "Active", note: "They used their link. Horizon is on.", rows: of("active").sort(latest((r) => r.joined_at)) },
+    { key: "leaving", head: "Leaving", note: "Horizon stops by itself after the last day.", rows: of("leaving").sort((a, b) => String(a.until).localeCompare(String(b.until))) },
+    { key: "left", head: "Left", note: "Horizon is off.", rows: of("left").sort(latest((r) => r.until)) },
   ];
   return groups.filter((g) => g.key !== "left" || g.rows.length > 0);
 }
@@ -74,6 +82,34 @@ export function stateLine(r: MemberRow, today: string): { text: string; late: bo
   if (r.state === "active") return { text: r.joined_at ? `Since ${dayWords(localDay(r.joined_at), today)}` : "Active", late: false };
   if (r.state === "leaving") return { text: r.until === today ? "Last day is today" : `Last day ${dayWords(r.until!, today)}`, late: false };
   return { text: r.until ? `Last day was ${dayWords(r.until, today)}` : "Taken off the list", late: false };
+}
+
+/** A member's newest horizon, by the days alone: when Start was pressed, the Monday week 1 begins, and its last day. */
+export type MemberHorizon = { started_at: string; starts_on: string; ends_on: string };
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "13 Jan", with the year when it is not this one. The months are written here, so every browser says the same three letters. */
+export function shortDay(day: string, today: string): string {
+  const [y, m, d] = day.slice(0, 10).split("-").map(Number);
+  return `${d} ${SHORT_MONTHS[m - 1] ?? ""}${day.slice(0, 4) === today.slice(0, 4) ? "" : ` ${y}`}`;
+}
+/**
+ * The line about a member's horizon: "Horizon started 13 Jan · week 1 of 12", or "Horizon not started · 4 days",
+ * which is worth looking at from the third day. null where there is nothing to say: somebody who has not used their
+ * link, somebody who has left, a member put on the list by hand, and `horizons` null (they could not be read).
+ */
+export function horizonLine(r: MemberRow, horizons: Record<string, MemberHorizon> | null, today: string): { text: string; late: boolean } | null {
+  if (!horizons || !r.id || (r.state !== "active" && r.state !== "leaving")) return null;
+  const h = horizons[r.id];
+  if (!h) {
+    const n = r.joined_at ? Math.max(0, daysBetween(localDay(r.joined_at), today)) : 0;
+    return { text: n === 0 ? "Horizon not started" : `Horizon not started · ${n} ${n === 1 ? "day" : "days"}`, late: n >= QUIET_DAYS };
+  }
+  const started = `Horizon started ${shortDay(localDay(h.started_at), today)}`;
+  if (today < h.starts_on) return { text: `${started} · week 1 begins ${shortDay(h.starts_on, today)}`, late: false };
+  if (today > h.ends_on) return { text: `${started} · ended ${shortDay(h.ends_on, today)}`, late: false };
+  const weeks = Math.max(1, Math.round((daysBetween(h.starts_on, h.ends_on) + 1) / 7));
+  const week = Math.min(weeks, Math.floor(daysBetween(h.starts_on, today) / 7) + 1);
+  return { text: `${started} · week ${week} of ${weeks}`, late: false };
 }
 
 export const kindWords = (k: MemberKind | null): string => (k === "paying" ? "Paying" : k === "free" ? "Free" : "");
@@ -114,8 +150,8 @@ export function answerWords(word: string, who: { name: string; email: string; un
 
 /** What member_last_day answered, in words. */
 export function lastDayWords(word: string, name: string, day: string | null, today: string): string {
-  if (word === "set" && day) return `${name} keeps Pro and Horizon until ${day === today ? "the end of today" : dayWords(day, today)}.`;
-  if (word === "off") return `${name} has no last day now. Pro and Horizon stay on.`;
+  if (word === "set" && day) return `${name} keeps Horizon until ${day === today ? "the end of today" : dayWords(day, today)}.`;
+  if (word === "off") return `${name} has no last day now. Horizon stays on.`;
   if (word === "past") return "That day has passed. Choose today or a later day.";
   if (word === "gone") return "That member is no longer on the list.";
   return "That did not go through. Nothing was changed. Try again in a minute.";

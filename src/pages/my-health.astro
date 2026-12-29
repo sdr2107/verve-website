@@ -121,7 +121,7 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
           here.
         </p>
         <!-- the four questions My health answers, in its own order (data/story.ts) -->
-        <ol class="mt-1 hidden list-none flex-col gap-3.5 p-0 lg:flex">
+        <ol id="authstory" class="mt-1 hidden list-none flex-col gap-3.5 p-0 lg:flex">
           {STORY.map((s, i) => (
             <li class="flex items-start gap-3.5">
               <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-accent/[0.14] font-mono text-[13px] font-semibold text-accent-text">{i + 1}</span>
@@ -132,7 +132,7 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
             </li>
           ))}
         </ol>
-        <p class="hidden text-[13px] text-text-tertiary lg:block">The login is the one you use in the app.</p>
+        <p id="authlogin" class="hidden text-[13px] text-text-tertiary lg:block">The login is the one you use in the app.</p>
       </div>
 
       <!-- the card: one primary action, the alternative under a rule -->
@@ -140,7 +140,8 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
         <!-- a visitor who pressed "Keep it" on the landing page: the number waits in this browser until they are in -->
         <p id="keepline" role="status" class="mb-4 hidden rounded-[10px] border border-accent-border bg-accent-fill px-4 py-3 text-[14px] font-medium leading-snug text-accent-text"></p>
         <!-- a member who opened their one-time link (my-health/join.ts): which account to sign in with. Drawn only
-             while a code waits in this browser; nothing else on the card changes. -->
+             while a code waits in this browser. While one does, this page is the link's own (the founder's mock,
+             29 December 2026, board 03): the heading on the left is the welcome, and two small lines sit under the card. -->
         <p id="joinline" role="status" class="t-body mb-4 hidden rounded-[10px] border border-accent-border bg-accent-fill px-4 py-3 font-medium text-accent-text"></p>
         <div class="flex w-full gap-1 rounded-full border border-ink/10 bg-ink/[0.04] p-1 sm:w-fit">
           <button type="button" data-mode="signin" class="min-h-10 flex-1 rounded-full px-4 py-1.5 text-[13px] font-bold sm:flex-none">Sign in</button>
@@ -257,6 +258,8 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
         </div>
 
         <p id="authmsg" class="mh-status mt-4 hidden text-[13px] leading-relaxed"></p>
+        <!-- a member's link waits: what to do with no app yet, and that the link is theirs alone (join.ts) -->
+        <p id="joinfoot" class="t-small mt-4 hidden text-text-3"></p>
         <!-- Help's own page for this card: which account, two accounts, a code that did not arrive (pages/help.astro) -->
         <p class="mt-4 text-xs leading-relaxed text-text-tertiary"><a href="/help/#signing-in" class="inline-flex min-h-9 items-center font-medium text-accent-light hover:underline">Trouble signing in?</a></p>
       </div>
@@ -434,6 +437,12 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
            database answered. It stays above every tab until it is closed. Nothing is here for anyone else, and
            "See the site as" has no part in it. -->
       <section id="joinpanel" tabindex="-1" aria-labelledby="joinhead" aria-live="polite" class="mt-5 hidden max-w-3xl rounded-[16px] border border-border-strong bg-alt p-5"></section>
+
+      <!-- What is left before a member's first Monday (my-health/horizon/startList.ts; the founder's mock, 29 December
+           2026, board 05): Horizon is on, the app is sending, the fitness test, the horizon itself. Drawn over the
+           Overview of a member of the community, on their own page, until every row is ticked. Nothing is here for
+           anyone else. Straight after the press on the link the same rows are in the panel above. -->
+      <section id="startlist" aria-labelledby="starthead" class="mt-5 hidden max-w-3xl rounded-[16px] border border-border-strong bg-alt p-5"></section>
 
       <!-- the greeting: the page's heading, first name from the same
            profile the app greets you with, and the one way to add a report -->
@@ -1101,6 +1110,11 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
   .mh-status { border-radius: 10px; border: 1px solid color-mix(in srgb, var(--color-ink) 8%, transparent); background: color-mix(in srgb, var(--color-ink) 3%, transparent); padding: 9px 13px; }
   .mh-status.text-danger { border-color: color-mix(in srgb, var(--color-concern) 30%, transparent); background: color-mix(in srgb, var(--color-concern) 6%, transparent); }
 
+  /* A member's link is a page of its own (my-health/join.ts; the founder's mock, 29 December 2026, boards 04 and 05):
+     while its panel is up, nothing else of My health is drawn. The page is all there underneath and is back on Close. */
+  #home[data-joinpage] #mhside, #home[data-joinpage] #previewline, #home[data-joinpage] #joinpanel ~ *, #home[data-joinpage] ~ #loading { display: none !important; }
+  #home[data-joinpage] #joinpanel { margin: 28px auto 0; max-width: 520px; }
+
   @media (prefers-reduced-motion: reduce) {
     .mh-ring, .mh-open, .mh-slide, #veil.flex, #veil.flex > div, .mh-pulse {
       animation: none; opacity: 1; transform: none; stroke-dashoffset: 0;
@@ -1144,7 +1158,7 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
   import { HORIZON_SNAPSHOT, routeOfPage, type HorizonStep } from "../my-health/horizon/pages.ts";
   import { mountFitnessCard } from "../my-health/views/FitnessEntry.tsx";
   import { mountFitnessTest, openTestCheck } from "../my-health/views/FitnessTestAdd.tsx";
-  import { accessAnswer, forgetTester, forgetAccess } from "../my-health/horizon/api.ts";
+  import { accessAnswer, forgetTester, forgetAccess, tellJoined } from "../my-health/horizon/api.ts";
   import { clearSetup } from "../my-health/horizon/setupCards.ts";
   import { mountMondayList } from "../my-health/views/Programme.tsx";
   import { mountPlanSheet } from "../my-health/views/PlanSheet.tsx";
@@ -1162,7 +1176,10 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
   import { mountReads } from "../my-health/views/Reads";
   import { depthOf, depthEmpty } from "../my-health/derive/depth";
   import { readDocument, writeDocument, pruneDocuments, clearDocuments, sameDocument } from "../my-health/store";
-  import { JOIN_KEY, JOIN_SIGN_IN, JOIN_WORDS, afterClaim, afterState, brokenJoinHash, forgetJoin, isFinal, joinCodeOf, joinPanel, keepJoin, keptJoin, pageStore, type JoinStage, type JoinStore } from "../my-health/join.ts";
+  import { JOIN_KEY, JOIN_KICK, JOIN_NO_APP, JOIN_ONLY_YOU, JOIN_SIGN_IN, JOIN_WELCOME, JOIN_WORDS, afterClaim, afterState, brokenJoinHash, forgetJoin, isFinal, joinCodeOf, joinPanel, keepJoin, keptJoin, pageStore, type JoinStage, type JoinStore } from "../my-health/join.ts";
+  import { ROW_STATE, startList, startListShown, type StartFacts, type StartList } from "../my-health/horizon/startList.ts";
+  import { lastSent } from "../my-health/horizon/sentDays.ts";
+  import { latestOf } from "../my-health/horizon/derive.ts";
 
   // ── a member's one-time link: the code comes off the address first ─────
   // https://verve-app.health/my-health#join-<code> (../my-health/join.ts; the
@@ -3030,6 +3047,8 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
         $("authtitle").textContent = "Everyone who shares with you.";
         $("authlede").textContent = "Sign in with the account you use in the app. You land on your patients: who shares a page with you, and what is due.";
       }
+      // a member's link waits: the page is the link's own, whichever door it was opened by
+      if (keptJoin(joinStore, Date.now())) joinWelcome(true);
       if (start === "apple" || start === "google") startProvider(start);
       else if (start === "email") $("email").focus();
     }
@@ -4557,6 +4576,10 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
   let horizonOff = false;   // the tables are not there yet: no sub-links, the door dimmed
   /** The list last drawn under Horizon; null until the horizons are first read, so a change of view never draws a link early. */
   let horizonListDrawn: { id: string; title: string; ends_on: string; done?: boolean }[] | null = null;
+  /** The horizons read for the person on the page, for the last row of "what is left" (horizon/startList.ts); null until they are. */
+  let horizonsRead: { person: string; count: number } | null = null;
+  /** The list over the Overview as it is drawn now, so the same rows are not written twice. */
+  let startDrawn = "";
   const horizonView = mountHorizon($("horizonroot"), {
     supabase: supabase as any,
     personId: () => person?.id ?? null,
@@ -4569,6 +4592,8 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
       // on the account's own page, whether there is a horizon to show is kept for the next visit's first paint (known.ts)
       if (userId && person?.self) { horizonRemembered.value = list.length > 0; remember(userId, { horizon: list.length > 0 }); paintHead(); }
       drawHorizonSubLinks(list);
+      // the last row of "what is left" (horizon/startList.ts): a horizon is started, or not yet
+      horizonsRead = { person: person?.id ?? "", count: list.length }; paintStart();
       // a coach starts from the goal: the client's open horizon, if the coach has not moved off the Overview meanwhile
       if (proLanding && proLanding === person?.id) { proLanding = ""; if (activeTab === "overview" && list.some((h) => !h.done)) setTab("horizon"); }
     },
@@ -4906,14 +4931,17 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
   let joinTurn = 0;
   function paintJoin() {
     const el = $("joinpanel");
+    // while the panel is up it is the whole page (the styles' #home[data-joinpage]); the list of what is left waits under it
+    $("home").toggleAttribute("data-joinpage", !!joinStage); paintStart();
     if (!joinStage) { el.classList.add("hidden"); el.innerHTML = ""; return; }
-    const p = joinPanel(joinStage, userEmail);
+    const p = joinPanel(joinStage, userEmail, firstNameSignal.value);
     // a press replaces the button it was made on: the keyboard's place stays in the panel, on the next thing to press
     const held = el.contains(document.activeElement);
     const quietPress = "t-small min-h-9 font-semibold text-text-2 transition-colors hover:text-text disabled:opacity-60";
     el.innerHTML = `<div class="flex items-start justify-between gap-4"><h2 id="joinhead" class="t-title m-0 text-text">${esc(p.heading)}</h2>${p.close ? `<button type="button" data-join="close" class="${quietPress} -mt-2 shrink-0">${esc(p.close)}</button>` : ""}</div>
       ${p.lines.map((l) => `<p class="t-body m-0 mt-2 text-text-2">${esc(l)}</p>`).join("")}
       ${p.trouble ? `<p class="t-body m-0 mt-3 font-medium text-text">${esc(p.trouble)}</p>` : ""}
+      ${p.list ? startRows(startList(startFacts(), true), "join") : ""}
       ${p.button || p.signOut ? `<div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
         ${p.button ? `<button type="button" data-join="${p.button.does}"${p.button.disabled ? " disabled" : ""} class="t-body min-h-11 rounded-[10px] bg-accent px-5 font-semibold text-canvas transition-opacity hover:opacity-90 disabled:opacity-60">${esc(p.button.label)}</button>` : ""}
         ${p.signOut ? `<button type="button" data-join="signout"${p.signOut.disabled ? " disabled" : ""} class="${quietPress}">${esc(p.signOut.label)}</button>` : ""}
@@ -4931,12 +4959,76 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
   });
   /** Take the panel off the page. The code is not touched: a settled link's is already forgotten, any other waits its 24 hours. */
   function closeJoin() { joinTurn++; joinStage = null; joinCode = null; paintJoin(); }
+
+  // ── what is left before a member's first Monday (horizon/startList.ts) ──
+  // Four rows that tick themselves: Horizon is on, the app is sending, the fitness test, the horizon. Straight after
+  // the press they are in the link's panel; on a later visit they sit over the Overview of a member of the community
+  // until every row is ticked. The facts are the page's own reads: the app's last send (horizon/sentDays.ts), the
+  // newest fitness test (horizon/derive.ts), and the horizons the Horizon tab has read for this person.
+  /** What the page knows of the rows. A fact not read yet is null, and so is every fact on somebody else's page. */
+  function startFacts(): StartFacts {
+    const d = person?.self ? derivedSignal.value : null;
+    return {
+      name: firstNameSignal.value,
+      sending: d ? lastSent(d) != null : null,
+      test: d ? latestOf("mets", d, todayStr()) != null : null,
+      started: person?.self && horizonsRead && horizonsRead.person === person.id ? horizonsRead.count > 0 : null,
+    };
+  }
+  /** The lede and the rows, as markup. `where` names the place the button is pressed in: the link's panel, or the list over the Overview. */
+  function startRows(list: StartList, where: "join" | "start"): string {
+    // the marks are the five steps' own (views/FiveSteps.tsx Mark): green with a tick, or a plain ring
+    const startTick = `<span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-good text-canvas" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`;
+    const startRing = `<span class="block h-7 w-7 shrink-0 rounded-full border-2 border-border-strong" aria-hidden="true"></span>`;
+    return `<p class="t-body m-0 mt-2 text-text-2">${esc(list.lede)}</p>
+      <ul class="m-0 mt-4 flex list-none flex-col gap-3.5 p-0">${list.rows.map((r) => `<li class="flex items-start gap-3" data-row="${esc(r.key)}" data-done="${r.done ? "1" : "0"}">
+        ${r.done ? startTick : startRing}
+        <div class="min-w-0 pt-0.5">
+          <p class="t-body m-0 font-semibold text-text">${esc(r.title)}<span class="sr-only">, ${esc(r.done ? ROW_STATE.done : ROW_STATE.left)}</span></p>
+          ${r.lines.map((l) => `<p class="t-small m-0 mt-1 text-text-2">${esc(l)}</p>`).join("")}
+          ${r.button ? `<button type="button" data-${where}="horizon" class="t-body mt-3 min-h-11 rounded-[10px] bg-accent px-5 font-semibold text-canvas transition-opacity hover:opacity-90">${esc(r.button)}</button>` : ""}
+        </div>
+      </li>`).join("")}</ul>`;
+  }
+  /** The list over the Overview, for a member of the community with something still left; nothing for anyone else. */
+  function paintStart() {
+    const el = $("startlist"), facts = startFacts();
+    const on = !joinStage && activeTabSignal.value === "overview" && startListShown({ member: planInfoSignal.value?.through === "founding", self: !!person?.self, facts });
+    if (!on) { if (startDrawn) { startDrawn = ""; el.classList.add("hidden"); el.innerHTML = ""; } return; }
+    const list = startList(facts, false);
+    const html = `<h2 id="starthead" class="t-title m-0 text-text">${esc(list.heading)}</h2>${startRows(list, "start")}`;
+    if (startDrawn !== html) { startDrawn = html; el.innerHTML = html; }
+    el.classList.remove("hidden");
+  }
+  $("startlist").addEventListener("click", (e) => { if ((e.target as HTMLElement).closest("[data-start]")) setUpHorizon(); });
+  // a fact arrives after the page is drawn (the person's document, the plan's answer, another tab): the rows follow it
+  effect(() => { void derivedSignal.value; void planInfoSignal.value; void personSignal.value; void activeTabSignal.value; void firstNameSignal.value; if (joinStage === "on") paintJoin(); else paintStart(); });
   /** Signed out with a code waiting: the one line over the sign-in card. */
   function showJoinLine() {
     const waiting = !!keptJoin(joinStore, Date.now());
     // a damaged link and no good one waiting: there is nothing to sign in for, so the line says what is wrong with it
     const words = waiting ? JOIN_SIGN_IN : joinBroken ? JOIN_WORDS.unknown : "";
     $("joinline").textContent = words; show("joinline", !!words);
+    joinWelcome(waiting);
+  }
+  /** The sign-in page's own heading, kept while the link's welcome stands in its place. */
+  let authOwn: { kick: string; title: string } | null = null;
+  /**
+   * Signed out with a link waiting, the sign-in page is the link's own (board 03): its heading is the welcome, the
+   * four questions of My health and the page's own sentence are not drawn, and two small lines under the card say
+   * what to do with no app yet and that the link is this person's alone. With no link waiting the page reads as written.
+   */
+  function joinWelcome(on: boolean) {
+    const kick = $("authkick"), title = $("authtitle");
+    if (on) {
+      authOwn ??= { kick: kick.textContent ?? "", title: title.textContent ?? "" };
+      kick.textContent = JOIN_KICK; title.textContent = JOIN_WELCOME;
+    } else if (authOwn) { kick.textContent = authOwn.kick; title.textContent = authOwn.title; authOwn = null; }
+    show("authlede", !on);
+    $("authstory").classList.toggle("lg:flex", !on);
+    $("authlogin").classList.toggle("lg:block", !on);
+    $("joinfoot").replaceChildren(...(on ? [JOIN_NO_APP, JOIN_ONLY_YOU] : []).map((t) => { const line = document.createElement("span"); line.className = "block"; line.textContent = t; return line; }));
+    show("joinfoot", on);
   }
   /** One word from the database, or null when it could not be asked. The code travels in the call's body and nowhere else. */
   async function askJoin(fn: "member_link_state" | "claim_member_link", code: string): Promise<unknown> {
@@ -4970,6 +5062,8 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
     if (turn !== joinTurn) return;
     settleJoin(stage);
     if (stage === "on") freshenMembership();
+    // the team is told once that this member is in (the horizon function's `joined`); the page waits for nothing
+    if (stage === "on" || stage === "yours") void tellJoined(supabase as any);
   }
   /**
    * The link has just put this account on the members' list. What the page knew of the account was asked before

@@ -55,8 +55,9 @@ export function planLine(info: PlanInfo | null, today = new Date()): string {
   if (info.through === "app") return "Pro · through the app";
   if (info.through === "vip") return "Pro · on the VIP list";
   // a member of the community (the list the code calls founding). No date: the member pays monthly on Skool, and the
-  // list's last day is set far ahead until they cancel (./horizon/founding.ts says the last 7 days)
-  if (info.through === "founding") return "Pro · community member";
+  // list's last day is set far ahead until they cancel (./horizon/founding.ts says the last 7 days). Membership is
+  // Horizon; Pro in the app is separate and bought in the app (the founder, 28 December 2026), so the line names Horizon.
+  if (info.through === "founding") return "Horizon · community member";
   if (info.through === "trial") {
     const end = longDay(info.until ?? info.trial.ends_at, today);
     return end ? `Pro · 14-day trial on the website, until ${end}` : "Pro · 14-day trial on the website";
@@ -81,7 +82,7 @@ export function planRows(info: PlanInfo | null, today = new Date()): PlanRows {
   };
   // a member of the community: paid for, renewed and cancelled on Skool, so no date, no card and no receipt is here
   if (info?.plan === "pro" && info.through === "founding") return {
-    renews: { value: "On Skool", note: "Included with your membership of the community. You pay and cancel on Skool. Nothing free is taken away when it ends." },
+    renews: { value: "On Skool", note: "Horizon comes with your membership of the community. You pay and cancel on Skool. Pro in the app is separate: you buy and cancel it in the app's store." },
     payment: { value: "—", note: "Paid on Skool. No card is held here." },
     receipts: "Your receipts are on Skool. None are kept here.",
   };

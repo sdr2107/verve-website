@@ -309,7 +309,7 @@ export function SimpleSettings({ title, head, onBack, backTo = "This week", week
           <div class={row} data-setting="delete">
             <span class="flex min-w-0 flex-col">
               <span class="text-[15px] font-medium text-text">Delete this horizon</span>
-              <span class="text-[13px] leading-snug text-text-2">Your readings stay.</span>
+              <span class="text-[13px] leading-snug text-text-2">Your readings stay in your account.</span>
             </span>
             <button type="button" disabled={deleting || waiting} onClick={onDelete} class={press}>Delete</button>
           </div>

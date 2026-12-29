@@ -8,10 +8,13 @@
  *
  * FOR MEMBERS, from 26 November 2026 (../data/story.ts HORIZON_PUBLIC, off): the five questions are shown to a
  * signed-in account the programme is on for, one of Verve's own or a founding member (the database's
- * programme_access(), asked by the script at the foot as /plans asks about its chart). Anyone else reads that
- * Horizon is not open yet, with the letter's box and the two free ways to begin: a link in an old post still lands
- * somewhere true. A member reaches this page from their horizon's set-up (views/Programme.tsx), so it must keep
- * working for them. Hidden, not secret: the questions are in the page's source.
+ * programme_access(), asked by the script at the foot as /plans asks about its chart). Anyone else reads what
+ * Horizon is and that it comes with the community on Skool, with one button to join there and one line for a
+ * member, whose way in is the link in their welcome email (the founder's mock "Verve · joining Horizon from Skool",
+ * 29 December 2026, board 07; before that the page said only that Horizon was closed). No price is named. The
+ * letter's box and the two free ways to begin stay under it: a link in an old post still lands somewhere true.
+ * A member reaches this page from their horizon's set-up (views/Programme.tsx), so it must keep working for them.
+ * Hidden, not secret: the questions are in the page's source.
  *
  * Each question does one job. The first names the thing a person wants, in their words. The second gives before it
  * asks: the six-minute walk on the front page hands them their own number. The third is what gets in the way, and
@@ -30,6 +33,7 @@ import SiteHeader from "../components/SiteHeader.astro";
 import Footer from "../components/Footer.astro";
 import { AIMS, BARRIERS } from "../data/programme.ts";
 import { ACCOUNT_PATH, GET_APP_PATH } from "../data/site.ts";
+import { COMMUNITY_URL } from "../data/community.ts";
 import LetterBox from "../components/LetterBox.astro";
 import { HORIZON_PUBLIC } from "../data/story.ts";
 
@@ -38,14 +42,22 @@ const section = "flex flex-col gap-3 border-t border-border pt-7";
 const num = "inline-flex h-7 w-7 items-center justify-center rounded-full border border-accent-border bg-accent-fill font-mono text-[12px] font-semibold text-accent-text";
 ---
 
-<Layout title={HORIZON_PUBLIC ? "Where do you want to be in three months? · Verve" : "Horizon · Verve"} description={HORIZON_PUBLIC ? "Five questions that end in a three-month horizon: your own numbers, a week worked out from them, and a check-in every Monday." : "Horizon is not open yet."} cardType="summary" noindex>
+<Layout title={HORIZON_PUBLIC ? "Where do you want to be in three months? · Verve" : "Horizon · Verve"} description={HORIZON_PUBLIC ? "Five questions that end in a three-month horizon: your own numbers, a week worked out from them, and a check-in every Monday." : "Horizon comes with the Verve community on Skool: a date 12 weeks away, your own numbers, and your week by email every Monday."} cardType="summary" noindex>
   <SiteHeader />
   <main class="mx-auto flex w-full max-w-[760px] flex-col gap-7 px-4 pb-24 pt-12 sm:px-6" data-way-in>
     {!HORIZON_PUBLIC && (
-      <header class="flex flex-col gap-3" data-horizon-closed>
-        <p class="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-text-3">Horizon</p>
-        <h1 class="m-0 text-[32px] font-semibold leading-[1.12] tracking-[-0.02em] text-text sm:text-[38px]">Horizon is not open yet.</h1>
-        <p class="m-0 text-[16px] leading-relaxed text-text-2">The weekly letter is open to everyone, and so is your first fitness number.</p>
+      <header class="flex flex-col gap-5" data-horizon-closed>
+        <div class="flex flex-col gap-3">
+          <p class="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-text-3">Horizon</p>
+          <h1 class="m-0 text-[32px] font-semibold leading-[1.12] tracking-[-0.02em] text-text sm:text-[38px]">Your week says where you are. A horizon says where you want to be.</h1>
+          <p class="m-0 text-[16px] leading-relaxed text-text-2">A date 12 weeks away, the numbers you want different by then, and your week by email every Monday. You set every number. Verve promises no result.</p>
+        </div>
+        <div class="flex flex-col items-start gap-3 rounded-[16px] border border-accent-border bg-accent-fill p-5" data-horizon-community>
+          <h2 class="m-0 text-[20px] font-semibold leading-tight text-text">Horizon comes with the community.</h2>
+          <a href={COMMUNITY_URL} target="_blank" rel="noopener" class="inline-flex min-h-11 items-center rounded-[10px] bg-accent px-5 text-[15px] font-semibold text-canvas transition-opacity hover:opacity-90">Join on Skool</a>
+          <p class="m-0 text-[14px] leading-relaxed text-text-2">Already a member? Open the link in your welcome email.</p>
+        </div>
+        <p class="m-0 text-[13px] leading-relaxed text-text-3">Guidance on exercise, not medical advice.</p>
       </header>
     )}
     <header class="flex flex-col gap-3" data-horizon-open hidden={!HORIZON_PUBLIC}>
@@ -126,7 +138,7 @@ const num = "inline-flex h-7 w-7 items-center justify-center rounded-full border
 <script>
   // While Horizon is not offered to everyone (../data/story.ts HORIZON_PUBLIC), the questions are shown to an account the
   // programme is on for: one of Verve's own, or a founding member. Signed out, or anyone else: the page stays as it
-  // was served, "Horizon is not open yet." The answer is the database's; what the last visit learned shows at once.
+  // was served, "Horizon comes with the community." The answer is the database's; what the last visit learned shows at once.
   import { supabase } from "../lib/supabase";
   import { accessAnswer } from "../my-health/horizon/api.ts";
   import { accessFlags, recall, remember } from "../my-health/known.ts";

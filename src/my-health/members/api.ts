@@ -5,13 +5,28 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../../lib/supabase.ts";
-import type { MemberKind, MemberRow } from "./members.ts";
+import type { MemberHorizon, MemberKind, MemberRow } from "./members.ts";
 
 /** Everyone who holds a place or a link. null: they could not be read just now (or the database has no such list yet). */
 export async function readMembers(sb: SupabaseClient): Promise<MemberRow[] | null> {
   try {
     const { data, error } = await sb.rpc("members_list");
     return error || !Array.isArray(data) ? null : (data as MemberRow[]);
+  } catch { return null; }
+}
+
+/**
+ * Each member's newest horizon, by their link's id: the day Start was pressed, the Monday week 1 begins, the last
+ * day. null: they could not be read just now, or the database has no such function yet (METTracker
+ * supabase/migrations/20261229_member_notices.sql); the page then draws no line about a horizon.
+ */
+export async function readMemberHorizons(sb: SupabaseClient): Promise<Record<string, MemberHorizon> | null> {
+  try {
+    const { data, error } = await sb.rpc("members_horizons");
+    if (error || !Array.isArray(data)) return null;
+    const out: Record<string, MemberHorizon> = {};
+    for (const r of data as any[]) if (r && typeof r.id === "string" && r.started_at && r.starts_on && r.ends_on) out[r.id] = { started_at: String(r.started_at), starts_on: String(r.starts_on).slice(0, 10), ends_on: String(r.ends_on).slice(0, 10) };
+    return out;
   } catch { return null; }
 }
 

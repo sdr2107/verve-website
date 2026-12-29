@@ -126,10 +126,18 @@ test("once Pro has ended, a person who keeps a horizon reads one line and is sho
   assert.match(plan, /if \(!HORIZON_PUBLIC\) return <p [^>]*data-horizon-kept>\{HORIZON_KEPT\}<\/p>;/, "in place of the locked plan's card");
 });
 
-test("/horizon: the five questions are for an account the programme is on for; anyone else reads that it is not open yet", () => {
+test("/horizon: the five questions are for an account the programme is on for; anyone else reads that it comes with the community", () => {
   const src = read("../src/pages/horizon.astro");
   assert.match(src, /\{!HORIZON_PUBLIC && \(\s*<header class="[^"]*" data-horizon-closed>/);
-  assert.match(src, />Horizon is not open yet\.<\/h1>/);
+  // the founder's mock of 29 December 2026, board 07: what Horizon is, one button to the community, one line for a member
+  const shut = src.slice(src.indexOf("data-horizon-closed"), src.indexOf("data-horizon-open"));
+  assert.match(shut, />Your week says where you are\. A horizon says where you want to be\.<\/h1>/);
+  assert.match(shut, />A date 12 weeks away, the numbers you want different by then, and your week by email every Monday\. You set every number\. Verve promises no result\.<\/p>/);
+  assert.match(shut, />Horizon comes with the community\.<\/h2>\s*<a href=\{COMMUNITY_URL\} target="_blank" rel="noopener" class="[^"]*">Join on Skool<\/a>\s*<p class="[^"]*">Already a member\? Open the link in your welcome email\.<\/p>/);
+  assert.match(shut, />Guidance on exercise, not medical advice\.<\/p>/);
+  assert.equal((shut.match(/<a /g) ?? []).length, 1, "one thing to press");
+  assert.doesNotMatch(src, /not open yet/);
+  assert.match(read("../src/data/community.ts"), /export const COMMUNITY_URL = "https:\/\/www\.skool\.com\/evidence-based-fitness-3586\/about";/);
   assert.match(src, /<header class="[^"]*" data-horizon-open hidden=\{!HORIZON_PUBLIC\}>/);
   assert.match(src, /<div class="[^"]*" data-horizon-open hidden=\{!HORIZON_PUBLIC\}>\s*<div id="questions"/, "the questions are served hidden");
   assert.match(src, /<LetterBox questions="#questions" third=\{HORIZON_PUBLIC\} \/>/, "the letter's box stays, without its third thing to do");
