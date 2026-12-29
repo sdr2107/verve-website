@@ -10,8 +10,8 @@
  *   Fitness test             ticked when a test is on file
  *   Your Horizon             ticked when a horizon is started; until then it carries the one button
  *
- * WHY THE SECOND ROW. The app sends nothing to the website until the member switches Backup on (Settings, Your data,
- * Backup). A member who had not done so set up a horizon, saw an empty page and nothing said why. This row says it,
+ * WHY THE SECOND ROW. The app sends nothing to the website until the member switches Backup on (Settings, then
+ * Backup; the group it sits in was renamed in the app on 2 December 2026, so no group is named). A member who had not done so set up a horizon, saw an empty page and nothing said why. This row says it,
  * and where the switch is.
  *
  * WHERE IT IS DRAWN (../../pages/my-health.astro). Straight after the press, as the page the press lands on, under
@@ -64,7 +64,7 @@ export type StartList = {
 export const START_HEADING = "Your Horizon set-up";
 export const START_BUTTON = "Set up Horizon";
 export const ROW_TITLES: Record<StartRowKey, string> = { on: "Horizon is on", sending: "Your app is sending", test: "Fitness test", horizon: "Your Horizon" };
-export const NOT_SENDING = "Nothing has arrived yet. In the Verve app: Settings, Your data, Backup. Switch it on.";
+export const NOT_SENDING = "Nothing has arrived yet. In the Verve app: Settings, then Backup. Switch it on.";
 export const SENDING_TICKS = "This ticks when your first day arrives.";
 export const HORIZON_ROW = "Questions, your starting figures, your target.";
 export const ALL_DONE = "Everything is in place.";

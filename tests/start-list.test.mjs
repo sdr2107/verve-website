@@ -28,7 +28,7 @@ test("straight after the press: Horizon is on is ticked, three are left, and eac
   assert.equal(l.lede, "Three things are left before your first Monday. Each one ticks itself.");
   assert.deepEqual([r.on.done, r.on.lines, r.on.button], [true, [], null]);
   // the Backup switch: where it is, and that the row ticks by itself
-  assert.deepEqual([r.sending.done, r.sending.lines, r.sending.button], [false, ["Nothing has arrived yet. In the Verve app: Settings, Your data, Backup. Switch it on.", "This ticks when your first day arrives."], null]);
+  assert.deepEqual([r.sending.done, r.sending.lines, r.sending.button], [false, ["Nothing has arrived yet. In the Verve app: Settings, then Backup. Switch it on.", "This ticks when your first day arrives."], null]);
   assert.equal(NOT_SENDING, r.sending.lines[0]); assert.equal(SENDING_TICKS, r.sending.lines[1]);
   assert.deepEqual([r.test.done, r.test.lines, r.test.button], [false, [testLine()], null]);
   // the one button of the list is on the last row
