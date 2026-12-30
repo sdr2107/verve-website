@@ -6,6 +6,8 @@ import {
   parseKeep, keepLine, keepRow, alreadyKept, keepCard, KEEP_METHOD, metsText,
   weeklyNote, MONDAY_EMAILS, isSettingsSection, SETTINGS_SECTIONS, ADMIN_SECTIONS, READER_SECTIONS, isAdminSection, settingsSectionOf,
 } from "../src/my-health/account.ts";
+import { WEB_TRIAL_OFFERED, PRO_VIA_THE_APP } from "../src/data/plans.ts";
+import { readFileSync } from "node:fs";
 
 const TODAY = new Date("2026-11-11T08:00:00Z");
 
@@ -22,16 +24,35 @@ test("the plan line says where Pro comes from, and reads Free when the server ca
   assert.equal(longDay("2027-01-03T00:00:00Z", TODAY), "3 January 2027", "another year is named");
 });
 
-test("a trial is offered, and so started, only on Free with the trial unspent", () => {
+// The founder, 29 December 2026, asked whether the website's "Start 14 days of Pro, no card" should go: "yes".
+test("the website's own trial is not offered while its switch is off: no button, and Keep it starts nothing", () => {
+  assert.equal(WEB_TRIAL_OFFERED, false);
+  const free = parsePlan({ plan: "free", through: null, until: null, trial: { available: true, ends_at: null } });
+  assert.equal(trialOffered(free), false, "the one account that was offered it");
+  assert.equal(trialOffered(null), false);
+  const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  // the two places that ask: the button in Settings, and "Keep it"
+  assert.match(src("src/my-health/views/Settings.tsx"), /\{trialOffered\(info\) && \(/);
+  assert.match(src("src/pages/my-health.astro"), /const trial = trialOffered\(info\) \? await startWebTrial\(supabase as any\) : null;/);
+  // the two public sentences that named it follow the same switch, and nothing is deleted
+  assert.match(src("src/pages/index.astro"), /\{WEB_TRIAL_OFFERED \? `14 days of Pro on the website, no card\. \$\{priceLine\}` : PRO_VIA_THE_APP\}/);
+  assert.match(src("src/components/FirstNumber.astro"), /a six-digit code arrives\.\{WEB_TRIAL_OFFERED && " 14 days of Pro on the website, no card\."\}/);
+  assert.match(src("src/my-health/views/Settings.tsx"), /Start 14 days of Pro, no card/);
+  assert.equal(PRO_VIA_THE_APP, "Pro bought in the Verve app works here too, on the same sign-in.");
+  // a number kept with no trial: the card says only that
+  assert.deepEqual(keepCard({ kept: true, mets: 8, trial: null, weekly: false }, TODAY), { title: "Your number is on your page.", lines: ["8.0 METs, on Fitness."], foot: null });
+});
+
+test("switched on, a trial is offered, and so started, only on Free with the trial unspent", () => {
   const free = parsePlan({ plan: "free", through: null, until: null, trial: { available: true, ends_at: null } });
   const used = parsePlan({ plan: "free", through: null, until: null, trial: { available: false, ends_at: "2026-10-01T00:00:00Z" } });
   const vip = parsePlan({ plan: "pro", through: "vip", until: null, trial: { available: true, ends_at: null } });
   const app = parsePlan({ plan: "pro", through: "app", until: null, trial: { available: true, ends_at: null } });
-  assert.equal(trialOffered(free), true);
-  assert.equal(trialOffered(used), false);
-  assert.equal(trialOffered(vip), false, "someone on the VIP list would spend their one trial for nothing");
-  assert.equal(trialOffered(app), false, "an app subscriber is Pro already");
-  assert.equal(trialOffered(null), false, "the server cannot say: nothing is started");
+  assert.equal(trialOffered(free, true), true);
+  assert.equal(trialOffered(used, true), false);
+  assert.equal(trialOffered(vip, true), false, "someone on the VIP list would spend their one trial for nothing");
+  assert.equal(trialOffered(app, true), false, "an app subscriber is Pro already");
+  assert.equal(trialOffered(null, true), false, "the server cannot say: nothing is started");
   assert.equal(trialStartedLine("2026-11-25T06:00:00Z", TODAY), "Pro on the website until 25 November. Nothing free is taken away when it ends.");
   assert.deepEqual(parseTrial({ started: false, reason: "used", status: "trialing", ends_at: "2026-11-20T00:00:00Z" }), { started: false, reason: "used", ends_at: "2026-11-20T00:00:00Z" });
   assert.equal(parseTrial({ message: "function not found" }), null);

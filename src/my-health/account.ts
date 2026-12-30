@@ -11,6 +11,8 @@
 
 // ── the plan ────────────────────────────────────────────────────────────────
 
+import { WEB_TRIAL_OFFERED } from "../data/plans.ts";
+
 export type PlanThrough = "vip" | "founding" | "trial" | "web" | "app";
 export type PlanInfo = {
   plan: "pro" | "free";
@@ -115,7 +117,7 @@ export function planRows(info: PlanInfo | null, today = new Date()): PlanRows {
  * app's subscription) would spend their one trial for nothing; and when the
  * server cannot say (null), nothing is started at all.
  */
-export const trialOffered = (info: PlanInfo | null): boolean => !!info && info.plan === "free" && info.trial.available;
+export const trialOffered = (info: PlanInfo | null, offered: boolean = WEB_TRIAL_OFFERED): boolean => offered && !!info && info.plan === "free" && info.trial.available;
 
 /** After the button: what the page says, from start_web_trial()'s answer. */
 export function trialStartedLine(endsAt: string | null, today = new Date()): string {

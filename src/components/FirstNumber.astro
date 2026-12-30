@@ -22,6 +22,7 @@
  * sign-in is. What happens after sign-in is My health's.
  */
 import { firstNumber, WALK_EXAMPLE, type FirstNumber } from "../data/first-number";
+import { WEB_TRIAL_OFFERED } from "../data/plans";
 import { tierFor, TIER_SOURCE_SHORT, TIER_LABELS, TIERS_MEN, TIERS_WOMEN } from "../data/fitness-tiers";
 
 /**
@@ -134,7 +135,7 @@ const seg = "min-h-10 flex-1 whitespace-nowrap rounded-[8px] px-1.5 text-[12.5px
         <input type="checkbox" data-fn-weekly class="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-accent)]" />
         <span>Email me my week on Mondays</span>
       </label>
-      <p class="text-[13px] leading-[1.5] text-accent-text">Next you sign in with your email; a six-digit code arrives. 14 days of Pro on the website, no card.</p>
+      <p class="text-[13px] leading-[1.5] text-accent-text">Next you sign in with your email; a six-digit code arrives.{WEB_TRIAL_OFFERED && " 14 days of Pro on the website, no card."}</p>
       <button type="button" data-fn-keep-go class="inline-flex min-h-12 items-center justify-center rounded-full bg-accent px-5 text-[15px] font-semibold text-canvas transition-colors hover:bg-accent-text">Keep it</button>
       <p class="text-[12.5px] leading-[1.5] text-text-2">What is kept: the test, the distance, your age, sex and weight, and the result. Nothing else.</p>
     </div>

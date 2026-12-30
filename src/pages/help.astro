@@ -28,7 +28,7 @@
 import Layout from "../layouts/Layout.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import Footer from "../components/Footer.astro";
-import { HELP_DOORS, HELP_EMAIL, HELP_VIEWS, WRITE_ID } from "../data/help";
+import { HELP_DOORS, HELP_DESCRIPTION, HELP_EMAIL, HELP_VIEWS, WRITE_ID } from "../data/help";
 
 const back = "inline-flex min-h-11 items-center self-start text-[14px] font-semibold text-accent-text hover:text-text";
 const go = "inline-flex min-h-9 items-center self-start text-[14px] font-semibold text-accent-text underline-offset-4 hover:underline";
@@ -37,7 +37,7 @@ const field = "w-full rounded-[10px] border border-border-strong bg-card px-4 py
 const label = "text-[14px] font-semibold text-text";
 ---
 
-<Layout title="Help · Verve" description="For the moment something is not working: a missing number, signing in, reports, sharing, plans and emails, your data. Six doors, short answers, and a way to write to us." cardType="summary">
+<Layout title="Help · Verve" description={HELP_DESCRIPTION} cardType="summary">
   <SiteHeader />
   <main id="helpmain" class="mx-auto flex w-full max-w-[880px] flex-col gap-12 px-4 pb-24 pt-14 sm:px-6">
 

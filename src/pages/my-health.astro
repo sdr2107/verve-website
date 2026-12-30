@@ -582,7 +582,7 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
               <h1 id="glancetitle" class="mt-2 text-[28px] font-extrabold leading-[1.05] tracking-[-0.03em] text-text-primary sm:text-4xl">People</h1>
               <p id="glancesub" class="mt-2 text-[13px] text-text-tertiary"></p>
             </div>
-            <p class="text-[12px] text-text-tertiary">People share with you at <span id="glanceaddr" class="font-mono text-[11px] text-text-secondary"></span></p>
+            <p id="glanceaddrline" class="text-[12px] text-text-tertiary">People share with you at <span id="glanceaddr" class="font-mono text-[11px] text-text-secondary"></span></p>
           </div>
           <div class="mt-5 overflow-x-auto rounded-2xl border border-ink/10 bg-ink/[0.03]">
             <table class="w-full min-w-[880px] text-[13px]">
@@ -1145,9 +1145,9 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
   import { mountSkoolPage } from "../my-health/views/SkoolCommunity.tsx";
   import { listReader } from "../my-health/list/api.ts";
   import { mountOfferPage, loadOffer, forgetOffer } from "../my-health/views/Offer.tsx";
-  import { adminOnly, settingsOpen, isTeam as isTeamSignal, testerState, accountTester, accountTeam, horizonDoor, horizonSettable, horizonRemembered, seenAs, setViewAs, guideShown, messagesShown as messagesTabOn, sharingOpen, horizonListOn, peopleOn } from "../my-health/state";
+  import { adminOnly, settingsOpen, isTeam as isTeamSignal, testerState, accountTester, accountTeam, horizonDoor, horizonSettable, horizonRemembered, seenAs, setViewAs, guideShown, messagesShown as messagesTabOn, sharingOpen, sharesHeld, horizonListOn, peopleOn } from "../my-health/state";
   import { readViewAs, seenFlags, viewAsFor, viewStrip, adminSwitch, VIEW_STRIP_SHOWN, type ViewAs } from "../my-health/horizon/preview.ts";
-  import { newHorizonLink } from "../my-health/horizon/member.ts";
+  import { newHorizonLink, holdsShare } from "../my-health/horizon/member.ts";
   import { planDoor } from "../data/plan-door.ts";
   import { recall, remember, forget as forgetKnown, accessFlags } from "../my-health/known";
   import { derived as derivedSignal, doc as docSignal, person as personSignal, people as peopleSignal, firstName as firstNameSignal, myRole as myRoleSignal, section as sectionSignal, setSection as setSectionState, sectionFor, latestRead as latestReadSignal, readOf, activeTab as activeTabSignal, searchQuery as searchQuerySignal, depthLocked as depthLockedSignal, depthWorking as depthWorkingSignal, actions, openLabs, space as spaceSignal, isClient } from "../my-health/state";
@@ -1241,6 +1241,12 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
   let docFor = "";   // the person id the document in hand (or in flight) is for; "" = the account's own
   let docReadAt = 0; // when a document was last read from the server (ms): a return to the tab reads again once this is old enough
   function invalidateDocument() { doc = null; docPromise = null; }
+  /**
+   * A document that lists a share, in either direction or waiting for an answer, keeps Messages and Sharing for the
+   * account while they are not offered to everyone (horizon/member.ts SHARING_FOR_EVERYONE, holdsShare). Kept for the
+   * visit: stopping the last share does not take the page away from under the person.
+   */
+  function sharesSeen<T extends Parameters<typeof holdsShare>[0]>(d: T): T { if (holdsShare(d)) sharesHeld.value = true; return d; }
   async function fetchDocument(personId: string | null): Promise<MyHealthDocument> {
     // the head start's request, when it was for this person and is unused
     const head = (window as any).__mh as { person: string; document: Promise<MyHealthDocument>; taken?: boolean } | undefined;
@@ -1275,15 +1281,15 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
   async function openDocument(personId: string): Promise<boolean> {
     docFor = personId;
     const kept = userId ? await readDocument(userId, personId, true) : null;
-    if (kept) { doc = kept; docPromise = Promise.resolve(kept); mark("cached"); return true; }
+    if (kept) { doc = sharesSeen(kept); docPromise = Promise.resolve(kept); mark("cached"); return true; }
     doc = null;
-    docPromise = fetchDocument(personId || null).then((d) => { if (docFor === personId) doc = d; return d; });
+    docPromise = fetchDocument(personId || null).then((d) => { if (docFor === personId) doc = d; return sharesSeen(d); });
     return false;
   }
   /** After a paint from the store: the fresh document, and a redraw only when it says something new. */
   async function revalidate(personId: string): Promise<void> {
     let fresh: MyHealthDocument;
-    try { fresh = await fetchDocument(personId || null); } catch { return; }
+    try { fresh = sharesSeen(await fetchDocument(personId || null)); } catch { return; }
     if ((person?.id ?? "") !== (fresh.person?.id ?? "")) return;   // moved on to someone else meanwhile
     mark("fresh");
     if (doc && sameDocument(fresh, doc)) return;
@@ -1312,7 +1318,7 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
     if (doc && docFor === want) return Promise.resolve(doc);
     if (!docPromise || docFor !== want) {
       docFor = want;
-      docPromise = fetchDocument(want || null).then((d) => { if (docFor === want) doc = d; return d; });
+      docPromise = fetchDocument(want || null).then((d) => { if (docFor === want) doc = d; return sharesSeen(d); });
     }
     return docPromise;
   }
@@ -3028,7 +3034,7 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
       people = []; person = null;
       signInView.show(null);
       // nobody is signed in: nothing is known, and the last account's answers do not carry over
-      planInfoReal.value = null; planAnswered.value = false; accountTester.value = false; accountTeam.value = false; horizonRemembered.value = false; testerState.value = "asking"; forgetTester();
+      planInfoReal.value = null; planAnswered.value = false; accountTester.value = false; accountTeam.value = false; horizonRemembered.value = false; sharesHeld.value = false; testerState.value = "asking"; forgetTester();
       dim("peoplewrap", true);
       appLink?.classList.remove("hidden"); signinLink?.classList.add("hidden");
       show("auth", true); show("home", false); showIf("signout", false); dim("whoami", true);
@@ -4729,15 +4735,19 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
     $("guidepointer").classList.toggle("hidden", !on);
     if (!on && activeTab === "guide") quietly(() => setTab("overview"));
   });
-  // Messages, the access entry and Settings › Sharing, for everyone but a founding member (29 November 2026, the founder:
-  // "messaging and sharing need to stay hidden"; horizon/member.ts MESSAGES_FOR_FOUNDING, SHARING_FOR_FOUNDING). The
-  // People heading goes with them when both are hidden. A switch of view moves the page off whatever has just gone.
+  // Messages, the access entry and Settings › Sharing: not for a founding member (29 November 2026, the founder:
+  // "messaging and sharing need to stay hidden"; horizon/member.ts MESSAGES_FOR_FOUNDING, SHARING_FOR_FOUNDING), and from
+  // 29 December 2026 for the team's own accounts and an account that already holds a share, nobody else
+  // (SHARING_FOR_EVERYONE). The People heading goes with them when both are hidden, and so do the group page's own two
+  // ways to ask for a share. A switch of view moves the page off whatever has just gone.
   effect(() => {
     const msgs = messagesTabOn.value, share = sharingOpen.value;
     $("messagestab").classList.toggle("hidden", !msgs);
     $("accesswrap").classList.toggle("hidden", !share);
     $("peoplehead").classList.toggle("lg:block", msgs || share);
     $("settingsnav").querySelector<HTMLElement>('[data-settings="sharing"]')?.classList.toggle("hidden", !share);
+    $("glanceask").classList.toggle("hidden", !share);
+    $("glanceaddrline").classList.toggle("hidden", !share);
     if (!share) closeAccess();
     if (!msgs && activeTab === "messages") quietly(() => setTab(horizonDoor.value ? "horizon" : "overview"));
     if (!share && activeTab === "settings" && settingsSection === "sharing") quietly(() => openSettings("profile"));

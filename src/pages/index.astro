@@ -39,7 +39,7 @@ import { COUNTS } from "../data/scienceTopics";
 import { BODY_MARKERS } from "../data/bodyMarkers";
 import { GET_APP_PATH, PRO_PAGES } from "../data/site";
 import { STORY, STORY_TITLE, STORY_LINE } from "../data/story";
-import { planOf, isPriced, priceText, PLANS_PAGE_PUBLIC, FREE_AND_PRO_PATH } from "../data/plans";
+import { planOf, isPriced, priceText, PLANS_PAGE_PUBLIC, FREE_AND_PRO_PATH, WEB_TRIAL_OFFERED, PRO_VIA_THE_APP } from "../data/plans";
 
 /** The name line and the one sentence, as board 11 sets them. The title and the cards for X and iMessage read the same. */
 const NAME_LINE = "Verve · Evidence-based fitness tracking";
@@ -224,7 +224,7 @@ const quiet = "inline-flex min-h-11 items-center text-[15px] font-semibold text-
       <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 rounded-2xl border border-accent-border bg-accent-fill px-6 py-7 sm:px-9 sm:py-8">
         <div class="flex flex-col gap-2">
           <p class="text-[21px] font-semibold leading-[1.25] tracking-[-0.015em] text-text-primary sm:text-[24px]">Free shows your numbers. Pro reads them.</p>
-          <p class="text-[15px] leading-[1.5] text-accent-text">14 days of Pro on the website, no card. {priceLine}</p>
+          <p class="text-[15px] leading-[1.5] text-accent-text">{WEB_TRIAL_OFFERED ? `14 days of Pro on the website, no card. ${priceLine}` : PRO_VIA_THE_APP}</p>
         </div>
         <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
           <a href="#find-your-number" class="inline-flex min-h-12 items-center justify-center rounded-full bg-accent px-6 text-[15px] font-semibold text-canvas transition-colors hover:bg-accent-text">Find your number</a>

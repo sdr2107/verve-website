@@ -1,6 +1,7 @@
 /**
  * Help: six doors, and the short answers behind each (canvas "Verve, Horizon as a programme", board 33;
- * asked for by the founder on 20 November 2026). The page is src/pages/help.astro; src/help/WIRING.md says how
+ * asked for by the founder on 20 November 2026). Five are shown from 29 December 2026: the door on sharing is left
+ * out while sharing is not offered to everyone (helpDoors, at the foot of this file). The page is src/pages/help.astro; src/help/WIRING.md says how
  * it hangs together.
  *
  * "How it works" answers what this is. Help answers why something is not working.
@@ -18,6 +19,7 @@
 
 import { PLANS_PAGE_PUBLIC, FREE_AND_PRO_PATH } from "./plans.ts";
 import { HORIZON_PUBLIC } from "./story.ts";
+import { SHARING_FOR_EVERYONE } from "../my-health/horizon/member.ts";
 
 /** Where the form's message is read. One address for the whole site (data/site.ts COMPANY.email). */
 export const HELP_EMAIL = "hello@verve-app.health";
@@ -52,7 +54,8 @@ const DATA: HelpLink = { label: "Open Data", href: `${MY}#settings-data` };
 const SIGN_IN: HelpLink = { label: "Open the sign-in card", href: MY };
 const WEARABLES: HelpLink = { label: "See what each wearable writes", href: "/how-it-works#wearables" };
 
-export const HELP_DOORS: HelpDoor[] = [
+/** Every door there is. The page shows HELP_DOORS below. */
+const HELP_DOORS_ALL: HelpDoor[] = [
   {
     id: "numbers",
     title: "A number is missing, or looks wrong",
@@ -209,6 +212,19 @@ export const HELP_DOORS: HelpDoor[] = [
     ],
   },
 ];
+
+/**
+ * The doors the page shows. "Sharing with a coach or a doctor" is left out while sharing is not offered to everyone
+ * (../my-health/horizon/member.ts SHARING_FOR_EVERYONE, off from 29 December 2026): its answers say "Open Sharing",
+ * and a new account has no such entry. Hidden, not deleted: the switch brings the door back.
+ */
+export const helpDoors = (sharingForEveryone: boolean): HelpDoor[] => (sharingForEveryone ? HELP_DOORS_ALL : HELP_DOORS_ALL.filter((d) => d.id !== "sharing"));
+export const HELP_DOORS: HelpDoor[] = helpDoors(SHARING_FOR_EVERYONE);
+/** The page's description for search engines and link previews: what its doors cover, and how many there are. */
+export const helpDescription = (sharingForEveryone: boolean): string => sharingForEveryone
+  ? "For the moment something is not working: a missing number, signing in, reports, sharing, plans and emails, your data. Six doors, short answers, and a way to write to us."
+  : "For the moment something is not working: a missing number, signing in, reports, plans and emails, your data. Five doors, short answers, and a way to write to us.";
+export const HELP_DESCRIPTION = helpDescription(SHARING_FOR_EVERYONE);
 
 /** A door by its address, or undefined. */
 export const doorOf = (id: string): HelpDoor | undefined => HELP_DOORS.find((d) => d.id === id);

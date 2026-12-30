@@ -32,6 +32,20 @@ export const PLANS_OPEN = true;
  * this public repository.
  */
 export const PLANS_PAGE_PUBLIC = false;
+/**
+ * Whether the website offers its own 14 days of Pro. Off from 29 December 2026 (the founder, asked whether the button
+ * "Start 14 days of Pro, no card" should go: "yes"). While it is off: Settings › Plan and billing draws no such button,
+ * "Keep it" puts the number on the page and starts no trial, and the landing page and the first-number box do not name
+ * it (my-health/account.ts trialOffered; pages/index.astro; components/FirstNumber.astro). A trial that is running
+ * keeps its end date and its two emails. The app's own trial, in the App Store and on Google Play, is another thing
+ * and is not touched.
+ *
+ * It hides the offer. The database's start_web_trial() is as it was, so this is not a refusal of a call made by hand.
+ * Nothing was deleted: true brings the offer back on every one of those surfaces.
+ */
+export const WEB_TRIAL_OFFERED: boolean = false;
+/** What the landing page says of Pro while the website has no trial and no price of its own: where Pro is bought. The trial's closing email says the same (METTracker supabase/functions/horizon/trial.ts). */
+export const PRO_VIA_THE_APP = "Pro bought in the Verve app works here too, on the same sign-in.";
 /** Where a public page sends someone who asks what is free and what is Pro while the plans page is hidden: the manual's own section. */
 export const FREE_AND_PRO_PATH = "/how-it-works#free-and-pro";
 export const PLANS_ENFORCED = false;

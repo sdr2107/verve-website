@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { HELP_DOORS, HELP_EMAIL, HELP_VIEWS, WRITE_ID, doorOf } from "../src/data/help.ts";
+import { HELP_DOORS, HELP_DESCRIPTION, HELP_EMAIL, HELP_VIEWS, WRITE_ID, doorOf, helpDoors, helpDescription } from "../src/data/help.ts";
+import { SHARING_FOR_EVERYONE } from "../src/my-health/horizon/member.ts";
 import { HELP_LIMITS, addedWords, browserWords, checkHelp, helpBody, isRelay, needsAddress, safePage } from "../src/help/form.ts";
 import { FOOTER_LINKS, HELP_PATH, NAV, COMPANY } from "../src/data/site.ts";
 import { SETTINGS_SECTIONS } from "../src/my-health/account.ts";
@@ -14,12 +15,25 @@ const all = HELP_DOORS.flatMap((d) => d.questions.map((x) => ({ door: d.id, ...x
 const myHealth = read("src/pages/my-health.astro");
 const help = read("src/pages/help.astro");
 
-test("six doors, in the board's order, and twenty-two questions behind them", () => {
-  assert.deepEqual(HELP_DOORS.map((d) => d.id), ["numbers", "signing-in", "reports", "sharing", "plan", "data"]);
-  assert.deepEqual(HELP_DOORS.map((d) => d.questions.length), [4, 4, 4, 3, 4, 3]);
-  assert.equal(all.length, 22);
-  assert.equal(new Set(all.map((x) => x.q)).size, 22, "no question is asked twice");
-  assert.deepEqual(HELP_VIEWS, ["help", "numbers", "signing-in", "reports", "sharing", "plan", "data", "write"]);
+// Sharing is not offered to everyone from 29 December 2026 (horizon/member.ts SHARING_FOR_EVERYONE), so its door is
+// left out of the page: a new account has no "Sharing" to open. The door and its three answers are still in the data.
+test("five doors, in the board's order, and nineteen questions behind them, while sharing is not offered to everyone", () => {
+  assert.equal(SHARING_FOR_EVERYONE, false);
+  assert.deepEqual(HELP_DOORS.map((d) => d.id), ["numbers", "signing-in", "reports", "plan", "data"]);
+  assert.deepEqual(HELP_DOORS.map((d) => d.questions.length), [4, 4, 4, 4, 3]);
+  assert.equal(all.length, 19);
+  assert.equal(new Set(all.map((x) => x.q)).size, 19, "no question is asked twice");
+  assert.deepEqual(HELP_VIEWS, ["help", "numbers", "signing-in", "reports", "plan", "data", "write"]);
+  assert.ok(all.every((x) => !/Sharing/.test(`${x.a} ${x.link.label}`) && !x.link.href.endsWith("#settings-sharing")), "no answer sends a person to an entry they do not have");
+  assert.equal(HELP_DESCRIPTION, helpDescription(false));
+  assert.match(HELP_DESCRIPTION, /Five doors/); assert.doesNotMatch(HELP_DESCRIPTION, /sharing/);
+  assert.match(help, /description=\{HELP_DESCRIPTION\}/);
+  // nothing deleted: the switch brings the sixth door back, in its place, with its three answers
+  const six = helpDoors(true);
+  assert.deepEqual(six.map((d) => d.id), ["numbers", "signing-in", "reports", "sharing", "plan", "data"]);
+  assert.deepEqual(six.map((d) => d.questions.length), [4, 4, 4, 3, 4, 3]);
+  assert.equal(six.find((d) => d.id === "sharing").questions[0].q, "How do I invite someone?");
+  assert.match(helpDescription(true), /sharing, plans and emails, your data\. Six doors/);
   assert.equal(doorOf("signing-in")?.title, "Signing in");
   assert.equal(doorOf("nowhere"), undefined);
   assert.ok(HELP_DOORS.every((d) => /^[a-z]+(-[a-z]+)*$/.test(d.id) && d.title && d.blurb.endsWith(".")));
