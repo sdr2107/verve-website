@@ -1,0 +1,305 @@
+---
+/**
+ * The sign-in card on the Horizon page (30 December 2026; the founder: "you can fold the sign in page inside of
+ * horizon", and of the card, "i do not want users to be confused"; his mock "Verve · Horizon on the landing
+ * page", boards 04 to 06; data/site.ts SIGN_IN_ON_HORIZON).
+ *
+ * SIGNED OUT it is the way in a member already knows from the app: Apple, Google, or email with a password or a
+ * code. There is NO "Create account": a new account is made in the app. Each way in opens its own account, so the
+ * card says to sign in the same way as in the app. One line is for a person who has just joined: their welcome
+ * email's link comes first.
+ *
+ * SIGNED IN it is one button. "Open my Horizon" for an account Horizon is on for. "Open My health" for any other,
+ * with three lines over it, because the site cannot tell a person who is not a member from a member who signed in
+ * another way than they do in the app. Until the database has answered, the button is "Open My health" alone.
+ * The answer is the page's (pages/horizon.astro, kept in lib/horizon-page.ts); the card asks nothing itself.
+ *
+ * WHAT IS DONE HERE AND WHAT IS NOT. Email with a password, the emailed code and a forgotten password are done on
+ * this card with the same calls and the same words as My health's own card (pages/my-health.astro). Apple and
+ * Google are links to My health, which starts them (its ?start=), so the bookkeeping for those two doors stays in
+ * one place and the return address is the one Supabase already allows. My health keeps its own sign-in card: a
+ * member's one-time link, the app and old bookmarks land there.
+ *
+ * Nothing typed here goes into an address. The page is told of a sign-in or a sign-out by an event on the
+ * document (lib/horizon-page.ts SESSION_EVENT), which the top bar hears too.
+ */
+import { SIGN_IN_CARD as C, SIGNED_IN_CARD as D } from "../data/horizon-words";
+import { ACCOUNT_PATH, HELP_PATH } from "../data/site";
+
+const eyebrow = "m-0 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-text-3";
+const second = "flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-[10px] border border-border-strong bg-card px-3.5 text-[15px] font-semibold text-text transition-colors hover:border-text-3 disabled:opacity-60";
+const primary = "flex min-h-12 w-full items-center justify-center rounded-[10px] bg-accent px-5 text-[15px] font-semibold text-canvas transition-opacity hover:opacity-90 disabled:opacity-60";
+const field = "min-h-[46px] w-full rounded-[10px] border border-border-strong bg-canvas px-3 text-[16px] text-text outline-none placeholder:text-text-3 focus:border-accent-border";
+const labelCls = "flex flex-col gap-[5px] text-[13px] font-medium text-text-2";
+const quiet = "text-[13px] font-semibold text-accent-text underline-offset-4 hover:underline";
+const rule = "flex items-center gap-3 text-[13px] text-text-3";
+---
+
+<section id="sign-in" class="flex scroll-mt-6 flex-col gap-3.5 rounded-[18px] border border-border bg-card p-6" data-horizon-signin data-account-path={ACCOUNT_PATH} aria-labelledby="hzhead">
+
+  <!-- signed out: the way in -->
+  <div class="flex flex-col gap-3.5" data-hz="out">
+    <div class="flex flex-col gap-[5px]">
+      <p class={eyebrow}>{C.eyebrow}</p>
+      <h2 id="hzhead" class="m-0 text-[22px] font-semibold leading-tight text-text">{C.head}</h2>
+      <p class="m-0 text-[14px] leading-normal text-text-2">{C.how}</p>
+    </div>
+    <div class="grid gap-2.5 sm:grid-cols-2">
+      <a href={`${ACCOUNT_PATH}/?start=apple`} class={second} data-hz-door="apple">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.7c-.02-2.3 1.88-3.4 1.96-3.45-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.83-.81-3.01-.79-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.87 2.31 1.15-.05 1.59-.75 2.98-.75 1.39 0 1.78.75 3 .72 1.24-.02 2.03-1.13 2.79-2.25.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.41-.93-2.43-3.72zM14.1 6.03c.63-.77 1.06-1.83.94-2.9-.91.04-2.02.61-2.67 1.38-.59.68-1.1 1.77-.96 2.82 1.02.08 2.06-.52 2.69-1.3z"/></svg>
+        Sign in with Apple
+      </a>
+      <a href={`${ACCOUNT_PATH}/?start=google`} class={second} data-hz-door="google">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3a7.2 7.2 0 0 1-10.8-3.8H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1A7.2 7.2 0 0 1 12 4.8z"/></svg>
+        Sign in with Google
+      </a>
+    </div>
+    <div class={rule}><i class="h-px flex-1 bg-border"></i>or with email<i class="h-px flex-1 bg-border"></i></div>
+    <form class="flex flex-col gap-3.5" data-hz-form novalidate>
+      <label class={labelCls}>Email
+        <input type="email" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" class={field} data-hz-email />
+      </label>
+      <div class={labelCls}>
+        <div class="flex items-baseline justify-between">
+          <label for="hzpassword">Password</label>
+          <button type="button" class={quiet} data-hz-forgot>Forgot password</button>
+        </div>
+        <input id="hzpassword" type="password" name="password" autocomplete="current-password" class={field} data-hz-password />
+      </div>
+      <button type="submit" class={primary} data-hz-submit>Sign in</button>
+    </form>
+    <div class={rule}><i class="h-px flex-1 bg-border"></i>or<i class="h-px flex-1 bg-border"></i></div>
+    <button type="button" class={second} data-hz-code>Email me a code</button>
+    <p class="m-0 text-[13px] leading-normal text-text-3">{C.justJoined}</p>
+  </div>
+
+  <!-- the code step: the email is out, the code is what is left (a sign-in code, or a password reset's) -->
+  <div class="flex flex-col gap-3.5" data-hz="code" hidden>
+    <div class="flex flex-col gap-[5px]">
+      <p class={eyebrow}>Check your email</p>
+      <h2 class="m-0 text-[22px] font-semibold leading-tight text-text" data-hz-codehead tabindex="-1">Enter the code from the email</h2>
+      <p class="m-0 text-[14px] leading-normal text-text-2" data-hz-codelead></p>
+    </div>
+    <form class="flex flex-col gap-3.5" data-hz-codeform novalidate>
+      <label for="hzcode" class="sr-only">The code from the email</label>
+      <input id="hzcode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" class:list={[field, "text-center font-mono text-[22px] font-semibold tracking-[0.25em]"]} data-hz-codeinput />
+      <button type="submit" class={primary} data-hz-verify>Sign in</button>
+    </form>
+    <div class="flex items-center justify-between gap-3">
+      <button type="button" class="text-[13px] font-medium text-text-3 enabled:hover:text-text" data-hz-resend disabled></button>
+      <button type="button" class={quiet} data-hz-back>Use a password instead</button>
+    </div>
+  </div>
+
+  <!-- a new password, after a reset code was checked -->
+  <div class="flex flex-col gap-3.5" data-hz="newpw" hidden>
+    <div class="flex flex-col gap-[5px]">
+      <p class={eyebrow}>Reset your password</p>
+      <h2 class="m-0 text-[22px] font-semibold leading-tight text-text" data-hz-newhead tabindex="-1">Choose a new password</h2>
+      <p class="m-0 text-[14px] leading-normal text-text-2">It works here and in the Verve app. Eight characters or more.</p>
+    </div>
+    <form class="flex flex-col gap-3.5" data-hz-newform novalidate>
+      <label class={labelCls}>New password
+        <input type="password" autocomplete="new-password" class={field} data-hz-new1 />
+      </label>
+      <label class={labelCls}>The same again
+        <input type="password" autocomplete="new-password" class={field} data-hz-new2 />
+      </label>
+      <button type="submit" class={primary} data-hz-save>Save the password</button>
+    </form>
+  </div>
+
+  <!-- signed in: one button -->
+  <div class="flex flex-col gap-3" data-hz="in" hidden>
+    <div class="flex flex-col gap-1">
+      <p class={eyebrow}>{D.eyebrow}</p>
+      <p class="m-0 text-[16px] font-semibold text-text [overflow-wrap:anywhere]" data-hz-who></p>
+    </div>
+    <div class="flex flex-col gap-1.5 text-[14px] leading-normal text-text-2" data-hz-noton hidden>
+      {D.notOn.map((line, i) => <p class:list={["m-0", i === 0 && "font-semibold text-text"]}>{line}</p>)}
+    </div>
+    <a href={`${ACCOUNT_PATH}/`} class={primary} data-hz-open data-member={D.member} data-other={D.other}>{D.other}</a>
+    <button type="button" class:list={[quiet, "min-h-7 self-start text-[14px]"]} data-hz-signout>Sign out</button>
+  </div>
+
+  <p class="m-0 text-[13.5px] leading-normal text-text" data-hz-msg role="status" aria-live="polite" hidden></p>
+  <a href={`${HELP_PATH}/#signing-in`} class:list={[quiet, "inline-flex min-h-7 items-center self-start text-[14px]"]} data-hz-help>Trouble signing in?</a>
+</section>
+
+<script>
+  import { supabase } from "../lib/supabase";
+  import { SESSION_EVENT, horizonMember, signedInButton } from "../lib/horizon-page";
+  import { clearDocuments } from "../my-health/store";
+  import { clearSetup } from "../my-health/horizon/setupCards.ts";
+  import { forgetAccess, forgetTester } from "../my-health/horizon/api.ts";
+  import { forget as forgetKnown } from "../my-health/known";
+
+  const card = document.querySelector<HTMLElement>("[data-horizon-signin]");
+  if (card) {
+    type Part = "out" | "code" | "newpw" | "in";
+    const q = <T extends HTMLElement>(sel: string) => card.querySelector<T>(sel)!;
+    const parts = [...card.querySelectorAll<HTMLElement>("[data-hz]")];
+    const msg = q<HTMLElement>("[data-hz-msg]");
+    const email = q<HTMLInputElement>("[data-hz-email]"), password = q<HTMLInputElement>("[data-hz-password]");
+    const codeInput = q<HTMLInputElement>("[data-hz-codeinput]"), resend = q<HTMLButtonElement>("[data-hz-resend]");
+    const open = q<HTMLAnchorElement>("[data-hz-open]"), notOn = q<HTMLElement>("[data-hz-noton]");
+    const accountPath = card.dataset.accountPath ?? "/my-health";
+    // the page's own line for a phone, "Already a member? Sign in": not said to a person who is signed in
+    const jump = document.querySelector<HTMLElement>("[data-hz-jump]");
+    const back = `${location.origin}${accountPath}/`;      // where an email's link lands: My health, as its own card sends it
+
+    let uid = "";
+    /** What the code proves: a sign-in, or a password reset. */
+    let codeMode: "signin" | "recovery" = "signin";
+    let codeEmail = "";
+    /** True from a reset code being checked until the new password is saved: the card stays on the new password. */
+    let recovering = false;
+    let timer: number | undefined;
+
+    const say = (text: string, bad = false) => {
+      msg.textContent = text; msg.hidden = !text;
+      msg.classList.toggle("text-concern", bad); msg.classList.toggle("text-text", !bad);
+    };
+    const showPart = (p: Part) => {
+      parts.forEach((el) => { el.hidden = el.dataset.hz !== p; });
+      q<HTMLElement>("[data-hz-help]").hidden = p === "in";
+      if (jump) jump.hidden = p === "in";
+    };
+    /** The same key My health keeps the door used last under (pages/my-health.astro LAST_DOOR). */
+    const rememberEmailDoor = () => { try { localStorage.setItem("verve:last-sign-in", "email"); localStorage.removeItem("verve:pending-sign-in"); } catch { /* private mode */ } };
+    /** The gate asks again and the top bar redraws its account entry. */
+    const tell = () => document.dispatchEvent(new Event(SESSION_EVENT));
+
+    /** Who is signed in on this browser, drawn: the way in for nobody, one button for somebody. */
+    async function who() {
+      let user: { id: string; email?: string } | null = null;
+      try { user = (await supabase.auth.getSession()).data.session?.user ?? null; } catch { /* no session can be read: signed out */ }
+      uid = user?.id ?? "";
+      if (recovering && user) { showPart("newpw"); return; }
+      if (!user) { showPart("out"); return; }
+      q<HTMLElement>("[data-hz-who]").textContent = user.email ?? "";
+      showPart("in");
+    }
+
+    // the one button, from the page's answer
+    horizonMember.watch((member) => {
+      const b = signedInButton(member, accountPath, { member: open.dataset.member ?? "", other: open.dataset.other ?? "" });
+      open.textContent = b.label; open.href = b.href; notOn.hidden = !b.notOn;
+    });
+
+    // ── email and password ──
+    q<HTMLFormElement>("[data-hz-form]").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const address = email.value.trim();
+      if (!address) { say("Type your email first.", true); email.focus(); return; }
+      if (!password.value) { say("Type your password, or use a code.", true); password.focus(); return; }
+      const btn = q<HTMLButtonElement>("[data-hz-submit]");
+      btn.disabled = true; say("Signing in…");
+      const { error } = await supabase.auth.signInWithPassword({ email: address, password: password.value });
+      btn.disabled = false;
+      if (error) { say(error.message, true); return; }
+      rememberEmailDoor(); password.value = ""; say("");
+      await who(); tell();
+    });
+
+    // ── the code: one email carries a code and a link. The code signs in the device it is typed on. ──
+    function countdown() {
+      if (timer) clearInterval(timer);
+      let left = 60;      // Supabase refuses a second email to the same address sooner
+      const tick = () => {
+        if (left > 0) { resend.disabled = true; resend.textContent = `Resend in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; left--; }
+        else { resend.disabled = false; resend.textContent = "Resend the code"; clearInterval(timer); timer = undefined; }
+      };
+      tick(); timer = window.setInterval(tick, 1000);
+    }
+    function enterCode(address: string, mode: "signin" | "recovery") {
+      codeEmail = address; codeMode = mode;
+      q<HTMLElement>("[data-hz-codehead]").textContent = mode === "recovery" ? "Reset your password" : "Enter the code from the email";
+      const lead = q<HTMLElement>("[data-hz-codelead]"), to = document.createElement("strong");
+      to.className = "font-semibold text-text"; to.textContent = address;
+      lead.replaceChildren(...(mode === "recovery"
+        ? ["We sent a code to ", to, ". Enter it here, then choose a new password. It expires in one hour."]
+        : ["Sent to ", to, ". It works on any device: read it on your phone, type it here. It expires in one hour."]));
+      q<HTMLElement>("[data-hz-verify]").textContent = mode === "recovery" ? "Check the code" : "Sign in";
+      q<HTMLElement>("[data-hz-back]").textContent = mode === "recovery" ? "Back" : "Use a password instead";
+      codeInput.value = ""; say(""); showPart("code"); codeInput.focus(); countdown();
+    }
+    function leaveCode() {
+      if (timer) { clearInterval(timer); timer = undefined; }
+      codeEmail = ""; codeMode = "signin"; say(""); showPart("out");
+    }
+    const sendCode = async (address: string): Promise<boolean> => {
+      const { error } = await supabase.auth.signInWithOtp({ email: address, options: { shouldCreateUser: false, emailRedirectTo: back } });
+      if (error) { say(error.message, true); return false; }
+      return true;
+    };
+    const sendReset = async (address: string): Promise<boolean> => {
+      const { error } = await supabase.auth.resetPasswordForEmail(address, { redirectTo: back });
+      if (error) { say(error.message, true); return false; }
+      return true;
+    };
+    q<HTMLButtonElement>("[data-hz-code]").addEventListener("click", async () => {
+      const address = email.value.trim();
+      if (!address) { say("Type your email above first.", true); email.focus(); return; }
+      say("Sending…");
+      if (await sendCode(address)) enterCode(address, "signin");
+    });
+    q<HTMLButtonElement>("[data-hz-forgot]").addEventListener("click", async () => {
+      const address = email.value.trim();
+      if (!address) { say("Type your email above first.", true); email.focus(); return; }
+      say("Sending…");
+      if (await sendReset(address)) enterCode(address, "recovery");
+    });
+    resend.addEventListener("click", async () => {
+      say("Sending again…");
+      if (await (codeMode === "recovery" ? sendReset(codeEmail) : sendCode(codeEmail))) { say("A new code is on its way."); countdown(); }
+    });
+    q<HTMLButtonElement>("[data-hz-back]").addEventListener("click", leaveCode);
+    codeInput.addEventListener("input", () => { codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 10); });
+    q<HTMLFormElement>("[data-hz-codeform]").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const token = codeInput.value.replace(/\D/g, "");
+      if (token.length < 6) { say("Type the whole code from the email.", true); return; }
+      const btn = q<HTMLButtonElement>("[data-hz-verify]");
+      btn.disabled = true; say("Checking…");
+      // a reset code signs in as it is checked; the flag keeps the new password in front until it is saved
+      recovering = codeMode === "recovery";
+      const { error } = await supabase.auth.verifyOtp({ email: codeEmail, token, type: recovering ? "recovery" : "email" });
+      btn.disabled = false;
+      // Supabase answers a wrong code and a stale one with the same message
+      if (error) { recovering = false; say("That code did not match, or has expired. Check it, or send a new one.", true); return; }
+      if (timer) { clearInterval(timer); timer = undefined; }
+      rememberEmailDoor(); say("");
+      if (recovering) { showPart("newpw"); q<HTMLInputElement>("[data-hz-new1]").focus(); return; }
+      await who(); tell();
+    });
+
+    // ── a new password, after a reset code ──
+    q<HTMLFormElement>("[data-hz-newform]").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const a = q<HTMLInputElement>("[data-hz-new1]"), b = q<HTMLInputElement>("[data-hz-new2]");
+      if (a.value.length < 8) { say("Eight characters or more.", true); return; }
+      if (a.value !== b.value) { say("The two passwords do not match.", true); return; }
+      const btn = q<HTMLButtonElement>("[data-hz-save]");
+      btn.disabled = true; say("Saving…");
+      const { error } = await supabase.auth.updateUser({ password: a.value });
+      btn.disabled = false;
+      if (error) { say(error.message, true); return; }
+      recovering = false; a.value = ""; b.value = "";
+      await who(); tell();
+      say("Saved. This password now works in the app and here.");
+    });
+
+    // ── sign out: what My health clears with a session (its signOut), then the session ──
+    q<HTMLButtonElement>("[data-hz-signout]").addEventListener("click", async () => {
+      const id = uid;
+      if (id) { try { await clearDocuments(id); } catch { /* nothing was kept */ } }
+      clearSetup(); forgetAccess(); forgetTester(); if (id) forgetKnown(id);
+      try { await supabase.auth.signOut(); } catch { /* the session is gone from this browser either way */ }
+      horizonMember.set(null); say("");
+      await who(); tell();
+    });
+
+    void who();
+  }
+</script>

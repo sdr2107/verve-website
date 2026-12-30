@@ -10,6 +10,10 @@
  *   until the visitor puts in their own;
  *   what the studies found, three figures, each with its source, in the
  *   studies' own terms;
+ *   Horizon, one band (30 December 2026, the founder's mock "Verve · Horizon
+ *   on the landing page"; components/HorizonBand.astro, data/site.ts
+ *   LANDING_HORIZON_BAND): what it is, his three pillars, one button to the
+ *   Horizon page, and a sample of a member's week;
  *   what Verve reads: the four tabs as four dark frames, the product as it
  *   is, inside the light page;
  *   every threshold named, with one marker's bands as the proof;
@@ -35,9 +39,10 @@ import SiteHeader from "../components/SiteHeader.astro";
 import Footer from "../components/Footer.astro";
 import FirstNumber from "../components/FirstNumber.astro";
 import LandingGlimpses from "../components/LandingGlimpses.astro";
+import HorizonBand from "../components/HorizonBand.astro";
 import { COUNTS } from "../data/scienceTopics";
 import { BODY_MARKERS } from "../data/bodyMarkers";
-import { GET_APP_PATH, PRO_PAGES } from "../data/site";
+import { GET_APP_PATH, PRO_PAGES, HORIZON_PAGE_LINKED, LANDING_HORIZON_BAND } from "../data/site";
 import { STORY, STORY_TITLE, STORY_LINE } from "../data/story";
 import { planOf, isPriced, priceText, PLANS_PAGE_PUBLIC, FREE_AND_PRO_PATH, WEB_TRIAL_OFFERED, PRO_VIA_THE_APP } from "../data/plans";
 
@@ -80,6 +85,9 @@ const apoSource = apoB.citation.split(". ")[0];
 
 const pro = planOf("pro");
 const priceLine = isPriced(pro) ? `Then ${priceText(pro, "monthly", pro.monthly.usd != null ? "usd" : "inr")} a month.` : "Price to be set.";
+
+/** The Horizon band is drawn only while the Horizon page it leads to is linked. */
+const horizonBand = LANDING_HORIZON_BAND && HORIZON_PAGE_LINKED;
 
 const h2 = "text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] text-text-primary sm:text-[34px]";
 const eyebrow = "font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-text-3";
@@ -129,8 +137,11 @@ const quiet = "inline-flex min-h-11 items-center text-[15px] font-semibold text-
     </div>
   </section>
 
+  <!-- ── Horizon: what it is, three pillars, one button, and a sample of a member's week ── -->
+  {horizonBand && <HorizonBand />}
+
   <!-- ── What Verve reads: the four tabs, shown as they are ── -->
-  <section class="px-6 py-14 sm:px-10 lg:py-16">
+  <section class:list={["px-6 py-14 sm:px-10 lg:py-16", horizonBand && "border-t border-border"]}>
     <div class="mx-auto flex max-w-6xl flex-col gap-8">
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div class="flex flex-col gap-2.5">

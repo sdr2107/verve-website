@@ -1,0 +1,45 @@
+/**
+ * What the Horizon page knows of the person looking at it, held once and read by two scripts: the page's gate
+ * (pages/horizon.astro), which asks the database, and the sign-in card (components/HorizonSignIn.astro), which
+ * draws its one button from the answer. A module of its own so the two share one value whichever runs first.
+ *
+ * Pure: no browser, no request. tests/horizon-on-landing.test.mjs.
+ */
+
+export type Cell<T> = {
+  get(): T;
+  /** Keep a value and tell everyone watching. */
+  set(next: T): void;
+  /** Called at once with what is held, then on every change. */
+  watch(fn: (value: T) => void): void;
+};
+
+export function cell<T>(initial: T): Cell<T> {
+  let value = initial;
+  const watching = new Set<(value: T) => void>();
+  return {
+    get: () => value,
+    set(next) { value = next; watching.forEach((fn) => fn(next)); },
+    watch(fn) { watching.add(fn); fn(value); },
+  };
+}
+
+/**
+ * true: Horizon is on for the signed-in account. false: it is not. null: not known, which is a person who is
+ * signed out, an answer that has not come yet, or an ask that failed.
+ */
+export const horizonMember: Cell<boolean | null> = cell<boolean | null>(null);
+
+/** The event the card sends on the document after it signs a person in or out: the gate asks again, the top bar redraws its account entry. */
+export const SESSION_EVENT = "verve:session";
+
+/**
+ * What the card's one button says and where it leads, from the answer. A member opens their Horizon; anyone else,
+ * and anyone the site does not know about yet, opens My health. Only a plain "no" shows the lines that say Horizon
+ * is not on for this account.
+ */
+export function signedInButton(member: boolean | null, accountPath: string, words: { member: string; other: string }): { label: string; href: string; notOn: boolean } {
+  return member === true
+    ? { label: words.member, href: `${accountPath}/#horizon`, notOn: false }
+    : { label: words.other, href: `${accountPath}/`, notOn: member === false };
+}

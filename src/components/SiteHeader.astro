@@ -25,6 +25,12 @@
  * behind a menu icon: a hidden menu is the one place a first-time visitor
  * will not look for the science.
  *
+ * Since 30 December 2026 (the founder's mock "Verve · Horizon on the landing page"; data/site.ts
+ * SIGN_IN_ON_HORIZON and HEADER_JOIN): sign in lives on the Horizon page, so the account entry is drawn only
+ * for a person this browser has a session for, as "My health"; a stranger reads no "Sign in" here. The bar ends
+ * with one outlined button, "Join my Skool community", which opens the community's About page on Skool in a new
+ * tab. On a phone that button sits beside the name, and "My health" joins the row of places under it.
+ *
  * My health passes `bare` (data/site.ts MY_HEALTH_HEADER_PLAIN, since 29 November 2026, the founder's word:
  * "let that stay on the main page - nothing on top of horizon page"): the bar then holds the mark and the name
  * only, the way back to the main site. No places, no account entry (My health asks for it with ?.), on a
@@ -36,7 +42,8 @@
  * topic's place in its subject, which is what a reader mid-way through a
  * subject needs from the top of the screen.
  */
-import { NAV, GET_APP_PATH, ACCOUNT_PATH, HEADER_GET_APP, type NavKey } from "../data/site";
+import { NAV, GET_APP_PATH, ACCOUNT_PATH, HEADER_GET_APP, HEADER_JOIN, JOIN_LABEL, SIGN_IN_ON_HORIZON, type NavKey } from "../data/site";
+import { COMMUNITY_URL } from "../data/community";
 import { SUPABASE_URL } from "../lib/supabase";
 
 interface Crumb {
@@ -79,7 +86,7 @@ const sessionKey = `sb-${SUPABASE_URL.replace("https://", "").split(".")[0]}-aut
           <span class="text-[18px] font-semibold tracking-[-0.01em] text-text-primary">Verve</span>
         </a>
         {crumb.map((c) => (
-          <span class="hidden min-w-0 items-center gap-2.5 md:flex">
+          <span class:list={["hidden min-w-0 items-center gap-2.5 md:flex", c.href && "shrink-0"]}>
             <span class="text-text-4" aria-hidden="true">/</span>
             {c.href ? (
               <a href={c.href} class="truncate text-text-secondary transition-colors hover:text-text-primary">
@@ -102,8 +109,8 @@ const sessionKey = `sb-${SUPABASE_URL.replace("https://", "").split(".")[0]}-aut
         </a>
       )}
 
-      <div class="flex shrink-0 items-center gap-3 md:gap-7">
-        {!bare && (<nav class="hidden items-center gap-7 md:flex" aria-label="Site">
+      <div class="flex shrink-0 items-center gap-3 md:gap-5 lg:gap-7">
+        {!bare && (<nav class="hidden items-center gap-5 md:flex lg:gap-7" aria-label="Site">
           {links.map((l) => (
             <a
               href={l.href}
@@ -122,10 +129,26 @@ const sessionKey = `sb-${SUPABASE_URL.replace("https://", "").split(".")[0]}-aut
           aria-current={current === "my-health" ? "page" : undefined}
           class:list={[
             "vrv-nav-item gap-2 whitespace-nowrap text-[14.5px] font-medium text-text-primary transition-colors hover:text-accent-text",
-            back && "max-md:hidden",
+            (back || SIGN_IN_ON_HORIZON) && "max-md:hidden",
+            SIGN_IN_ON_HORIZON && "hidden",
           ]}
-        ><span data-account-initial class="hidden h-7 w-7 items-center justify-center rounded-full bg-accent-fill font-mono text-[12px] font-semibold text-accent-text" aria-hidden="true"></span><span data-account-label>Sign in</span></a>)}
+        ><span data-account-initial class="hidden h-7 w-7 items-center justify-center rounded-full bg-accent-fill font-mono text-[12px] font-semibold text-accent-text max-lg:!hidden" aria-hidden="true"></span><span data-account-label>{SIGN_IN_ON_HORIZON ? "My health" : "Sign in"}</span></a>)}
         <slot name="extra" />
+        {!bare && HEADER_JOIN && (
+          <a
+            href={COMMUNITY_URL}
+            target="_blank"
+            rel="noopener"
+            data-nav="join"
+            class:list={[
+              "vrv-nav-item whitespace-nowrap rounded-full border-[1.5px] border-accent px-[13px] text-[13.5px] font-semibold text-accent-text transition-colors hover:bg-accent-fill lg:px-4 lg:text-[14.5px]",
+              back && "max-md:hidden",
+              crumb.length > 0 && "md:max-lg:hidden",
+            ]}
+          >
+            {JOIN_LABEL}
+          </a>
+        )}
         {HEADER_GET_APP && (
           <a
             href={GET_APP_PATH}
@@ -158,6 +181,15 @@ const sessionKey = `sb-${SUPABASE_URL.replace("https://", "").split(".")[0]}-aut
             {l.label}
           </a>
         ))}
+        {SIGN_IN_ON_HORIZON && (
+          <a
+            href={ACCOUNT_PATH}
+            data-account
+            data-account-phone
+            aria-current={current === "my-health" ? "page" : undefined}
+            class:list={["vrv-nav-phone hidden text-[13.5px] font-medium transition-colors hover:text-text-primary", link("my-health")]}
+          ><span data-account-label>My health</span></a>
+        )}
       </nav>
     )}
   </div>
@@ -168,11 +200,14 @@ const sessionKey = `sb-${SUPABASE_URL.replace("https://", "").split(".")[0]}-aut
      utility. My health hides them by adding `hidden`, and a utility must be able to win over this. */
   @layer components {
     .vrv-nav-item { display: inline-flex; align-items: center; min-height: 2.75rem; }
+    /* "My health" in the phone's row of places: shown by the script below taking `hidden` away */
+    .vrv-nav-phone { display: inline-flex; align-items: center; min-height: 2.25rem; }
   }
 </style>
 
-<!-- Who is this? Read from the device, before the bar paints, with no request: a kept session means "My health". -->
-<script is:inline define:vars={{ sessionKey }}>
+<!-- Who is this? Read from the device, before the bar paints, with no request: a kept session means "My health".
+     While sign in lives on the Horizon page (onHorizon), a stranger is shown no entry at all. -->
+<script is:inline define:vars={{ sessionKey, onHorizon: SIGN_IN_ON_HORIZON }}>
   (function () {
     function name() {
       var signed = false, initial = "";
@@ -191,6 +226,7 @@ const sessionKey = `sb-${SUPABASE_URL.replace("https://", "").split(".")[0]}-aut
         var label = entries[i].querySelector("[data-account-label]");
         var dot = entries[i].querySelector("[data-account-initial]");
         if (label) label.textContent = signed ? "My health" : "Sign in";
+        if (onHorizon) entries[i].classList.toggle("hidden", !signed);
         if (dot) {
           dot.textContent = initial;
           dot.classList.toggle("hidden", !initial);
@@ -200,6 +236,8 @@ const sessionKey = `sb-${SUPABASE_URL.replace("https://", "").split(".")[0]}-aut
     }
     name();
     document.addEventListener("astro:page-load", name);
+    // the Horizon page's card signed someone in or out (lib/horizon-page.ts SESSION_EVENT)
+    document.addEventListener("verve:session", name);
   })();
 </script>
 

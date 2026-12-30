@@ -111,6 +111,29 @@ export const HORIZON_PAGE_LINKED = true;
 export const HORIZON_PAGE_PATH = "/horizon";
 
 /**
+ * Three switches of 30 December 2026, the founder's mock "Verve · Horizon on the landing page" (six boards; his
+ * words: "please build this first. We had decided to fold the sign in to the horizon tab as per the mock"). Each
+ * hides or shows one thing and deletes nothing.
+ *
+ * SIGN_IN_ON_HORIZON  "you can fold the sign in page inside of horizon": the Horizon page carries the sign-in card
+ *                     (components/HorizonSignIn.astro), and the top bar no longer says "Sign in" to a stranger. A
+ *                     person this browser has a session for still reads "My health" there. My health keeps its own
+ *                     sign-in card at its address: a member's link, the app and old bookmarks land on it. false:
+ *                     "Sign in" is back in the bar and the Horizon page is the one column it was.
+ * HEADER_JOIN         "i want 'Join my Skool community' as the fourth tab on the top right of website - clicking on
+ *                     that should take the user directly to about my page of skool": the outlined button at the end
+ *                     of the bar, to ../data/community.ts COMMUNITY_URL in a new tab. false: no button.
+ * LANDING_HORIZON_BAND "lets show the horizon on the website landing page": the band third on the landing page,
+ *                     straight after what the studies found (components/HorizonBand.astro). It is drawn only while
+ *                     the Horizon page is linked (HORIZON_PAGE_LINKED). false: the landing page as it was.
+ */
+export const SIGN_IN_ON_HORIZON: boolean = true;
+export const HEADER_JOIN: boolean = true;
+export const LANDING_HORIZON_BAND: boolean = true;
+/** The words on every button that leads to the community's About page on Skool. */
+export const JOIN_LABEL = "Join my Skool community";
+
+/**
  * The top bar: three places, then the way in and the app (11 November 2026,
  * the canvas "Verve on the web, rethought", board 05). Start here is the
  * landing page now; Videos sit inside Science and How it works; My health

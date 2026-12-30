@@ -26,6 +26,14 @@
  * The answers are sent nowhere. They are kept in this browser (localStorage "verve-way-in") and read by the
  * horizon's set-up after sign-in, which keeps them above the numbers and then clears them here.
  *
+ * SIGN IN IS ON THIS PAGE (30 December 2026, the founder: "you can fold the sign in page inside of horizon"; his
+ * mock "Verve · Horizon on the landing page", boards 04 to 06; ../data/site.ts SIGN_IN_ON_HORIZON). On a desktop
+ * the page is two columns: on the left what Horizon is, how to get it and the letter's box; on the right the
+ * sign-in card (../components/HorizonSignIn.astro), which is one button once a person is signed in. On a phone it
+ * is one column in the mock's order: the words, a line that jumps to the card, how to get it, the card, the
+ * letter's box. The button to the community reads "Join my Skool community", as the top bar's does. With the
+ * switch off the page is the one column it was, with its line for a member under the button.
+ *
  * The one thing that leaves the page is an address, if the reader gives one: the box near the top
  * (../components/LetterBox.astro; board 27, 19 November 2026) writes it to the letter's list and sends the first
  * letter. A post's link may carry a word (?from=clip-12), kept with the address to say which post brought it.
@@ -34,46 +42,61 @@ import Layout from "../layouts/Layout.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import Footer from "../components/Footer.astro";
 import { AIMS, BARRIERS } from "../data/programme.ts";
-import { ACCOUNT_PATH, GET_APP_PATH, HORIZON_PAGE_LINKED } from "../data/site.ts";
+import { ACCOUNT_PATH, GET_APP_PATH, HORIZON_PAGE_LINKED, JOIN_LABEL, SIGN_IN_ON_HORIZON } from "../data/site.ts";
+import { HORIZON_HEAD, HORIZON_LEDE, SIGN_IN_CARD } from "../data/horizon-words.ts";
+import HorizonSignIn from "../components/HorizonSignIn.astro";
 import { COMMUNITY_URL } from "../data/community.ts";
 import LetterBox from "../components/LetterBox.astro";
 import { HORIZON_PUBLIC } from "../data/story.ts";
 
 const chip = "inline-flex min-h-10 items-center rounded-full border border-border-strong bg-alt px-4 text-[14px] font-medium text-text transition-colors hover:border-accent-border aria-pressed:border-accent-border aria-pressed:bg-accent-fill aria-pressed:text-accent-text";
 const section = "flex flex-col gap-3 border-t border-border pt-7";
+/** With the card: two columns on a desktop, the words and how to get it beside the card, the letter's box under them. */
+const top = SIGN_IN_ON_HORIZON
+  ? "flex flex-col gap-7 max-lg:mx-auto max-lg:w-full max-lg:max-w-[760px] lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-16 lg:gap-y-5"
+  : "mx-auto flex w-full max-w-[760px] flex-col gap-7";
+const below = SIGN_IN_ON_HORIZON ? "max-lg:mx-auto max-lg:w-full max-lg:max-w-[760px] lg:max-w-[760px]" : "mx-auto w-full max-w-[760px]";
+const h1 = "m-0 text-[32px] font-semibold leading-[1.12] tracking-[-0.02em] text-text sm:text-[38px]";
 const num = "inline-flex h-7 w-7 items-center justify-center rounded-full border border-accent-border bg-accent-fill font-mono text-[12px] font-semibold text-accent-text";
 ---
 
 <Layout title={HORIZON_PUBLIC ? "Where do you want to be in three months? · Verve" : "Horizon · Verve"} description={HORIZON_PUBLIC ? "Five questions that end in a three-month horizon: your own numbers, a week worked out from them, and a check-in every Monday." : "Horizon comes with the Verve community on Skool: a date 12 weeks away, your own numbers, and your week by email every Monday."} cardType="summary" noindex={!HORIZON_PAGE_LINKED}>
   <SiteHeader current={HORIZON_PAGE_LINKED ? "horizon" : undefined} />
-  <main class="mx-auto flex w-full max-w-[760px] flex-col gap-7 px-4 pb-24 pt-12 sm:px-6" data-way-in>
+  <main class:list={["mx-auto flex w-full flex-col gap-7 pb-24 pt-12", SIGN_IN_ON_HORIZON ? "max-w-6xl px-4 sm:px-6 lg:px-10" : "max-w-[760px] px-4 sm:px-6"]} data-way-in>
+    <div class={top} data-horizon-top>
     {!HORIZON_PUBLIC && (
-      <header class="flex flex-col gap-5" data-horizon-closed>
+      <header class="flex flex-col gap-5 lg:col-start-1 lg:row-start-1" data-horizon-closed>
         <div class="flex flex-col gap-3">
           <p class="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-text-3">Horizon</p>
-          <h1 class="m-0 text-[32px] font-semibold leading-[1.12] tracking-[-0.02em] text-text sm:text-[38px]">Your week says where you are. A horizon says where you want to be.</h1>
-          <p class="m-0 text-[16px] leading-relaxed text-text-2">A date 12 weeks away, the numbers you want different by then, and your week by email every Monday. You set every number. Verve promises no result.</p>
+          <h1 class={h1}>{HORIZON_HEAD}</h1>
+          <p class="m-0 text-[16px] leading-relaxed text-text-2">{HORIZON_LEDE}</p>
+          {SIGN_IN_ON_HORIZON && <a href="#sign-in" class="inline-flex min-h-11 items-center self-start text-[15px] font-semibold text-accent-text underline-offset-4 hover:underline lg:hidden" data-hz-jump>{SIGN_IN_CARD.jump}</a>}
         </div>
         <div class="flex flex-col items-start gap-3 rounded-[16px] border border-border bg-card p-6" data-horizon-community>
           <p class="m-0 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-text-3">How to get it</p>
           <h2 class="m-0 text-[22px] font-semibold leading-tight text-text">Horizon comes with the community.</h2>
           <p class="m-0 text-[15px] leading-relaxed text-text-2">Lead a healthy lifestyle, on Skool. For 12 weeks we train, learn and have fun together. You measure yourself at the start, follow your own plan, and test again at week 12.</p>
-          <a href={COMMUNITY_URL} target="_blank" rel="noopener" class="inline-flex min-h-11 items-center rounded-[10px] bg-accent px-5 text-[15px] font-semibold text-canvas transition-opacity hover:opacity-90">Join on Skool</a>
-          <p class="m-0 text-[14px] leading-relaxed text-text-2">Already a member? Open the link in your welcome email.</p>
+          <a href={COMMUNITY_URL} target="_blank" rel="noopener" class="inline-flex min-h-12 items-center rounded-[10px] bg-accent px-5 text-[15px] font-semibold text-canvas transition-opacity hover:opacity-90">{JOIN_LABEL}</a>
+          {!SIGN_IN_ON_HORIZON && <p class="m-0 text-[14px] leading-relaxed text-text-2">Already a member? Open the link in your welcome email.</p>}
         </div>
-        <p class="m-0 text-[13px] leading-relaxed text-text-3">Guidance on exercise, not medical advice.</p>
       </header>
     )}
-    <header class="flex flex-col gap-3" data-horizon-open hidden={!HORIZON_PUBLIC}>
+    <header class="flex flex-col gap-3 lg:col-start-1 lg:row-start-1" data-horizon-open hidden={!HORIZON_PUBLIC}>
       <p class="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-text-3">Horizon</p>
-      <h1 class="m-0 text-[32px] font-semibold leading-[1.12] tracking-[-0.02em] text-text sm:text-[38px]">Your week says where you are. A horizon says where you want to be.</h1>
+      <h1 class={h1}>{HORIZON_HEAD}</h1>
       <p class="m-0 text-[16px] leading-relaxed text-text-2">A date, the numbers you want different by then, and the week that gets you there. You set every number. Verve promises no result.</p>
     </header>
 
-    <LetterBox questions="#questions" third={HORIZON_PUBLIC} />
-    <p class="m-0 -mt-3 text-[13px] leading-relaxed text-text-3">Or start without leaving an address: <a href="/#find-your-number" class="font-semibold text-accent-text hover:text-text">take the walk test</a> · <a href={GET_APP_PATH} target="_blank" rel="noopener" class="font-semibold text-accent-text hover:text-text">get the app</a></p>
+    {SIGN_IN_ON_HORIZON && <div class="lg:col-start-2 lg:row-span-2 lg:row-start-1"><HorizonSignIn /></div>}
 
-    <div class="flex flex-col gap-7" data-horizon-open hidden={!HORIZON_PUBLIC}>
+    <div class="flex flex-col gap-5 lg:col-start-1 lg:row-start-2">
+      {!HORIZON_PUBLIC && <p class="m-0 text-[13px] leading-relaxed text-text-3" data-horizon-closed>Guidance on exercise, not medical advice.</p>}
+      <LetterBox questions="#questions" third={HORIZON_PUBLIC} />
+      <p class="m-0 -mt-2 text-[13px] leading-relaxed text-text-3">Or start without leaving an address: <a href="/#find-your-number" class="font-semibold text-accent-text hover:text-text">take the walk test</a> · <a href={GET_APP_PATH} target="_blank" rel="noopener" class="font-semibold text-accent-text hover:text-text">get the app</a></p>
+    </div>
+    </div>
+
+    <div class:list={["flex flex-col gap-7", below]} data-horizon-open hidden={!HORIZON_PUBLIC}>
     <div id="questions" class="flex scroll-mt-6 flex-col gap-2 border-t border-border pt-7">
       <h2 class="m-0 text-[24px] font-semibold leading-tight tracking-[-0.01em] text-text">Where do you want to be in three months?</h2>
       <p class="m-0 text-[15px] leading-relaxed text-text-2">Five questions. They end in a horizon: a date, the numbers you want by then, and the week that gets you there.</p>
@@ -145,8 +168,10 @@ const num = "inline-flex h-7 w-7 items-center justify-center rounded-full border
   // was served, "Horizon comes with the community." The answer is the database's; what the last visit learned shows at once.
   import { supabase } from "../lib/supabase";
   import { accessAnswer } from "../my-health/horizon/api.ts";
+  import { forgetTester } from "../my-health/horizon/api.ts";   // a line of its own: tests/horizon-door.test.mjs pins the one above
   import { accessFlags, recall, remember } from "../my-health/known.ts";
   import { readViewAs, seenFlags, viewAsFor } from "../my-health/horizon/preview.ts";
+  import { SESSION_EVENT, horizonMember } from "../lib/horizon-page";
   const closedParts = [...document.querySelectorAll<HTMLElement>("[data-horizon-closed]")];
   if (closedParts.length) {
     const openParts = [...document.querySelectorAll<HTMLElement>("[data-horizon-open]")];
@@ -160,18 +185,24 @@ const num = "inline-flex h-7 w-7 items-center justify-center rounded-full border
     };
     // as the page is drawn for this account: one of the team's own in a preview reads what that person would (preview.ts)
     const on = (flags: { tester: boolean; team: boolean }) => seenFlags(flags, viewAsFor(readViewAs(), flags.team)).tester;
-    (async () => {
+    // the sign-in card draws its one button from the same answer (../lib/horizon-page.ts, ../components/HorizonSignIn.astro)
+    const drawn = (yes: boolean) => { show(yes); horizonMember.set(yes); };
+    const gate = async () => {
       let uid = "";
       try { uid = (await supabase.auth.getSession()).data.session?.user.id ?? ""; } catch { /* signed out */ }
       if (!uid) return;                                   // signed out: the page stays closed
       const known = recall(uid);
-      if (known.tester === true) show(on({ tester: true, team: known.team === true }));   // what the last visit learned, at once
+      if (known.tester === true) drawn(on({ tester: true, team: known.team === true }));   // what the last visit learned, at once
       const answer = await accessAnswer(supabase, uid);
       if (answer == null) return;                         // could not be asked: what is on the screen stays
       const flags = accessFlags(answer);
       remember(uid, flags);
-      show(on(flags));
-    })();
+      drawn(on(flags));
+    };
+    void gate();
+    // the card signed someone in or out on this page: closed again until the database has answered for whoever is here
+    // now. The last answer is put away first (api.ts keeps one for the page), so the same account is asked about again.
+    document.addEventListener(SESSION_EVENT, () => { forgetTester(); show(false); horizonMember.set(null); void gate(); });
   }
 </script>
 
