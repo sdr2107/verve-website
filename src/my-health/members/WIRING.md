@@ -26,7 +26,7 @@ The server's half is in METTracker: `supabase/migrations/20261217_members_page.s
 
 ## The day Verve is public on Google Play
 
-Two places: `PLAY_STORE_URL` in `src/data/site.ts` (the website) and `PLAY_STORE_URL` in METTracker
+That day was 30 December 2026; the website's line is set. Two places: `PLAY_STORE_URL` in `src/data/site.ts` (the website) and `PLAY_STORE_URL` in METTracker
 `supabase/functions/member-welcome/letter.ts` (the welcome email's Android button), then deploy `member-welcome`.
 
 ## Not built
