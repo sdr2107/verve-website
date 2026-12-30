@@ -11,12 +11,12 @@ import { PLANS_OPEN, PLANS_PAGE_PUBLIC } from "./plans.ts";
 
 export const APP_STORE_URL = "https://apps.apple.com/app/id6760022278";
 /**
- * Google Play, once the Android app ships: put its address here and /get
- * starts sending Android visitors to it and shows the second button. Until
- * then it is null, and /get says Android is coming. The same day, the welcome email to a member of the community has
- * its own line for it: METTracker supabase/functions/member-welcome/letter.ts (my-health/members/WIRING.md).
+ * Google Play: Verve went public there on 30 December 2026 (build 5, 1.6.4). With the address set, /get sends an
+ * Android visitor to it and shows the second button, and the footer carries the store's link on every page. Set it
+ * to null and both go back to saying Android is coming. The welcome email to a member of the community has its own
+ * line for it: METTracker supabase/functions/member-welcome/letter.ts (my-health/members/WIRING.md).
  */
-export const PLAY_STORE_URL: string | null = null;
+export const PLAY_STORE_URL: string | null = "https://play.google.com/store/apps/details?id=com.verve.mettracker";
 /** The page "Get the app" opens, in a new tab: it routes to the store for the device. */
 export const GET_APP_PATH = "/get";
 
