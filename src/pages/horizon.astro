@@ -19,6 +19,14 @@
  * A member reaches this page from their horizon's set-up (views/Programme.tsx), so it must keep working for them.
  * Hidden, not secret: the questions are in the page's source.
  *
+ * THE QUESTIONS ARE A MEMBER'S FIRST VISIT (31 December 2026, the founder, from a recording of his own account:
+ * "its asking me answers for three questions again"; "The three questions should be seen for a first time user").
+ * A member who holds a horizon reads the top of the page and the card's one button, "Open my Horizon", and is
+ * asked nothing. Whether they hold one is the database's answer (../my-health/horizon/held.ts), kept for the next
+ * visit as My health keeps it (../my-health/known.ts `horizon`); the rule is ../lib/horizon-page.ts
+ * questionsShown. The top bar's "Horizon" leads such a member straight to their horizon
+ * (../components/SiteHeader.astro), so they come here only by the footer or an old link.
+ *
  * Each question does one job. The first names the thing a person wants, in their words. The second gives before it
  * asks: the six-minute walk on the front page hands them their own number. The third is what gets in the way, and
  * each answer changes one thing on the page that follows (../data/programme.ts BARRIERS). The fourth says what
@@ -173,32 +181,57 @@ const num = "inline-flex h-7 w-7 items-center justify-center rounded-full border
   import { accessFlags, recall, remember } from "../my-health/known.ts";
   import { readViewAs, seenFlags, viewAsFor } from "../my-health/horizon/preview.ts";
   import { SESSION_EVENT, horizonMember } from "../lib/horizon-page";
+  import { KNOWN_EVENT, questionsShown } from "../lib/horizon-page";
+  import { ownHorizonHeld } from "../my-health/horizon/held.ts";
   const closedParts = [...document.querySelectorAll<HTMLElement>("[data-horizon-closed]")];
   if (closedParts.length) {
     const openParts = [...document.querySelectorAll<HTMLElement>("[data-horizon-open]")];
     const box = document.querySelector<HTMLElement>("[data-letterbox]");
     const third = document.querySelector<HTMLElement>("[data-letter-third]");
+    // The five questions are a member's first visit: the part of the open page that holds them is drawn only for a
+    // member who holds no horizon (../lib/horizon-page.ts questionsShown). `holds` is null until that is known.
+    const questions = openParts.filter((el) => !!el.querySelector("#questions"));
+    let holds: boolean | null = null;
     const show = (yes: boolean) => {
-      openParts.forEach((el) => { el.hidden = !yes; });
+      openParts.forEach((el) => { el.hidden = !yes || (questions.includes(el) && !questionsShown(yes, holds)); });
       closedParts.forEach((el) => { el.hidden = yes; });
       if (third) third.hidden = !yes;
       if (box) box.dataset.places = yes ? "Three" : "Two";
     };
+    /** The top bar draws its account entry and its "Horizon" from what was just kept (../components/SiteHeader.astro). */
+    const told = () => document.dispatchEvent(new Event(KNOWN_EVENT));
+    /** Which ask is the latest: an answer that lands after someone else signed in is not drawn. */
+    let asks = 0;
     // as the page is drawn for this account: one of the team's own in a preview reads what that person would (preview.ts)
     const on = (flags: { tester: boolean; team: boolean }) => seenFlags(flags, viewAsFor(readViewAs(), flags.team)).tester;
     // the sign-in card draws its one button from the same answer (../lib/horizon-page.ts, ../components/HorizonSignIn.astro)
     const drawn = (yes: boolean) => { show(yes); horizonMember.set(yes); };
     const gate = async () => {
+      const mine = ++asks;
+      holds = null;
       let uid = "";
       try { uid = (await supabase.auth.getSession()).data.session?.user.id ?? ""; } catch { /* signed out */ }
       if (!uid) return;                                   // signed out: the page stays closed
       const known = recall(uid);
+      if (typeof known.horizon === "boolean") holds = known.horizon;   // whether they held a horizon on the last visit
       if (known.tester === true) drawn(on({ tester: true, team: known.team === true }));   // what the last visit learned, at once
+      // a member on the last visit: both questions leave together, so the page does not wait for one to ask the other
+      const heldSoon = known.tester === true ? ownHorizonHeld(supabase, uid) : null;
       const answer = await accessAnswer(supabase, uid);
       if (answer == null) return;                         // could not be asked: what is on the screen stays
       const flags = accessFlags(answer);
       remember(uid, flags);
       drawn(on(flags));
+      told();
+      if (!on(flags)) return;                             // not a member: nothing more to ask
+      // A member: do they hold a horizon? One who does is asked nothing; one who does not reads the questions.
+      // Could not be asked: the questions are shown, as they were to every member before this rule.
+      const held = await (heldSoon ?? ownHorizonHeld(supabase, uid));
+      if (mine !== asks) return;                          // someone signed in or out meanwhile: their own ask draws
+      if (held != null) remember(uid, { horizon: held });
+      holds = held ?? false;
+      drawn(on(flags));
+      told();
     };
     void gate();
     // the card signed someone in or out on this page: closed again until the database has answered for whoever is here

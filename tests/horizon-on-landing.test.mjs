@@ -61,7 +61,9 @@ test("a stranger reads no 'Sign in' in the bar; a person this browser has a sess
   assert.match(header, /\.vrv-nav-phone \{ display: inline-flex;/);
   // the script shows both only where a session is kept, and hears the Horizon page's card
   assert.match(header, /<script is:inline define:vars=\{\{ sessionKey, onHorizon: SIGN_IN_ON_HORIZON \}\}>/);
-  assert.match(header, /if \(onHorizon\) entries\[i\]\.classList\.toggle\("hidden", !signed\);/);
+  // since 31 December 2026 an account Horizon is on for is not shown it either: its bar has one door, "Horizon"
+  // (tests/member-bar.test.mjs has the rule)
+  assert.match(header, /if \(onHorizon\) entries\[i\]\.classList\.toggle\("hidden", !d\.account\);/);
   assert.match(header, /document\.addEventListener\("verve:session", name\);/);
   assert.equal(SESSION_EVENT, "verve:session");
 });
