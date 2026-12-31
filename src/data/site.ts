@@ -17,6 +17,14 @@ export const APP_STORE_URL = "https://apps.apple.com/app/id6760022278";
  * line for it: METTracker supabase/functions/member-welcome/letter.ts (my-health/members/WIRING.md).
  */
 export const PLAY_STORE_URL: string | null = "https://play.google.com/store/apps/details?id=com.verve.mettracker";
+/**
+ * Google's line, which goes wherever its badge is shown (the footer, under the company's own line). The badge is
+ * Google's own file, unchanged: src/assets/badges/google-play.svg, "Badge_GetItOnGP_enus_Digital_Fullcolor_GooglePlay"
+ * from Google's Partner Marketing Hub, put in on 31 December 2026 by the founder's word ("Build Google badge in
+ * downloads"). Google's rules for it, kept by components/StoreBadge.astro and the footer: never redrawn or recoloured,
+ * as tall as the App Store's badge beside it, and clear space of a quarter of its height on every side.
+ */
+export const PLAY_TRADEMARK_LINE = "Google Play and the Google Play logo are trademarks of Google LLC.";
 /** The page "Get the app" opens, in a new tab: it routes to the store for the device. */
 export const GET_APP_PATH = "/get";
 
