@@ -34,6 +34,38 @@ export const horizonMember: Cell<boolean | null> = cell<boolean | null>(null);
 export const SESSION_EVENT = "verve:session";
 
 /**
+ * The event the Horizon page sends on the document once it has kept something new about the account (Horizon is on
+ * for it, it holds a horizon): the top bar draws itself again from what was kept (components/SiteHeader.astro).
+ */
+export const KNOWN_EVENT = "verve:known";
+
+/**
+ * What the top bar draws for the person on this browser (31 December 2026, the founder, of the bar a member reads:
+ * "my health should become a part of horizon and not a separate tab on top right").
+ *
+ * An account Horizon is on for has ONE door in the bar, "Horizon", and no "My health" beside it: My health is the
+ * other half of the switch inside. Once the member holds a horizon the door opens it; until then it opens the
+ * Horizon page, whose questions are for that first visit. Any other signed-in account keeps "My health", its one
+ * way in, and its "Horizon" is the page. A stranger has no account entry at all.
+ *
+ * The bar's own script says this rule again (it runs before the bar paints and can import nothing);
+ * tests/member-bar.test.mjs runs the two side by side.
+ */
+export function barFor(a: { signed: boolean; member: boolean; holds: boolean }, accountPath: string, horizonPath: string): { account: boolean; horizonHref: string } {
+  const member = a.signed && a.member;
+  return { account: a.signed && !member, horizonHref: member && a.holds ? `${accountPath}/#horizon` : horizonPath };
+}
+
+/**
+ * Whether the Horizon page shows its five questions: to a member who holds no horizon yet, and to nobody else. They
+ * are the way in; a member who has set a horizon is not asked them again (the founder's recording, 31 December
+ * 2026). `holds` is null until it is known, and nothing is asked of anyone until then.
+ */
+export function questionsShown(member: boolean, holds: boolean | null): boolean {
+  return member && holds === false;
+}
+
+/**
  * What the card's one button says and where it leads, from the answer. A member opens their Horizon; anyone else,
  * and anyone the site does not know about yet, opens My health. Only a plain "no" shows the lines that say Horizon
  * is not on for this account.

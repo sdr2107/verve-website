@@ -31,6 +31,13 @@
  * with one outlined button, "Join my Skool community", which opens the community's About page on Skool in a new
  * tab. On a phone that button sits beside the name, and "My health" joins the row of places under it.
  *
+ * A MEMBER'S BAR HAS ONE DOOR (31 December 2026, the founder, from a recording of his own bar: "my health should
+ * become a part of horizon and not a separate tab on top right"). For an account Horizon is on for, "My health" is
+ * not drawn: it is the other half of the switch inside. "Horizon" opens the member's own horizon once they hold
+ * one, and the Horizon page until then. Any other signed-in account keeps "My health". The rule is
+ * lib/horizon-page.ts barFor; the script below says it again from what the last visit kept (my-health/known.ts),
+ * and hears the Horizon page when it has kept something new.
+ *
  * My health passes `bare` (data/site.ts MY_HEALTH_HEADER_PLAIN, since 29 November 2026, the founder's word:
  * "let that stay on the main page - nothing on top of horizon page"): the bar then holds the mark and the name
  * only, the way back to the main site. No places, no account entry (My health asks for it with ?.), on a
@@ -72,6 +79,10 @@ const links = NAV.filter((l) => !inCrumb.has(l.href));
 
 const link = (key: NavKey) =>
   key === current ? "text-text-primary" : "text-text-secondary";
+
+/** A member's own horizon, where "Horizon" leads once they hold one; the script below swaps it in. Only the Horizon link carries it. */
+const memberDoor = (key: NavKey) => (key === "horizon" ? `${ACCOUNT_PATH}/#horizon` : undefined);
+const publicDoor = (key: NavKey, href: string) => (key === "horizon" ? href : undefined);
 
 /** The key Supabase keeps the session under: "sb-<project>-auth-token". */
 const sessionKey = `sb-${SUPABASE_URL.replace("https://", "").split(".")[0]}-auth-token`;
@@ -115,6 +126,8 @@ const sessionKey = `sb-${SUPABASE_URL.replace("https://", "").split(".")[0]}-aut
             <a
               href={l.href}
               data-astro-prefetch="hover"
+              data-member-door={memberDoor(l.key)}
+              data-public-door={publicDoor(l.key, l.href)}
               aria-current={l.key === current ? "page" : undefined}
               class:list={["inline-flex min-h-11 items-center text-[14.5px] font-medium transition-colors hover:text-text-primary", link(l.key)]}
             >
@@ -175,6 +188,8 @@ const sessionKey = `sb-${SUPABASE_URL.replace("https://", "").split(".")[0]}-aut
           <a
             href={l.href}
             data-astro-prefetch="hover"
+            data-member-door={memberDoor(l.key)}
+            data-public-door={publicDoor(l.key, l.href)}
             aria-current={l.key === current ? "page" : undefined}
             class:list={["inline-flex min-h-9 items-center text-[13.5px] font-medium transition-colors hover:text-text-primary", link(l.key)]}
           >
@@ -206,11 +221,20 @@ const sessionKey = `sb-${SUPABASE_URL.replace("https://", "").split(".")[0]}-aut
 </style>
 
 <!-- Who is this? Read from the device, before the bar paints, with no request: a kept session means "My health".
-     While sign in lives on the Horizon page (onHorizon), a stranger is shown no entry at all. -->
+     While sign in lives on the Horizon page (onHorizon), a stranger is shown no entry at all, and a member has one
+     door, "Horizon" (the head of this file). -->
 <script is:inline define:vars={{ sessionKey, onHorizon: SIGN_IN_ON_HORIZON }}>
   (function () {
+    // What the bar draws, from what this browser kept of the account: `known` is my-health/known.ts's row, `view`
+    // the view one of the team's accounts chose (my-health/horizon/preview.ts). The same rule as
+    // lib/horizon-page.ts barFor over preview.ts seenFlags, said again here because this script runs before the
+    // bar paints and can import nothing. tests/member-bar.test.mjs runs the two side by side.
+    function door(signed, known, view) {
+      var member = signed && !!known && known.tester === true && !(known.team === true && view === "after");
+      return { account: signed && !member, own: member && known.horizon === true };
+    }
     function name() {
-      var signed = false, initial = "";
+      var signed = false, initial = "", known = null, view = null;
       try {
         var raw = localStorage.getItem(sessionKey);
         if (raw) {
@@ -219,25 +243,36 @@ const sessionKey = `sb-${SUPABASE_URL.replace("https://", "").split(".")[0]}-aut
           var meta = s && s.user && s.user.user_metadata;
           var full = meta && (meta.full_name || meta.name);
           if (signed && typeof full === "string" && full.trim()) initial = full.trim().charAt(0).toUpperCase();
+          var uid = s && s.user && s.user.id;
+          if (signed && typeof uid === "string" && uid) {
+            view = localStorage.getItem("mh-view-as");
+            known = JSON.parse(localStorage.getItem("mh-known-" + uid) || "null");
+          }
         }
       } catch (e) { /* no storage, or not a session: a stranger */ }
+      var d = door(signed, known, view);
       var entries = document.querySelectorAll("[data-account]");
       for (var i = 0; i < entries.length; i++) {
         var label = entries[i].querySelector("[data-account-label]");
         var dot = entries[i].querySelector("[data-account-initial]");
         if (label) label.textContent = signed ? "My health" : "Sign in";
-        if (onHorizon) entries[i].classList.toggle("hidden", !signed);
+        if (onHorizon) entries[i].classList.toggle("hidden", !d.account);
         if (dot) {
           dot.textContent = initial;
           dot.classList.toggle("hidden", !initial);
           dot.classList.toggle("inline-flex", !!initial);
         }
       }
+      // a member's one door: "Horizon" opens their own horizon once they hold one, the Horizon page until then
+      var doors = onHorizon ? document.querySelectorAll("[data-member-door]") : [];
+      for (var j = 0; j < doors.length; j++) doors[j].setAttribute("href", doors[j].getAttribute(d.own ? "data-member-door" : "data-public-door"));
     }
     name();
     document.addEventListener("astro:page-load", name);
     // the Horizon page's card signed someone in or out (lib/horizon-page.ts SESSION_EVENT)
     document.addEventListener("verve:session", name);
+    // the Horizon page kept something new about the account (lib/horizon-page.ts KNOWN_EVENT)
+    document.addEventListener("verve:known", name);
   })();
 </script>
 
