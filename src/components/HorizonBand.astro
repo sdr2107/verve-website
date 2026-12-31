@@ -1,0 +1,155 @@
+---
+/**
+ * Horizon on the landing page: one band, third from the top, straight after what the studies found (30 December
+ * 2026; the founder's mock "Verve · Horizon on the landing page", boards 01 to 03; data/site.ts
+ * LANDING_HORIZON_BAND).
+ *
+ * On the left, what Horizon is: the Horizon page's own heading and sentence (data/horizon-words.ts), his three
+ * pillars in his order, and ONE button, "See Horizon", which opens the Horizon page. The way to join is the button
+ * at the end of the top bar, so the band does not repeat it. No price is named.
+ *
+ * On the right, a sample of a member's Horizon, drawn as the page inside My health draws it: the five steps, the
+ * weekly dose as one bar, and the week's climb beside last week. The member is made up and the card says "Sample
+ * figures". On a phone the five steps are left out and the sample follows the words.
+ *
+ * Figures are the site's two figure styles and nothing else. The colours are the theme's own; the two flags wear
+ * the colours the product gives them (my-health/views/WeekGraphs.tsx FLAG_COLOURS and MARK_COLOURS).
+ */
+import { HORIZON_HEAD, HORIZON_LEDE, HORIZON_PILLARS, HORIZON_COMES_WITH, HORIZON_SAMPLE as S } from "../data/horizon-words";
+import { HORIZON_PAGE_PATH } from "../data/site";
+
+/** The chip carries no display of its own: each place it stands says when it is shown. */
+const chip = "h-[22px] shrink-0 items-center rounded-full border border-border-strong bg-alt px-[9px] font-mono text-[10.5px] font-semibold uppercase tracking-[0.04em] text-text-2";
+const box = "rounded-[12px] border border-border bg-card px-4 pb-3 pt-3.5";
+const FLAG = "#F59E0B", MARK = "#8B5CF6";
+const n = (x: number) => Math.round(x).toLocaleString("en-GB");
+
+// the weekly dose: the bar ends at what was done, the flag stands at the goal, the tick under it at last week
+const at = (m: number) => Math.min(100, (m / S.dose.done) * 100);
+
+/** The week's climb at one of two widths: the same drawing, with less room either side where the card is narrow. */
+function climb(W: number) {
+  const H = 150, m = W >= 500 ? 44 : 22, base = H - 24, k = 0.6;
+  const x = (i: number) => Math.round(m + (i * (W - 2 * m)) / 6), y = (v: number) => +(base - v * k).toFixed(1);
+  const pts = (a: number[]) => a.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+  const last = S.climb.all.length - 1, fx = x(last), fy = y(S.climb.all[last]);
+  // zone 2 from the ground up; zone 3 to 5 is the band between it and the week's line, so neither green lies over the other
+  const back = (a: number[]) => a.map((v, i) => `${x(i)},${y(v)}`).reverse().join(" ");
+  return {
+    W, H, base, fx, fy,
+    zone2: `6,${base} ${pts(S.climb.zone2)} ${fx},${base}`, zone3: `6,${base} ${pts(S.climb.all)} ${back(S.climb.zone2)}`,
+    line: `6,${base} ${pts(S.climb.all)}`, before: `6,${base} ${pts(S.climb.before)}`,
+    dots: S.climb.all.slice(0, -1).map((v, i) => ({ x: x(i), y: y(v) })),
+    flagY: y(S.climb.flag),
+    days: S.climb.days.map((d, i) => ({ d, x: x(i), today: d === S.climb.today, ahead: i > last })),
+    sunX: x(6),
+  };
+}
+const drawings = [{ c: climb(560), cls: "hidden sm:block" }, { c: climb(300), cls: "block sm:hidden" }];
+const label = `A sample week: zone 2 and zone 3 to 5 minutes added up day by day, ${n(S.climb.total)} minutes by ${S.climb.today}, beside last week as a dashed line.`;
+const mono = "font-family: var(--font-mono)";
+---
+
+<section aria-labelledby="horizonband" class="px-6 py-14 sm:px-10 lg:py-16" data-horizon-band>
+  <div class="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-14">
+    <div class="flex flex-col gap-[18px]">
+      <p class="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-accent-text">Horizon</p>
+      <h2 id="horizonband" class="text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] text-text-primary sm:text-[34px]">{HORIZON_HEAD}</h2>
+      <p class="text-[17px] leading-[1.55] text-text-secondary">{HORIZON_LEDE}</p>
+      <dl class="flex flex-col border-b border-border">
+        {HORIZON_PILLARS.map((p) => (
+          <div class="flex items-baseline gap-4 border-t border-border py-3">
+            <dt class="w-[116px] shrink-0 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-accent-text sm:w-[128px]">{p.name}</dt>
+            <dd class="m-0 text-[15px] leading-[1.45] text-text-primary">{p.line}</dd>
+          </div>
+        ))}
+      </dl>
+      <div class="mt-1 flex flex-wrap items-center gap-x-[22px] gap-y-2">
+        <a href={HORIZON_PAGE_PATH} data-astro-prefetch="hover" class="inline-flex min-h-12 items-center justify-center rounded-full bg-accent px-6 text-[15px] font-semibold text-canvas transition-colors hover:bg-accent-text">See Horizon</a>
+      </div>
+      <p class="text-[13px] leading-[1.5] text-text-3">{HORIZON_COMES_WITH}</p>
+    </div>
+
+    <!-- a sample of a member's Horizon: a made-up member, and the card says so -->
+    <div class="flex flex-col gap-3 rounded-[18px] border border-border bg-canvas p-5" data-horizon-sample>
+      <span class:list={[chip, "inline-flex self-start sm:hidden"]}>Sample figures</span>
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex flex-col gap-[3px]">
+          <p class="text-[17px] font-semibold tracking-[-0.01em] text-text-primary">{S.goal}</p>
+          <p class="text-[13px] text-text-3">{S.when}</p>
+        </div>
+        <span class:list={[chip, "hidden sm:inline-flex"]}>Sample figures</span>
+      </div>
+
+      <!-- the five steps: left out on a phone -->
+      <ol class="hidden list-none gap-1 rounded-[14px] border border-border bg-card p-1.5 sm:flex" data-horizon-steps aria-label="The five steps of a horizon">
+        {S.steps.map((s) => (
+          <li class:list={["flex min-w-0 flex-1 flex-col items-center gap-1.5 rounded-[10px] border px-1 py-2.5", s.state === "now" ? "border-accent-border bg-accent-fill" : "border-transparent"]} aria-current={s.state === "now" ? "step" : undefined}>
+            {s.state === "done" && <svg aria-hidden="true" width="24" height="24" viewBox="0 0 20 20" class="shrink-0"><circle cx="10" cy="10" r="9" fill="var(--color-good)"></circle><path d="M5.8 10.4 L8.8 13.2 L14.2 7" fill="none" stroke="var(--color-card)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>}
+            {s.state === "now" && <svg aria-hidden="true" width="24" height="24" viewBox="0 0 20 20" class="shrink-0"><circle cx="10" cy="10" r="8" fill="none" stroke="var(--color-accent)" stroke-width="1.8"></circle><circle cx="10" cy="10" r="3.6" fill="var(--color-accent)"></circle></svg>}
+            {s.state === "next" && <svg aria-hidden="true" width="24" height="24" viewBox="0 0 20 20" class="shrink-0"><circle cx="10" cy="10" r="8" fill="none" stroke="var(--color-border-strong)" stroke-width="1.6"></circle></svg>}
+            <span class:list={["text-center text-[12px] font-semibold leading-[1.25]", s.state === "done" ? "text-good" : s.state === "now" ? "text-accent-text" : "text-text-2"]}>{s.label}</span>
+          </li>
+        ))}
+      </ol>
+
+      <!-- the weekly dose: one bar, the goal as a flag once passed, last week as a tick under it -->
+      <div class={box}>
+        <div class="flex items-start justify-between gap-3">
+          <p class="text-[14px] font-semibold text-text-primary">Weekly dose</p>
+          <div class="whitespace-nowrap text-right">
+            <span class="t-figure text-text-primary">{n(S.dose.done)}</span><span class="ml-1 text-[13px] text-text-2">{S.dose.unit}</span>
+            <span class="mt-1 block text-[13px] font-semibold tabular-nums text-good">+{n(S.dose.gain)}</span>
+          </div>
+        </div>
+        <div class="relative mt-1 pt-[22px]" aria-hidden="true">
+          <span class="absolute top-0.5 h-8 w-0.5 rounded-[1px]" style={`left: ${at(S.dose.flag)}%; background: ${MARK}; color: ${MARK}`}>
+            <span class="absolute left-0.5 top-0 h-0 w-0 border-y-[5px] border-l-[10px] border-y-transparent" style={`border-left-color: ${MARK}`}></span>
+            <span class="absolute left-[15px] top-[-3px] whitespace-nowrap text-[11px] font-semibold leading-none" style={mono}>{n(S.dose.flag)}</span>
+          </span>
+          <div class="h-3 overflow-hidden rounded-[6px] bg-alt"><div class="h-full w-full rounded-[6px] bg-good"></div></div>
+        </div>
+        <div class="relative h-6 text-[12px] text-text-2">
+          <span class="absolute top-0.5 h-[7px] w-0.5 bg-text" style={`left: ${at(S.dose.before)}%`} aria-hidden="true"></span>
+          <span class="absolute top-[11px] whitespace-nowrap leading-none" style={`left: ${at(S.dose.before)}%; transform: translateX(-${at(S.dose.before)}%)`}>this time last week <span class="tabular-nums">{n(S.dose.before)}</span></span>
+        </div>
+      </div>
+
+      <!-- the week's climb: zone 2 and zone 3 to 5 minutes added up day by day, last week as a dashed line -->
+      <div class:list={[box, "flex flex-col gap-2"]}>
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-[14px] font-semibold text-text-primary">This week's climb</p>
+            <p class="mt-px text-[13px] leading-snug text-text-2">Zone 2 and Zone 3–5 minutes, added up day by day</p>
+          </div>
+          <div class="whitespace-nowrap text-right">
+            <span class="t-figure text-text-primary">{n(S.climb.total)}</span><span class="ml-1 text-[13px] text-text-2">min</span>
+            <span class="mt-1 block text-[13px] font-semibold tabular-nums text-good">+{n(S.climb.gain)} min</span>
+          </div>
+        </div>
+        {drawings.map(({ c, cls }, i) => (
+          <svg role={i === 0 ? "img" : undefined} aria-label={i === 0 ? label : undefined} aria-hidden={i === 0 ? undefined : "true"} viewBox={`0 0 ${c.W} ${c.H}`} class:list={["h-auto w-full", cls]}>
+            <polygon points={c.zone2} fill="var(--color-z2)" fill-opacity="0.6"></polygon>
+            <polygon points={c.zone3} fill="var(--color-z3)" fill-opacity="0.9"></polygon>
+            <polyline points={c.before} fill="none" stroke="var(--color-text-2)" stroke-width="1.4" stroke-dasharray="5 4"></polyline>
+            <polyline points={c.line} fill="none" stroke="var(--color-text)" stroke-width="2" stroke-linejoin="round"></polyline>
+            <line x1="6" y1={c.base} x2={c.W - 6} y2={c.base} stroke="var(--color-border-strong)" stroke-width="1"></line>
+            {c.dots.map((d) => <circle cx={d.x} cy={d.y} r="3.2" fill="var(--color-card)" stroke="var(--color-text)" stroke-width="1.6"></circle>)}
+            <circle cx={c.fx} cy={c.fy} r="7.5" fill="none" stroke="var(--color-text-3)" stroke-width="1"></circle>
+            <circle cx={c.fx} cy={c.fy} r="4" fill="var(--color-text)"></circle>
+            <line x1={c.fx - 14} y1={c.flagY} x2={c.fx - 14} y2={c.flagY - 15} stroke={FLAG} stroke-width="1.6"></line>
+            <path d={`M${c.fx - 14} ${c.flagY - 15} L${c.fx - 25} ${c.flagY - 10.5} L${c.fx - 14} ${c.flagY - 6} Z`} fill={FLAG}></path>
+            <text x={c.fx - 29} y={c.flagY - 7} text-anchor="end" font-size="10.5" font-weight="600" fill={FLAG} style={mono}>{S.climb.flag}</text>
+            <text x={c.sunX + 6} y={c.flagY - 8} text-anchor="end" font-size="11" fill="var(--color-text-2)">last week</text>
+            {c.days.map((d) => <text x={d.x} y={c.H - 6} text-anchor="middle" font-size="11" font-weight={d.today ? 600 : 400} fill={d.today ? "var(--color-text)" : d.ahead ? "var(--color-text-3)" : "var(--color-text-2)"} opacity={d.ahead ? 0.6 : 1}>{d.d}</text>)}
+          </svg>
+        ))}
+        <div class="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-text-2">
+          <span><i class="mr-1.5 inline-block h-2.5 w-2.5 rounded-[2px] bg-z2 align-[-1px]"></i>Zone 2</span>
+          <span><i class="mr-1.5 inline-block h-2.5 w-2.5 rounded-[2px] bg-z3 align-[-1px]"></i>Zone 3–5</span>
+          <span><i class="mr-1.5 inline-block w-4 border-t-2 border-dashed border-text-3 align-[3px]"></i>Last week</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

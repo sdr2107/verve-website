@@ -19,13 +19,17 @@ test("My health asks for the plain header through the switch", () => {
 });
 
 test("bare leaves out the places on a desktop and on a phone, and the account entry", () => {
-  assert.match(markup, /\{!bare && \(<nav class="hidden items-center gap-7 md:flex" aria-label="Site">/);
+  assert.match(markup, /\{!bare && \(<nav class="hidden items-center gap-5 md:flex lg:gap-7" aria-label="Site">/);
   assert.match(markup, /\{!back && !bare && \(\s*<nav class="flex flex-wrap/);
   assert.match(markup, /\{!bare && \(<a\s+href=\{ACCOUNT_PATH\}\s+data-nav="signin"/);
+  // and the button to the community, in the bar since 30 December 2026 (tests/horizon-on-landing.test.mjs)
+  assert.match(markup, /\{!bare && HEADER_JOIN && \(\s*<a\s+href=\{COMMUNITY_URL\}/);
 });
 
 test("bare keeps the mark that leads home, and the extra slot", () => {
-  const left = markup.slice(0, markup.indexOf('<div class="flex shrink-0 items-center gap-3 md:gap-7">'));
+  const right = markup.indexOf('<div class="flex shrink-0 items-center gap-3 md:gap-5 lg:gap-7">');
+  assert.ok(right > 0, "the right-hand group is there");
+  const left = markup.slice(0, right);
   assert.match(left, /<a href="\/" class="flex min-h-11 shrink-0 items-center gap-2\.5" aria-label="Verve, home">/);
   assert.match(markup, /<slot name="extra" \/>/);
 });

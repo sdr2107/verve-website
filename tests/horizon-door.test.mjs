@@ -9,6 +9,8 @@ import { HORIZON_PUBLIC, STORY, STORY_ALL, STORY_LINE, STORY_TITLE } from "../sr
 import { HORIZON_KEPT, HORIZON_PUBLIC as SWITCH_WITH_THE_RULE, hasHorizon, isShownHorizon, maySetHorizon } from "../src/my-health/horizon/access.ts";
 import { HELP_DOORS } from "../src/data/help.ts";
 import { WEEKLY_CARRIES, WEEKLY_CARRIES_PLAIN } from "../src/my-health/account.ts";
+import { HORIZON_HEAD, HORIZON_LEDE } from "../src/data/horizon-words.ts";
+import { JOIN_LABEL } from "../src/data/site.ts";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const page = read("../src/pages/my-health.astro");
@@ -129,17 +131,26 @@ test("once Pro has ended, a person who keeps a horizon reads one line and is sho
 test("/horizon: the five questions are for an account the programme is on for; anyone else reads that it comes with the community", () => {
   const src = read("../src/pages/horizon.astro");
   assert.match(src, /\{!HORIZON_PUBLIC && \(\s*<header class="[^"]*" data-horizon-closed>/);
-  // the founder's mock of 29 December 2026, board 07: what Horizon is, one button to the community, one line for a member
+  // the founder's mocks of 29 December 2026: what Horizon is and one button to the community ("joining Horizon from
+  // Skool", board 07); the words are said once for this page and the landing page's band, the button reads as the top
+  // bar's does, and a member's way in is the sign-in card beside it ("Horizon on the landing page", boards 04 to 06,
+  // built 30 December 2026; tests/horizon-on-landing.test.mjs). The line for a member is drawn only without the card.
   const shut = src.slice(src.indexOf("data-horizon-closed"), src.indexOf("data-horizon-open"));
-  assert.match(shut, />Your week says where you are\. A horizon says where you want to be\.<\/h1>/);
-  assert.match(shut, />A date 12 weeks away, the numbers you want different by then, and your week by email every Monday\. You set every number\. Verve promises no result\.<\/p>/);
-  assert.match(shut, />How to get it<\/p>\s*<h2 class="[^"]*">Horizon comes with the community\.<\/h2>\s*<p class="[^"]*">Lead a healthy lifestyle, on Skool\. For 12 weeks we train, learn and have fun together\. You measure yourself at the start, follow your own plan, and test again at week 12\.<\/p>\s*<a href=\{COMMUNITY_URL\} target="_blank" rel="noopener" class="[^"]*">Join on Skool<\/a>\s*<p class="[^"]*">Already a member\? Open the link in your welcome email\.<\/p>/);
-  assert.match(shut, />Guidance on exercise, not medical advice\.<\/p>/);
-  assert.equal((shut.match(/<a /g) ?? []).length, 1, "one thing to press");
+  assert.match(shut, /<h1 class=\{h1\}>\{HORIZON_HEAD\}<\/h1>/);
+  assert.equal(HORIZON_HEAD, "Your week says where you are. A horizon says where you want to be.");
+  assert.match(shut, /<p class="[^"]*">\{HORIZON_LEDE\}<\/p>/);
+  assert.equal(HORIZON_LEDE, "A date 12 weeks away, the numbers you want different by then, and your week by email every Monday. You set every number. Verve promises no result.");
+  assert.match(shut, />How to get it<\/p>\s*<h2 class="[^"]*">Horizon comes with the community\.<\/h2>\s*<p class="[^"]*">Lead a healthy lifestyle, on Skool\. For 12 weeks we train, learn and have fun together\. You measure yourself at the start, follow your own plan, and test again at week 12\.<\/p>\s*<a href=\{COMMUNITY_URL\} target="_blank" rel="noopener" class="[^"]*">\{JOIN_LABEL\}<\/a>\s*\{!SIGN_IN_ON_HORIZON && <p class="[^"]*">Already a member\? Open the link in your welcome email\.<\/p>\}/);
+  assert.equal(JOIN_LABEL, "Join my Skool community");
+  assert.match(src, /\{!HORIZON_PUBLIC && <p class="[^"]*" data-horizon-closed>Guidance on exercise, not medical advice\.<\/p>\}/);
+  // one thing to press that leaves the site, and one line that jumps down this page to the card (a phone only)
+  assert.equal((shut.match(/<a /g) ?? []).length, 2);
+  assert.equal((shut.match(/<a href=\{COMMUNITY_URL\}/g) ?? []).length, 1, "one button to the community");
+  assert.match(shut, /\{SIGN_IN_ON_HORIZON && <a href="#sign-in" class="[^"]*lg:hidden" data-hz-jump>\{SIGN_IN_CARD\.jump\}<\/a>\}/);
   assert.doesNotMatch(src, /not open yet/);
   assert.match(read("../src/data/community.ts"), /export const COMMUNITY_URL = "https:\/\/www\.skool\.com\/evidence-based-fitness-3586\/about";/);
   assert.match(src, /<header class="[^"]*" data-horizon-open hidden=\{!HORIZON_PUBLIC\}>/);
-  assert.match(src, /<div class="[^"]*" data-horizon-open hidden=\{!HORIZON_PUBLIC\}>\s*<div id="questions"/, "the questions are served hidden");
+  assert.match(src, /<div class:list=\{\["flex flex-col gap-7", below\]\} data-horizon-open hidden=\{!HORIZON_PUBLIC\}>\s*<div id="questions"/, "the questions are served hidden");
   assert.match(src, /<LetterBox questions="#questions" third=\{HORIZON_PUBLIC\} \/>/, "the letter's box stays, without its third thing to do");
   // in the bar and open to search since 29 December 2026 (data/site.ts HORIZON_PAGE_LINKED); the gate below is untouched
   assert.match(src, /noindex=\{!HORIZON_PAGE_LINKED\}/);
@@ -148,7 +159,10 @@ test("/horizon: the five questions are for an account the programme is on for; a
   assert.match(src, /import \{ accessAnswer \} from "\.\.\/my-health\/horizon\/api\.ts";/);
   assert.match(src, /if \(!uid\) return;/, "signed out: the page stays closed");
   assert.match(src, /const answer = await accessAnswer\(supabase, uid\);\s*if \(answer == null\) return;/, "an ask that failed changes nothing");
-  assert.match(src, /const flags = accessFlags\(answer\);\s*remember\(uid, flags\);\s*show\(on\(flags\)\);/);
+  // the card's one button is drawn from the same answer, in the same breath as the page
+  assert.match(src, /const drawn = \(yes: boolean\) => \{ show\(yes\); horizonMember\.set\(yes\); \};/);
+  assert.match(src, /const flags = accessFlags\(answer\);\s*remember\(uid, flags\);\s*drawn\(on\(flags\)\);/);
+  assert.doesNotMatch(src.slice(src.indexOf("const gate = async")), /[^.\w]show\(true\)/, "nothing opens the questions but the answer");
   // a member still reaches it from their horizon's set-up
   assert.match(read("../src/my-health/views/Programme.tsx"), /href="\/horizon\/"/);
   // the closed page promises nothing and names no price

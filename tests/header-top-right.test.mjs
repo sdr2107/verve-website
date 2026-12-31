@@ -2,6 +2,8 @@
 // at the top right. "Get the app" left the bar and stays in the footer. The founder, 29 November 2026: "How it works,
 // science and my health can all move to the top right corner of the page. Get the app can go from here as it is there
 // at the bottom of the page."
+// From 30 December 2026 the group is closer set between 768 and 1024 px, where it also holds Horizon and the button
+// to the community (tests/horizon-on-landing.test.mjs).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -23,13 +25,14 @@ test("Get the app is drawn in the header only through the switch", () => {
 });
 
 test("How it works, Science and the account entry sit in one group at the right", () => {
-  const right = markup.slice(markup.indexOf('<div class="flex shrink-0 items-center gap-3 md:gap-7">'));
-  assert.ok(right.length < markup.length, "the right-hand group is there");
-  const nav = right.indexOf('<nav class="hidden items-center gap-7 md:flex" aria-label="Site">');
+  const at = markup.indexOf('<div class="flex shrink-0 items-center gap-3 md:gap-5 lg:gap-7">');
+  assert.ok(at > 0, "the right-hand group is there");
+  const right = markup.slice(at);
+  const nav = right.indexOf('<nav class="hidden items-center gap-5 md:flex lg:gap-7" aria-label="Site">');
   const account = right.indexOf('data-nav="signin"');
   assert.ok(nav >= 0 && account > nav, "the places come first, then the account entry");
   // the name's side holds the mark and the breadcrumb, and no nav
-  const left = markup.slice(0, markup.indexOf('<div class="flex shrink-0 items-center gap-3 md:gap-7">'));
+  const left = markup.slice(0, at);
   assert.doesNotMatch(left, /aria-label="Site"/);
   assert.deepEqual(NAV.slice(0, 2).map((l) => l.label), ["How it works", "Science"]);
 });
