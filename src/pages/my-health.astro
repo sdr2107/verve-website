@@ -339,6 +339,15 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
           <!-- one control: the name of whose page this is, with the menu under it (no heading: "People" names the group below) -->
           <div id="people" class="relative"></div>
         </div>
+        <!-- Horizon | My health: one switch at the top of the column, the same part as Admin view / Member view, for an
+             account that has Horizon (canvas "Verve · My health, Horizon first", boards 04 and 05; the founder, 31 December
+             2026: "Way A"; horizon/pages.ts HORIZON_SWITCH). Horizon's half is Horizon alone: its four pages, then its
+             steps. My health's half is the rest: Overview, In depth, Body, Reports. Which half is lit is the tab on the
+             page, so the address still says everything. Never drawn for an account without Horizon. -->
+        <div id="halfswitch" role="group" aria-label="Horizon or My health" class="mb-3 hidden grid-cols-2 gap-1 rounded-[10px] border border-border bg-card p-1 lg:mb-0">
+          <button type="button" id="halfhorizon" data-half-to="horizon" aria-pressed="false">Horizon</button>
+          <button type="button" id="halfhealth" data-half-to="health" aria-pressed="false">My health</button>
+        </div>
         <!-- the tabs, each with its sub-links; the sub-links of the active tab show by the
              nav's data-active-tab alone, never by a loader. A sub-link is a page of its
              own: pressed, its section is what the page shows, and nothing else. In depth
@@ -357,30 +366,49 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
           </div>
           <button type="button" class="mh-tab" data-tab="depth"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>In depth</span></button>
           <button type="button" class="mh-tab" data-tab="guide" id="readtab" data-dim="1"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5V5.5M8 7h8M8 10.5h6"/></svg><span>The Guide</span></button>
+          <h3 id="horizonhead" class="t-eyebrow mb-2 hidden px-3 lg:block">Horizon</h3>
           <button type="button" class="mh-tab" data-tab="horizon" id="horizontab" style="display:none"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17h18"/><path d="M6 17a6 6 0 0 1 12 0"/><path d="M12 3v2M4.9 7.9l1.4 1.4M19.1 7.9l-1.4 1.4"/></svg><span>Horizon</span><span class="mh-badge">Pro</span></button>
           <div data-sub="horizon" role="group" aria-label="horizon sections"></div>
           <h3 class="t-eyebrow mb-2 mt-5 hidden px-3 lg:block">Records</h3>
           <button type="button" class="mh-tab" data-tab="body"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5.5 9a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9V3"/></svg><span>Body</span><span data-count class="mh-count"></span></button>
           <div data-sub="body" role="group" aria-label="body sections">
-            <!-- Two groups (board 35, 22 Nov 2026). A report section is listed only when it holds a marker: the page's script shows it and prints the count. -->
-            <span class="mh-grp" data-body-group hidden>The app's list</span>
-            <button type="button" class="mh-sub" data-tab-for="body" data-section="metabolic">Metabolic</button>
-            <button type="button" class="mh-sub" data-tab-for="body" data-section="heart">Heart</button>
-            <button type="button" class="mh-sub" data-tab-for="body" data-section="muscle">Muscle</button>
-            <span class="mh-grp" data-body-group hidden>From your reports</span>
-            <button type="button" class="mh-sub" data-tab-for="body" data-section="blood" data-report-section hidden><span>Blood count</span><span class="mh-count" data-count></span></button>
-            <button type="button" class="mh-sub" data-tab-for="body" data-section="liver" data-report-section hidden><span>Liver</span><span class="mh-count" data-count></span></button>
-            <button type="button" class="mh-sub" data-tab-for="body" data-section="kidney" data-report-section hidden><span>Kidney</span><span class="mh-count" data-count></span></button>
-            <button type="button" class="mh-sub" data-tab-for="body" data-section="thyroid" data-report-section hidden><span>Thyroid</span><span class="mh-count" data-count></span></button>
-            <button type="button" class="mh-sub" data-tab-for="body" data-section="vitamins" data-report-section hidden><span>Vitamins and iron</span><span class="mh-count" data-count></span></button>
-            <button type="button" class="mh-sub" data-tab-for="body" data-section="hormones" data-report-section hidden><span>Hormones</span><span class="mh-count" data-count></span></button>
-            <button type="button" class="mh-sub" data-tab-for="body" data-section="lipids" data-report-section hidden><span>Other lipids</span><span class="mh-count" data-count></span></button>
-            <button type="button" class="mh-sub" data-tab-for="body" data-section="inflammation" data-report-section hidden><span>Inflammation</span><span class="mh-count" data-count></span></button>
-            <button type="button" class="mh-sub" data-tab-for="body" data-section="urine" data-report-section hidden><span>Urine</span><span class="mh-count" data-count></span></button>
-            <button type="button" class="mh-sub" data-tab-for="body" data-section="metabolic-more" data-report-section hidden><span>Other metabolic</span><span class="mh-count" data-count></span></button>
-            <button type="button" class="mh-sub" data-tab-for="body" data-section="heart-more" data-report-section hidden><span>Other heart</span><span class="mh-count" data-count></span></button>
-            <button type="button" class="mh-sub" data-tab-for="body" data-section="muscle-more" data-report-section hidden><span>Other muscle</span><span class="mh-count" data-count></span></button>
-            <button type="button" class="mh-sub" data-tab-for="body" data-section="other" data-report-section hidden><span>Other</span><span class="mh-count" data-count></span></button>
+            <!-- Six headings, closed until pressed, one open at a time (canvas "Verve · My health, Horizon first", board 01;
+                 the founder, 31 December 2026: "Board 1 - under headings closed"; derive/bodyHeadings.ts). Until then this
+                 was sixteen lines in two groups, "The app's list" and "From your reports" (board 35, 22 Nov 2026). The
+                 app's three pages are always listed; a report's page, and a heading, only when it holds a marker: the
+                 page's script shows it and prints the count. The four "Other ..." sections that folded into Metabolic,
+                 Heart and Muscle have no row: their markers are on those pages. On a phone the headings are not drawn
+                 and every page under them is a chip in the one row. -->
+            <button type="button" class="mh-head" data-body-head="heart-metabolism" aria-expanded="false" aria-controls="bodyunder-heart-metabolism"><svg class="mh-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span>Heart and metabolism</span><span class="mh-count" data-count></span></button>
+            <div id="bodyunder-heart-metabolism" data-body-under="heart-metabolism" role="group" aria-label="Heart and metabolism">
+              <button type="button" class="mh-sub" data-tab-for="body" data-section="metabolic"><span>Metabolic</span><span class="mh-count" data-count></span></button>
+              <button type="button" class="mh-sub" data-tab-for="body" data-section="heart"><span>Heart</span><span class="mh-count" data-count></span></button>
+            </div>
+            <button type="button" class="mh-head" data-body-head="muscle-strength" aria-expanded="false" aria-controls="bodyunder-muscle-strength"><svg class="mh-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span>Muscle and strength</span><span class="mh-count" data-count></span></button>
+            <div id="bodyunder-muscle-strength" data-body-under="muscle-strength" role="group" aria-label="Muscle and strength">
+              <button type="button" class="mh-sub" data-tab-for="body" data-section="muscle"><span>Muscle</span><span class="mh-count" data-count></span></button>
+            </div>
+            <button type="button" class="mh-head" data-body-head="blood" aria-expanded="false" aria-controls="bodyunder-blood" hidden><svg class="mh-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span>Blood</span><span class="mh-count" data-count></span></button>
+            <div id="bodyunder-blood" data-body-under="blood" role="group" aria-label="Blood">
+              <button type="button" class="mh-sub" data-tab-for="body" data-section="blood" data-report-section hidden><span>Blood count</span><span class="mh-count" data-count></span></button>
+              <button type="button" class="mh-sub" data-tab-for="body" data-section="vitamins" data-report-section hidden><span>Vitamins and iron</span><span class="mh-count" data-count></span></button>
+              <button type="button" class="mh-sub" data-tab-for="body" data-section="inflammation" data-report-section hidden><span>Inflammation</span><span class="mh-count" data-count></span></button>
+            </div>
+            <button type="button" class="mh-head" data-body-head="liver-kidney" aria-expanded="false" aria-controls="bodyunder-liver-kidney" hidden><svg class="mh-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span>Liver and kidney</span><span class="mh-count" data-count></span></button>
+            <div id="bodyunder-liver-kidney" data-body-under="liver-kidney" role="group" aria-label="Liver and kidney">
+              <button type="button" class="mh-sub" data-tab-for="body" data-section="liver" data-report-section hidden><span>Liver</span><span class="mh-count" data-count></span></button>
+              <button type="button" class="mh-sub" data-tab-for="body" data-section="kidney" data-report-section hidden><span>Kidney</span><span class="mh-count" data-count></span></button>
+              <button type="button" class="mh-sub" data-tab-for="body" data-section="urine" data-report-section hidden><span>Urine</span><span class="mh-count" data-count></span></button>
+            </div>
+            <button type="button" class="mh-head" data-body-head="hormones" aria-expanded="false" aria-controls="bodyunder-hormones" hidden><svg class="mh-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span>Hormones</span><span class="mh-count" data-count></span></button>
+            <div id="bodyunder-hormones" data-body-under="hormones" role="group" aria-label="Hormones">
+              <button type="button" class="mh-sub" data-tab-for="body" data-section="thyroid" data-report-section hidden><span>Thyroid</span><span class="mh-count" data-count></span></button>
+              <button type="button" class="mh-sub" data-tab-for="body" data-section="hormones" data-report-section hidden><span>Other hormones</span><span class="mh-count" data-count></span></button>
+            </div>
+            <button type="button" class="mh-head" data-body-head="else" aria-expanded="false" aria-controls="bodyunder-else" hidden><svg class="mh-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span>Everything else</span><span class="mh-count" data-count></span></button>
+            <div id="bodyunder-else" data-body-under="else" role="group" aria-label="Everything else">
+              <button type="button" class="mh-sub" data-tab-for="body" data-section="other" data-report-section hidden><span>Other</span><span class="mh-count" data-count></span></button>
+            </div>
           </div>
           <button type="button" class="mh-tab" data-tab="reports"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span>Reports</span><span data-count class="mh-count"></span></button>
           <h3 id="peoplehead" class="t-eyebrow mb-2 mt-5 hidden px-3 lg:block">People</h3>
@@ -1048,6 +1076,20 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
   #tabbar .mh-step[data-state="open"] i { border-color: var(--color-accent); }
   #tabbar .mh-step[data-state="open"] em { border-radius: 999px; border: 1px solid var(--color-accent-border); background: var(--color-accent-fill); padding: 3px 7px; font-size: 11px; line-height: 1; font-weight: 600; color: var(--color-accent-text); }
   #tabbar .mh-grp { padding: 7px 8px 2px; font-family: var(--font-mono); font-size: 9.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-3); }
+  /* Body's six headings (derive/bodyHeadings.ts): closed until pressed, one open at a time. The one that holds the page
+     on show is the raised pill while it is closed, so the column always says where the page is. */
+  #tabbar .mh-head { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 8px 3px 2px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--color-text); border: 1px solid transparent; text-align: left; white-space: nowrap; }
+  #tabbar .mh-head:hover { background: color-mix(in srgb, var(--color-ink) 4%, transparent); }
+  #tabbar .mh-head[hidden] { display: none; }
+  #tabbar .mh-head .mh-chev { flex-shrink: 0; color: var(--color-text-3); transition: transform 0.12s; }
+  #tabbar .mh-head[aria-expanded="true"] .mh-chev { transform: rotate(90deg); }
+  #tabbar .mh-head[data-here][aria-expanded="false"] { background: var(--color-card); border-color: var(--color-border); }
+  #tabbar .mh-head .mh-count { padding-left: 10px; font-size: 10.5px; }
+  /* closed unless data-open. Not the hidden attribute: the base styles give that display none with !important, and on a
+     phone every page under a heading has to stay a chip in the row, open or not. */
+  #tabbar [data-body-under] { display: none; flex-direction: column; gap: 1px; padding-left: 20px; margin-bottom: 2px; }
+  #tabbar [data-body-under][data-open] { display: flex; }
+  @media (prefers-reduced-motion: reduce) { #tabbar .mh-head .mh-chev { transition: none; } }
   @media (max-width: 1023.98px) {
     :is(#tabbar, #settingsnav) h3 { display: none; }
     :is(#adminnav, #tabbar, #settingsnav) .mh-tab { border: 0; border-bottom: 2px solid transparent; border-radius: 10px 10px 0 0; min-height: 34px; padding: 5px 10px; }
@@ -1059,6 +1101,9 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
     #tabbar [data-sub]::-webkit-scrollbar, #settingsnav::-webkit-scrollbar { display: none; }
     #tabbar .mh-sub { flex-shrink: 0; border: 1px solid var(--color-border); border-radius: 999px; padding: 4px 11px; min-height: 32px; }
     #tabbar .mh-grp { display: none; }
+    /* Body's headings are the desk's: here every page under them is a chip in the one row, open or not */
+    #tabbar .mh-head { display: none; }
+    #tabbar [data-body-under], #tabbar [data-body-under][data-open] { display: contents; }
     /* a horizon's steps are at the foot of its Snapshot here, and not in the row of chips */
     #tabbar .mh-step { display: none; }
     #tabbar[data-active-tab] [data-sub="horizon"]:not(:has([data-horizon])) { display: none; }
@@ -1077,6 +1122,28 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
   #mhside:not([data-nav="page"]) :is(#peoplewrap, #tabbar) { display: none; }
   #mhside:not([data-nav="settings"]) #settingsnav { display: none; }
   #mhside:not([data-nav="admin"]) #adminnav { display: none; }
+  /* Horizon | My health (horizon/pages.ts HORIZON_SWITCH): one half of the column at a time. The half is the aside's
+     data-half, written with the tab; with no Horizon there is no data-half and the column is as it was. */
+  #mhside:not([data-nav="page"]) #halfswitch { display: none; }
+  #halfswitch button { min-height: 36px; white-space: nowrap; border-radius: 8px; padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--color-text-2); transition: color 0.12s; }
+  #halfswitch button:hover { color: var(--color-text); }
+  #halfswitch button[aria-pressed="true"] { background: var(--color-accent-fill); color: var(--color-accent-text); }
+  #mhside[data-half="horizon"] #tabbar > :not(#horizonhead, [data-sub="horizon"]) { display: none; }
+  #mhside[data-half="health"] #tabbar > :is(#horizontab, [data-sub="horizon"]) { display: none; }
+  #mhside:not([data-half="horizon"]) #horizonhead { display: none; }
+  #mhside[data-half] #tabbar .mh-tab[data-horizon-page][aria-current="page"] { background: var(--color-card); border-color: var(--color-border); }
+  @media (min-width: 1024px) {
+    /* Horizon's half: its four pages are rows of the column, its steps and its list sit under them */
+    #mhside[data-half="horizon"] #tabbar [data-sub="horizon"] { padding-left: 0; margin: 0; gap: 2px; }
+    #mhside[data-half="horizon"] #tabbar [data-sub="horizon"] > :not(.mh-tab) { margin-left: 12px; }
+    #mhside[data-half="horizon"] #tabbar [data-sub="horizon"] > .mh-grp { margin-top: 10px; }
+    /* the four pages are in the column, so the row of four on the page steps aside */
+    #mhside[data-half] ~ div #horizonroot [role="tablist"][aria-label="This horizon"] { display: none; }
+  }
+  @media (max-width: 1023.98px) {
+    /* on a phone the row of four on the page is the way between Horizon's pages: the column's rows are not drawn */
+    #mhside #tabbar [data-horizon-page] { display: none; }
+  }
   /* the account menu: four rows, opened above the name on a desk and below it on a phone */
   #acctmenu .mh-menuitem { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; border-radius: 8px; font-size: 13.5px; font-weight: 500; color: var(--color-text-2); text-align: left; }
   #acctmenu .mh-menuitem:hover, #acctmenu .mh-menuitem:focus-visible { color: var(--color-text); background: var(--color-alt); }
@@ -1129,6 +1196,7 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
   import { AUTO_SEND_TO_APP, HEADER_SIGN_OUT } from "../data/site";
   import { accountAfter, addressWords, afterKind } from "../data/letter";
   import { reportSectionCounts } from "../my-health/derive/reportSections";
+  import { bodyListCounts, headingOf } from "../my-health/derive/bodyHeadings";
   import { PLANS_ENFORCED, PLANS_OPEN, AI_SUMMARY_OPEN, entitlements, planOf, type PlanKey } from "../data/plans";
   import type { MyHealthDocument } from "../my-health/document";
   import { esc, fmtDay, dayOf, dayWord, monthOf, monthYearOf, addDays, daysBack, daysBetween, localDay, mondayOf, todayStr, fmt1, round0, signed, fmtHM, fmtSleepMin, ordinal, medianOf, quartilesOf, byDate, kicker, plural } from "../my-health/derive/format";
@@ -1139,7 +1207,7 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
   import { derivePerson, type PersonData } from "../my-health/derive/person";
   import { rereadDue } from "../my-health/derive/asOf";
   import { SECTIONS, SECTION_ORDER, searchTermsOf, landsAll, dateHay } from "../my-health/derive/labs";
-  import { bodyOutsideCount } from "../my-health/derive/body";
+  import { bodyOutsideCount, bodyListOf } from "../my-health/derive/body";
   import { effect } from "@preact/signals";
   import { mountAdminPage, type AdminPart } from "../my-health/views/TesterPanel.tsx";
   import { mountSkoolPage } from "../my-health/views/SkoolCommunity.tsx";
@@ -1155,7 +1223,7 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
   import { mountBody } from "../my-health/views/Body";
   import { mountDepth } from "../my-health/views/Depth";
   import { mountHorizon, type HorizonSteps } from "../my-health/views/Horizon.tsx";
-  import { HORIZON_SNAPSHOT, routeOfPage, type HorizonStep } from "../my-health/horizon/pages.ts";
+  import { HORIZON_SNAPSHOT, HORIZON_SWITCH, HORIZON_TABS, isTab, routeOfPage, type HorizonStep, type HorizonTab } from "../my-health/horizon/pages.ts";
   import { mountFitnessCard } from "../my-health/views/FitnessEntry.tsx";
   import { mountFitnessTest, openTestCheck } from "../my-health/views/FitnessTestAdd.tsx";
   import { accessAnswer, forgetTester, forgetAccess, tellJoined } from "../my-health/horizon/api.ts";
@@ -2732,6 +2800,10 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
   let activeTab = "overview";
   /** The tab to go back to from Settings, and the Settings section on the page (Profile when none is named). */
   let lastPageTab = "overview";
+  /** Horizon | My health (HORIZON_SWITCH): the tab My health's half goes back to, and whether a page with no address is still to open on Horizon. */
+  let lastHealthTab = "overview", horizonFirst = false;
+  /** The heading of Body's list that is open; "" while all six are closed (derive/bodyHeadings.ts). */
+  let bodyOpenHead = "";
   let settingsSection: SettingsSection = "profile";
   /**
    * Admin view and the health pages are apart (17 December 2026; state.ts adminOnly, followView below). The admin page to
@@ -2808,10 +2880,24 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
     show("mhsearchwrap", t === "body" || t === "reports");
     const bar = $("tabbar");
     bar.dataset.activeTab = t;
+    if (t !== "horizon" && t !== "settings") lastHealthTab = t;
+    paintHalf();
     bar.querySelectorAll<HTMLElement>("[data-tab]").forEach((b) => b.setAttribute("aria-current", b.dataset.tab === t ? "page" : "false"));
     if (group !== wasGroup && people.some((x) => !!x.id)) renderPeople();
     history.replaceState(null, "", hashFor(t, sectionSignal.value));
     lightHorizon();
+  }
+  /**
+   * Horizon | My health (HORIZON_SWITCH; boards 04 and 05 of "Verve · My health, Horizon first"): the half that is lit
+   * is the tab on the page, Horizon's or any other. The aside's data-half lets the styles show that half alone. For an
+   * account without Horizon there is no switch and no half.
+   */
+  function paintHalf() {
+    const on = HORIZON_SWITCH && horizonDoor.value, half = !on ? "" : activeTab === "horizon" ? "horizon" : "health";
+    const side = $("mhside"), sw = $("halfswitch");
+    if (half) side.dataset.half = half; else delete side.dataset.half;
+    sw.classList.toggle("hidden", !on); sw.classList.toggle("grid", on);
+    sw.querySelectorAll<HTMLElement>("[data-half-to]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.halfTo === half ? "true" : "false"));
   }
   /**
    * Put an address on the page: #overview-movement, #depth-sleep, #body-heart, #horizon-<id>, #settings-plan,
@@ -2835,6 +2921,15 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
       // an address on Horizon, before the page knows this account has it: the Overview now, and Horizon once it is known
       // (a link in a check-in's email, opened in a browser that has not seen this account before)
       if (tab === "horizon" && !horizonDoor.value) { setTab("overview"); wantHorizon(wanted); return; }
+      // Body's list: a page that is named opens its heading; Body alone leaves all six closed
+      if (tab === "body") bodyOpenHead = wantSec ? headingOf(wantSec) ?? "" : "";
+      // No page named: the account's own page opens on Horizon when it has a horizon to show (the founder, 31 December
+      // 2026, "Way A": a member lands on Horizon). The last visit remembers one, so this visit opens there at once;
+      // otherwise the Overview now, and Horizon when the list arrives, unless the person has moved on (onHorizons).
+      if (!wanted && HORIZON_SWITCH) {
+        if (horizonDoor.value && horizonRemembered.value) { setTab("horizon"); return; }
+        if (!landed) horizonFirst = true;   // only the visit's first address waits for the list: Back to a bare address does not
+      }
       setTab(TABS.includes(tab) ? tab : "overview");
       if (tab === "horizon" && wantSec) openHorizon("#" + wanted);   // #horizon-<id> or #horizon-new lands on that page
     });
@@ -2865,10 +2960,20 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
       const t = (b as HTMLElement).dataset.tab!;
       // a tab's own button lands on its first page; a sub-link below it opens a section
       if (t === "horizon" && activeTab === "horizon" && location.hash !== "#horizon") step();   // from one of its pages back to the first
+      if (t === "body") bodyOpenHead = "";   // Body's own tab opens its list with the six headings closed
       setSectionState("all");
       setTab(t);
       if (t === "horizon" && activeTab === "horizon") { horizonView.open("#horizon"); lightHorizon(); }
     }));
+
+  // Horizon | My health: Horizon's half is the Horizon tab's own press (its first page); My health's is the tab it was left on
+  $("halfswitch").querySelectorAll<HTMLElement>("[data-half-to]").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.halfTo === "horizon") { $("horizontab").click(); return; }
+    if (activeTab !== "horizon") return;
+    const back = lastHealthTab;
+    if (back === "body") bodyOpenHead = "";
+    setSectionState("all"); setTab(back);
+  }));
 
   // ── session ────────────────────────────────────────────────────────────
   const appLink = document.querySelector('[data-nav="app"]') as HTMLElement | null;
@@ -3719,7 +3824,7 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
   let lastSectionPage = "";
   /** On a phone a row of chips scrolls sideways: the lit one is brought into the row's view, and the page itself is not moved. */
   function showLitChip(b: HTMLElement) {
-    const row = b.parentElement;
+    const row = b.closest<HTMLElement>("[data-sub]") ?? b.parentElement;   // Body's chips sit inside their headings' groups, which draw no box on a phone
     if (!row || row.scrollWidth <= row.clientWidth) return;
     row.scrollLeft += b.getBoundingClientRect().left - row.getBoundingClientRect().left - 16;
   }
@@ -3730,6 +3835,10 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
       b.setAttribute("aria-current", lit ? "page" : "false");
       if (lit) showLitChip(b);
     });
+    // Body's list: a page named while Body is open (a row, the arrows at a page's foot) opens its heading. Body's own
+    // tab does not: it lands on Body's first page with the six closed, and the heading that holds the page is marked.
+    if (tab === "body" && sec !== "all" && lastSectionPage.startsWith("body/") && lastSectionPage !== "body/all" && lastSectionPage !== `body/${sec}`) bodyOpenHead = headingOf(sec) ?? "";
+    paintBodyHeads();
     paintHead();
     const pageNow = `${tab}/${sec}`;
     if (marked.has("painted")) {
@@ -3739,22 +3848,45 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
     }
     lastSectionPage = pageNow;
   });
+  /** Body's six headings: which is open, which holds the page on show, and the rows under the open one. A heading with nothing listed stays closed. */
+  function paintBodyHeads() {
+    const here = activeTabSignal.peek() === "body" ? headingOf(sectionFor("body", sectionSignal.peek())) : null;
+    document.querySelectorAll<HTMLElement>("#tabbar [data-body-head]").forEach((h) => {
+      const open = h.dataset.bodyHead === bodyOpenHead && !h.hidden;
+      h.setAttribute("aria-expanded", open ? "true" : "false");
+      h.toggleAttribute("data-here", h.dataset.bodyHead === here);
+      const under = document.querySelector<HTMLElement>(`#tabbar [data-body-under="${h.dataset.bodyHead}"]`);
+      if (under) under.toggleAttribute("data-open", open);
+    });
+  }
+  document.querySelectorAll<HTMLElement>("#tabbar [data-body-head]").forEach((h) => h.addEventListener("click", () => { bodyOpenHead = bodyOpenHead === h.dataset.bodyHead ? "" : h.dataset.bodyHead!; paintBodyHeads(); }));
   effect(() => {
     const d = derivedSignal.value;
+    // The figure beside each page and each heading of Body's list, and which are listed (derive/bodyHeadings.ts): one of
+    // the app's three always; a report's page, and a heading, only when it holds a marker.
     const counts: Record<string, number> = d ? reportSectionCounts(d.labs) : {};
-    let any = false;
-    document.querySelectorAll<HTMLElement>("#tabbar [data-report-section]").forEach((b) => {
-      const n = counts[b.dataset.section!] ?? 0;
-      b.hidden = !n; any = any || !!n;
+    const read: Record<string, number> = d ? Object.fromEntries(bodyListOf(d).sections.map((x) => [x.key, x.recorded])) : {};
+    const list = bodyListCounts(read, counts);
+    const figure = (b: HTMLElement, n: number) => {
       const c = b.querySelector<HTMLElement>("[data-count]");
       if (c) c.textContent = n ? String(n) : "";
-      if (n) b.setAttribute("aria-label", `${b.firstElementChild?.textContent ?? ""}, ${n} marker${n === 1 ? "" : "s"}`); else b.removeAttribute("aria-label");
+      if (n) b.setAttribute("aria-label", `${b.querySelector("span")?.textContent ?? ""}, ${n} marker${n === 1 ? "" : "s"}`); else b.removeAttribute("aria-label");
+    };
+    document.querySelectorAll<HTMLElement>('#tabbar [data-sub="body"] [data-section]').forEach((b) => {
+      const n = list.sections[b.dataset.section!] ?? 0;
+      if (b.hasAttribute("data-report-section")) b.hidden = !n;
+      figure(b, n);
     });
-    // the two labels only make sense when there is a second group
-    document.querySelectorAll<HTMLElement>("#tabbar [data-body-group]").forEach((g) => { g.hidden = !any; });
+    document.querySelectorAll<HTMLElement>("#tabbar [data-body-head]").forEach((h) => {
+      const under = document.querySelector<HTMLElement>(`#tabbar [data-body-under="${h.dataset.bodyHead}"]`);
+      h.hidden = !under || ![...under.querySelectorAll<HTMLElement>("[data-section]")].some((b) => list.listed.includes(b.dataset.section!));
+      figure(h, list.headings[h.dataset.bodyHead!] ?? 0);
+    });
+    paintBodyHeads();
   });
   function setSection(tab: string, k: string) {
     if (marked.has("painted")) mark("interaction");
+    if (tab === "body") bodyOpenHead = headingOf(k) ?? "";   // a page of Body that is pressed keeps its heading open
     if (activeTab !== tab) { step(); quietly(() => setSectionState(k)); setTab(tab); }
     setSectionState(k);
     history.replaceState(null, "", hashFor(tab, k));
@@ -4602,10 +4734,13 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
       horizonsRead = { person: person?.id ?? "", count: list.length }; paintStart();
       // a coach starts from the goal: the client's open horizon, if the coach has not moved off the Overview meanwhile
       if (proLanding && proLanding === person?.id) { proLanding = ""; if (activeTab === "overview" && list.some((h) => !h.done)) setTab("horizon"); }
+      // the account's own page, opened with no address: Horizon first, when there is a horizon to show and the person
+      // has not moved off the Overview meanwhile (applyHash; HORIZON_SWITCH). With none to show, the Overview stays.
+      if (horizonFirst) { horizonFirst = false; if (person?.self && list.length && horizonDoor.value && activeTab === "overview" && sectionSignal.value === "all") quietly(() => setTab("horizon")); }
     },
     // the steps of the horizon on the page, under Horizon in the sidebar (horizon/pages.ts HORIZON_SNAPSHOT)
     onSteps: (steps) => { horizonSteps = steps; drawHorizonSubLinks(horizonListDrawn ?? []); },
-    onOff: (off) => { horizonOff = off; dim("horizontab", off); if (off) drawHorizonSubLinks([]); },
+    onOff: (off) => { horizonOff = off; dim("horizontab", off); dim("halfhorizon", off); if (off) drawHorizonSubLinks([]); },
   });
   /**
    * Horizon was asked for before the page knew this account has it: kept, with the tab the page was on, and opened
@@ -4618,6 +4753,7 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
   effect(() => {
     const on = horizonDoor.value;
     $("horizontab").style.display = on ? "" : "none";
+    paintHalf();   // the switch and the half follow the door
     if (!on && activeTab === "horizon") { quietly(() => setTab("overview")); return; }
     if (on && horizonWanted && userId) {
       const want = horizonWanted; horizonWanted = null;
@@ -4635,6 +4771,8 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
   /** The row under Horizon that is the page: the step whose page is open, or the horizon whose own address it is. */
   function lightHorizon() {
     const here = activeTab === "horizon", open = here ? horizonSteps?.open ?? null : null, rows = $("tabbar");
+    const page = here && horizonSteps && isTab(horizonSteps.page) ? horizonSteps.page : null;   // one of the four, when it is the page on show
+    rows.querySelectorAll<HTMLElement>("[data-horizon-page]").forEach((b) => b.setAttribute("aria-current", b.dataset.horizonPage === page ? "page" : "false"));
     rows.querySelectorAll<HTMLElement>("[data-horizon-step]").forEach((b) => b.setAttribute("aria-current", b.dataset.horizonStep === open ? "page" : "false"));
     rows.querySelectorAll<HTMLElement>("[data-horizon]").forEach((b) => b.setAttribute("aria-current", here && !open && `#horizon-${b.dataset.horizon}` === location.hash ? "page" : "false"));
   }
@@ -4643,6 +4781,21 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
    * with, ticked, and the final assessment with the week it opens in. Each opens as a page of its own. On a phone they
    * are at the foot of the Snapshot instead (the CSS of `mh-step`; views/Snapshot.tsx StartAndFinish).
    */
+  /**
+   * Horizon's four pages as rows of its half of the column (HORIZON_SWITCH; board 04): Snapshot, This week, Past weeks,
+   * Your plan, for the horizon on the page. On a desk they take the place of the row of four on the page; on a phone
+   * that row stays and these are not drawn (the styles of data-horizon-page). None while a horizon is being set up.
+   */
+  const HORIZON_PAGE_ICON: Record<HorizonTab, string> = {
+    snapshot: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/>',
+    now: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+    past: '<path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/>',
+    plan: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  };
+  function horizonPageRows(): string[] {
+    if (!HORIZON_SWITCH || !horizonSteps) return [];
+    return HORIZON_TABS.map(([key, label]) => `<button type="button" class="mh-tab" data-horizon-page="${key}"><svg class="mh-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HORIZON_PAGE_ICON[key]}</svg><span>${escH(label)}</span></button>`);
+  }
   function horizonStepRows(): string[] {
     const tick = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M3 7.5 L6 10.2 L11 4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     return (horizonSteps?.items ?? []).map((i) => `<button type="button" class="mh-sub mh-step" data-tab-for="horizon" data-horizon-step="${escH(i.key)}" data-state="${escH(i.state)}">${i.state === "done" ? tick : '<i aria-hidden="true"></i>'}<span>${escH(i.title)}</span>${i.note ? `<em>${escH(i.note)}</em>` : ""}</button>`);
@@ -4650,11 +4803,14 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
   /** Draw the slot under Horizon, only when what it holds has changed: a row that was pressed keeps the keyboard on it. */
   let horizonSlotHtml = "";
   function fillHorizonSlot(rows: string[]) {
-    const slot = $("tabbar").querySelector<HTMLElement>('[data-sub="horizon"]'), html = rows.join("");
+    // Horizon's four pages lead; under them, named, what the slot held before: the steps, then the list of horizons
+    const pages = horizonPageRows(), under = pages.length && rows.length && rows[0].includes("data-horizon-step") ? ['<span class="mh-grp">Start and finish</span>'] : [];
+    const slot = $("tabbar").querySelector<HTMLElement>('[data-sub="horizon"]'), html = [...pages, ...under, ...rows].join("");
     if (!slot) return;
     if (html !== horizonSlotHtml) {
       horizonSlotHtml = html; slot.innerHTML = html;
       slot.querySelectorAll<HTMLElement>("[data-horizon]").forEach((b) => b.addEventListener("click", () => openHorizon(`#horizon-${b.dataset.horizon}`)));
+      slot.querySelectorAll<HTMLElement>("[data-horizon-page]").forEach((b) => b.addEventListener("click", () => { if (horizonSteps) openHorizon(`#horizon-${routeOfPage(horizonSteps.id, b.dataset.horizonPage as HorizonTab)}`); }));
       slot.querySelectorAll<HTMLElement>("[data-horizon-step]").forEach((b) => b.addEventListener("click", () => { if (horizonSteps) openHorizon(`#horizon-${routeOfPage(horizonSteps.id, b.dataset.horizonStep as HorizonStep)}`); }));
     }
     lightHorizon();

@@ -120,7 +120,7 @@ export type HorizonDeps = {
   /** The backend is not in place for this project yet (tables missing, or the function answers 404): the page says so and the sidebar dims the door. */
   onOff?: (off: boolean) => void;
 };
-export type HorizonSteps = { id: string; items: StepItem[]; /** The step whose page is open. */ open: HorizonStep | null };
+export type HorizonSteps = { id: string; items: StepItem[]; /** The step whose page is open. */ open: HorizonStep | null; /** The page on show: one of the four tabs, a step, or the owner's settings (the sidebar lights the tab's row; pages.ts HORIZON_SWITCH). */ page: HorizonPage };
 export type HorizonHandle = { refresh: () => void; open: (hash: string) => void };
 
 /** The route inside the pane: "" (the first open horizon), an id, or "new"; "new-4" is the fourth card of the programme's set-up (../horizon/setupCards.ts). */
@@ -645,7 +645,7 @@ function View({ deps, h, person, today, owner, nav, busy, setBusy, onError, setN
   // and its own heading is the page's, so the greeting is not drawn above it.
   const withSteps = HORIZON_FIVE_STEPS && HORIZON_SNAPSHOT && simpleOn;
   const stepList = withSteps ? stepItems(stepStates({ horizon: h, aim: aimOf(h), today, ends: endsWritten(h.targets) }), placeOf(h, today).weeks) : [];
-  useEffect(() => { if (withSteps) deps.onSteps?.({ id: h.id, items: stepList, open: isStep(seen) ? seen : null }); }, [withSteps, h.id, seen, JSON.stringify(stepList)]);
+  useEffect(() => { if (withSteps) deps.onSteps?.({ id: h.id, items: stepList, open: isStep(seen) ? seen : null, page: seen }); }, [withSteps, h.id, seen, JSON.stringify(stepList)]);
   useEffect(() => {
     if (!withSteps) return;
     actions.quietHead(true);

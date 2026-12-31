@@ -21,14 +21,18 @@ import { BODY_DEFS, type Band } from "../../data/body-list.ts";
 import { chartKeyFor } from "./markers.ts";
 import type { Reading, Tone, Track } from "./body.ts";
 
-/** The sections, in the sidebar's order: the address's word, the name, and the words the headline counts in. */
+/**
+ * The sections a report can fill: the address's word, the name, and the words the headline counts in. Since
+ * 31 December 2026 the side list and the page order them under six headings, and four of them fold into the app's
+ * pages (./bodyHeadings.ts): this list still says which section each of a report's markers belongs to.
+ */
 export const REPORT_SECTIONS = [
   { key: "blood", from: "haematology", title: "Blood count", noun: "blood count marker" },
   { key: "liver", from: "liver", title: "Liver", noun: "liver marker" },
   { key: "kidney", from: "kidney", title: "Kidney", noun: "kidney marker" },
   { key: "thyroid", from: "thyroid", title: "Thyroid", noun: "thyroid marker" },
   { key: "vitamins", from: "vitamins_iron", title: "Vitamins and iron", noun: "vitamin and iron marker" },
-  { key: "hormones", from: "hormones", title: "Hormones", noun: "hormone marker" },
+  { key: "hormones", from: "hormones", title: "Other hormones", noun: "hormone marker" },
   { key: "lipids", from: "lipids", title: "Other lipids", noun: "other lipid marker" },
   { key: "inflammation", from: "inflammation", title: "Inflammation", noun: "inflammation marker" },
   { key: "urine", from: "urine", title: "Urine", noun: "urine marker" },

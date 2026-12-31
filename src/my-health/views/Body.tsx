@@ -13,11 +13,16 @@
  * printed (../derive/reportSections). The list of files that sat here as
  * "Lab reports" is gone: the Reports tab is that list.
  *
- * One section at a time (canvas "Verve on the web, refined", board 07): the
- * sidebar lists the app's three, then every report section that holds a
- * marker; a press shows that one. Body opens on Metabolic. A search reads
- * every group, so while words are typed every group with a match is on the
- * page.
+ * One section at a time (canvas "Verve on the web, refined", board 07): a
+ * press in the sidebar shows that one. Body opens on Metabolic. A search
+ * reads every group, so while words are typed every group with a match is
+ * on the page.
+ *
+ * Under six headings since 31 December 2026 (canvas "Verve · My health,
+ * Horizon first", boards 01 and 02; ../derive/bodyHeadings): twelve pages
+ * in the headings' order. What a report holds beyond the app's rows on
+ * Metabolic, Heart and Muscle is on that same page, in a second card,
+ * "Also on your reports"; it was four pages of its own ("Other ...").
  */
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
@@ -26,6 +31,7 @@ import { fmtDay } from "../derive/format.ts";
 import { bodyHeadline, bodyListOf, type BodyRow, type Tone, type Track } from "../derive/body.ts";
 import { searchTermsOf, landsAll } from "../derive/labs.ts";
 import { reportSectionsOf, reportHeadline, REPORT_SECTION_LEAD, type ReportRow } from "../derive/reportSections.ts";
+import { BODY_PAGE_KEYS, foldedInto, headingOf, headingTitle, isAppPage } from "../derive/bodyHeadings.ts";
 import { Pager } from "./Pager.tsx";
 
 /** The app's three sections, by the names the sidebar gives them; a report section carries its own. */
@@ -99,12 +105,17 @@ export function Body() {
   const list = d ? bodyListOf(d) : null;
   // the sections only a report fills, after the app's three; one is on the page only when it holds a marker
   const reportSecs = d ? reportSectionsOf(d.labs) : [];
-  const present: string[] = [...APP_BODY_KEYS, ...reportSecs.map((s) => s.key)];
+  // the pages, in the headings' order: the app's three always, a report's only when it holds a marker (derive/bodyHeadings)
+  const present: string[] = BODY_PAGE_KEYS.filter((k) => isAppPage(k) || reportSecs.some((s) => s.key === k));
   const wanted = sectionFor("body", section.value);
   const cur = present.includes(wanted) ? wanted : APP_BODY_KEYS[0];
   const at = present.indexOf(cur);
   const titleOf = (k: string) => (BODY_TITLE as Record<string, string>)[k] ?? reportSecs.find((s) => s.key === k)?.title ?? "";
   const curReport = terms.length ? null : reportSecs.find((s) => s.key === cur) ?? null;
+  // on one of the app's pages: what the reports hold beyond its rows, which sat on pages of their own until 31 December 2026
+  const alsoRows = terms.length || !isAppPage(cur) ? [] : reportSecs.filter((s) => foldedInto(cur).includes(s.key)).flatMap((s) => s.rows).sort((a, b) => a.label.localeCompare(b.label));
+  const alsoOutside = alsoRows.filter((r) => r.outside).length;
+  const under = headingTitle(headingOf(cur));
   const lands = (r: { label: string }) => landsAll(r.label.toLowerCase(), terms);
   const matches = list && terms.length ? list.sections.flatMap((s) => s.rows).filter(lands).length + reportSecs.flatMap((s) => s.rows).filter(lands).length : 0;
   useEffect(() => { if (tab === "body") actions.searchNote(terms.length ? `${matches} row${matches === 1 ? " matches" : "s match"}` : ""); }, [query, matches, tab]);
@@ -114,7 +125,7 @@ export function Body() {
     <div>
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div class="min-w-0">
-          <div class="t-eyebrow">Body <span aria-hidden="true">&rsaquo;</span> {terms.length ? "every group" : titleOf(cur)}{list.latestLab ? ` · latest labs ${fmtDay(list.latestLab)}` : ""}</div>
+          <div class="t-eyebrow">Body <span aria-hidden="true">&rsaquo;</span> {terms.length ? "every group" : <>{under} <span aria-hidden="true">&rsaquo;</span> {titleOf(cur)}</>}{list.latestLab ? ` · latest labs ${fmtDay(list.latestLab)}` : ""}</div>
           <h1 class="t-display mt-2 text-text">{curReport ? reportHeadline(curReport) : bodyHeadline(list)}</h1>
           <p class="t-body mt-3 max-w-3xl text-text-2">{curReport ? REPORT_SECTION_LEAD : "The app's Body list, row for row and in its order: the name, where you sit in the range, the band in words, the value. Labs and body measures live together here. Blood pressure sits with the vitals."}</p>
         </div>
@@ -138,6 +149,16 @@ export function Body() {
             </section>
           );
         })}
+        {alsoRows.length ? (
+          <section id={`body-${cur}-reports`} class="r-card border border-border bg-card p-5 sm:px-6" data-body-also>
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 class="t-title text-text">Also on your reports</h3>
+              <span class="t-caption text-text-3">{alsoRows.length} marker{alsoRows.length === 1 ? "" : "s"}{alsoOutside ? ` · ${alsoOutside} outside ${alsoOutside === 1 ? "its" : "their"} lab's range` : ""}</span>
+            </div>
+            <p class="t-caption mt-1 max-w-3xl text-text-3">{REPORT_SECTION_LEAD}</p>
+            <div class="mt-2">{alsoRows.map((r) => <Row key={r.key} r={r} open={openKey === r.key} onOpen={() => setOpenKey(openKey === r.key ? "" : r.key)} />)}</div>
+          </section>
+        ) : null}
         {reportSecs.map((s) => {
           const rows = terms.length ? s.rows.filter(lands) : s.rows;
           if (!rows.length || (!terms.length && s.key !== cur)) return null;
@@ -155,7 +176,7 @@ export function Body() {
       {terms.length ? null : <Pager at={at + 1} of={present.length}
         prev={at > 0 ? { label: titleOf(present[at - 1]), go: () => setSection(present[at - 1]) } : null}
         next={at < present.length - 1 ? { label: titleOf(present[at + 1]), go: () => setSection(present[at + 1]) } : null} />}
-      <p class="t-caption mt-4 max-w-3xl text-text-3">{curReport ? "Ranges here are the ones each lab printed." : "Ranges are the app's, read from the same thresholds file."} No row says when a test is due. No row draws a trend; a tap on the name opens the history.</p>
+      <p class="t-caption mt-4 max-w-3xl text-text-3">{curReport ? "Ranges here are the ones each lab printed." : alsoRows.length ? "Ranges in the first card are the app's, read from the same thresholds file. In the second they are the ones each lab printed." : "Ranges are the app's, read from the same thresholds file."} No row says when a test is due. No row draws a trend; a tap on the name opens the history.</p>
     </div>
   );
 }
