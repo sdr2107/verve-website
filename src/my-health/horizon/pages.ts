@@ -96,6 +96,20 @@ export const HORIZON_WEEK_GRAPHS: boolean = true;
  */
 export const HORIZON_SNAPSHOT: boolean = true;
 
+/**
+ * Horizon | My health: one switch at the top of My health's left column, for an account that has Horizon (canvas
+ * "Verve · My health, Horizon first", boards 04, 05 and 07; the founder, 31 December 2026: "Way A"). While this is on:
+ *
+ *   - the column shows one half at a time. Horizon's half is Horizon alone: its four pages as rows (on a desk they take
+ *     the place of the row of four on the page; on a phone that row stays), then its steps. My health's half is
+ *     Overview, In depth, Body and Reports, with no Horizon row;
+ *   - the account's own page, opened with no address, lands on Horizon when it has a horizon to show.
+ *
+ * An account without Horizon sees no switch and the column as it was. false brings back the Horizon row among the
+ * tabs, with the steps under it and the row of four on the page at every width: none of that was removed.
+ */
+export const HORIZON_SWITCH: boolean = true;
+
 export type HorizonTab = "snapshot" | "now" | "past" | "plan";
 /** The steps of a started horizon that are pages of their own (./fiveSteps.ts StepKey, without the weeks: those are the tabs). */
 export type HorizonStep = "questions" | "start" | "target" | "final";

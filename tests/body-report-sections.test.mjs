@@ -10,6 +10,7 @@ import { remnantNoFigure } from "../src/my-health/derive/lipids.ts";
 import { derivePerson } from "../src/my-health/derive/person.ts";
 import { BODY_DEFS } from "../src/data/body-list.ts";
 import { chartKeyFor } from "../src/my-health/derive/markers.ts";
+import { BODY_FOLDED } from "../src/my-health/derive/bodyHeadings.ts";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const emptyDoc = (over = {}) => ({ person: { id: "p", account_id: "u" }, labs: [], imaging: [], reports: [], files: [], weeks: [], web_crf: [], web_body: [], app_labs: [], activities: [], app_crf: [], waist: [], profile: { sex: "male", age: 50, height_cm: 168, weekly_met_hours_goal: 16.67 }, signals: [], weights: [], ai: { summary: null, consent: null }, ...over });
@@ -178,7 +179,8 @@ test("remnant with no figure from the newest report: a dash and the reason, the 
 // ── the page and the sidebar ────────────────────────────────────────────────────────────
 test("the page draws the report sections after the app's three, and the duplicate list of files is gone", () => {
   const view = read("../src/my-health/views/Body.tsx");
-  assert.match(view, /const present: string\[\] = \[\.\.\.APP_BODY_KEYS, \.\.\.reportSecs\.map\(\(s\) => s\.key\)\];/);
+  // the pages go in the six headings' order since 31 December 2026 (tests/body-headings.test.mjs): the app's three always, a report's with a marker
+  assert.match(view, /const present: string\[\] = BODY_PAGE_KEYS\.filter\(\(k\) => isAppPage\(k\) \|\| reportSecs\.some\(\(s\) => s\.key === k\)\);/);
   assert.match(view, /const cur = present\.includes\(wanted\) \? wanted : APP_BODY_KEYS\[0\];/, "a section this person has no marker in falls back to Metabolic");
   assert.match(view, /\{curReport \? reportHeadline\(curReport\) : bodyHeadline\(list\)\}/, "the headline's count stays the app's list");
   assert.match(view, /outside \$\{s\.outside === 1 \? "its" : "their"\} lab's range/);
@@ -191,13 +193,16 @@ test("the page draws the report sections after the app's three, and the duplicat
 
 test("the sidebar lists a report section only when it holds a marker, and old addresses still land", () => {
   const page = read("../src/pages/my-health.astro");
-  for (const key of REPORT_SECTION_KEYS) assert.match(page, new RegExp(`data-tab-for="body" data-section="${key}" data-report-section hidden>`), key);
+  // a report's page has a row, hidden until it holds a marker; the four that folded into the app's pages have none (tests/body-headings.test.mjs)
+  for (const key of REPORT_SECTION_KEYS) {
+    const row = new RegExp(`data-tab-for="body" data-section="${key}" data-report-section hidden>`);
+    if (BODY_FOLDED[key]) assert.doesNotMatch(page, row, key); else assert.match(page, row, key);
+  }
   assert.doesNotMatch(page, /data-section="reports">Lab reports/);
-  assert.match(page, /<span class="mh-grp" data-body-group hidden>The app's list<\/span>/);
-  assert.match(page, /<span class="mh-grp" data-body-group hidden>From your reports<\/span>/);
+  assert.doesNotMatch(page, /data-body-group/, "the two groups by who lists a marker gave way to six headings by what it is about");
   assert.match(page, /#tabbar \.mh-sub\[hidden\], #tabbar \.mh-grp\[hidden\] \{ display: none; \}/, "the flex rule would otherwise show a hidden one");
   assert.match(page, /const counts: Record<string, number> = d \? reportSectionCounts\(d\.labs\) : \{\};/);
-  assert.match(page, /b\.hidden = !n;/);
+  assert.match(page, /if \(b\.hasAttribute\("data-report-section"\)\) b\.hidden = !n;/, "one of the app's three is never hidden");
   assert.match(page, /if \(tab === "body" && wantSec === "reports"\) \{ setSectionState\("all"\); setTab\("reports"\); return; \}/);
   assert.match(page, /tab === "overview" \? SECTION_ALIAS\[wantSec\] \?\? wantSec : wantSec/, "#body-heart is Body's Heart, not the Overview's old name for Vitals");
 });

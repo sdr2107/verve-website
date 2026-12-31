@@ -10,6 +10,7 @@ import { derivePerson } from "./derive/person.ts";
 import type { Rng } from "./derive/lenses.ts";
 import { WINDOW_KEYS, DEFAULT_WINDOW, isWindowKey, type WindowKey } from "./derive/timeline.ts";
 import { REPORT_SECTION_KEYS } from "./derive/reportSections.ts";
+import { bodyPageOf } from "./derive/bodyHeadings.ts";
 import type { HorizonFull } from "./horizon/api.ts";
 import { hasHorizon, isShownHorizon, maySetHorizon } from "./horizon/access.ts";
 import { readViewAs, seenFlags, viewAsFor, writeViewAs, type ViewAs } from "./horizon/preview.ts";
@@ -69,6 +70,8 @@ export const TAB_SECTIONS: Record<string, readonly string[]> = { overview: CARD_
 export function sectionFor(tab: string, wanted: string): string {
   const keys = TAB_SECTIONS[tab];
   if (!keys) return "all";
+  // Body's four folded sections are no longer pages: an address kept for one opens the page it folded into (derive/bodyHeadings.ts)
+  if (tab === "body") wanted = bodyPageOf(wanted);
   if (keys.includes(wanted)) return wanted;
   return tab === "overview" ? "all" : tab === "depth" ? DEFAULT_WINDOW : keys[0];
 }

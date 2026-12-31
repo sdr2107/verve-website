@@ -19,6 +19,9 @@ test("In depth and Body have no page of their own: In depth opens on one year, B
   assert.equal(sectionFor("body", "all"), "metabolic");
   assert.equal(sectionFor("body", "reports"), "metabolic", "the list of files left Body on 22 November 2026: the Reports tab is that list");
   assert.equal(sectionFor("body", "thyroid"), "thyroid", "a section a report fills has its own address");
+  // the four that folded into the app's pages on 31 December 2026 (derive/bodyHeadings.ts): a kept address opens that page
+  for (const [was, now] of [["lipids", "heart"], ["heart-more", "heart"], ["metabolic-more", "metabolic"], ["muscle-more", "muscle"]]) assert.equal(sectionFor("body", was), now, was);
+  assert.equal(sectionFor("overview", "lipids"), "all", "the fold is Body's alone");
   assert.equal(sectionFor("body", "fitness"), "metabolic");
   assert.deepEqual([...DEPTH_KEYS], ["1m", "3m", "6m", "1y", "3y"]); assert.equal(BODY_KEYS.length, 16, "the app's three and the thirteen a report can fill");
 });
