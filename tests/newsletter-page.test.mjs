@@ -54,7 +54,7 @@ test("the box on this page writes its own door, keeps the word on a post's link,
   assert.match(box, /const begin = \(\) => `\$\{box\.dataset\.places \?\? "Three"\} places to begin`;/);
 });
 
-test("the Horizon page's box is as it was: its own heading, the word on the link, three things to do", () => {
+test("the Horizon page's box is as it was in the source (switched off there since 31 December 2026): its own heading, the word on the link, three things to do", () => {
   const horizon = read("../src/pages/horizon.astro");
   assert.match(horizon, /<LetterBox(\s[^>]*)?\/>/);
   assert.doesNotMatch(horizon, /door="newsletter"/);

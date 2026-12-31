@@ -14,7 +14,8 @@
  * Horizon is and that it comes with the community on Skool, with one button to join there and one line for a
  * member, whose way in is the link in their welcome email (the founder's mock "Verve · joining Horizon from Skool",
  * 29 December 2026, board 07; before that the page said only that Horizon was closed). No price is named. The
- * letter's box and the two free ways to begin stay under it: a link in an old post still lands somewhere true.
+ * letter's box and the two free ways to begin were under it until 31 December 2026; they are switched off
+ * (../data/site.ts HORIZON_PAGE_LETTER), and the letter has its own page in the footer.
  * A member reaches this page from their horizon's set-up (views/Programme.tsx), so it must keep working for them.
  * Hidden, not secret: the questions are in the page's source.
  *
@@ -34,15 +35,15 @@
  * letter's box. The button to the community reads "Join my Skool community", as the top bar's does. With the
  * switch off the page is the one column it was, with its line for a member under the button.
  *
- * The one thing that leaves the page is an address, if the reader gives one: the box near the top
- * (../components/LetterBox.astro; board 27, 19 November 2026) writes it to the letter's list and sends the first
+ * While HORIZON_PAGE_LETTER is on, the one thing that leaves the page is an address, if the reader gives one: the
+ * box (../components/LetterBox.astro; board 27, 19 November 2026) writes it to the letter's list and sends the first
  * letter. A post's link may carry a word (?from=clip-12), kept with the address to say which post brought it.
  */
 import Layout from "../layouts/Layout.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import Footer from "../components/Footer.astro";
 import { AIMS, BARRIERS } from "../data/programme.ts";
-import { ACCOUNT_PATH, GET_APP_PATH, HORIZON_PAGE_LINKED, JOIN_LABEL, SIGN_IN_ON_HORIZON } from "../data/site.ts";
+import { ACCOUNT_PATH, GET_APP_PATH, HORIZON_PAGE_LETTER, HORIZON_PAGE_LINKED, JOIN_LABEL, SIGN_IN_ON_HORIZON } from "../data/site.ts";
 import { HORIZON_HEAD, HORIZON_LEDE, SIGN_IN_CARD } from "../data/horizon-words.ts";
 import HorizonSignIn from "../components/HorizonSignIn.astro";
 import { COMMUNITY_URL } from "../data/community.ts";
@@ -91,8 +92,8 @@ const num = "inline-flex h-7 w-7 items-center justify-center rounded-full border
 
     <div class="flex flex-col gap-5 lg:col-start-1 lg:row-start-2">
       {!HORIZON_PUBLIC && <p class="m-0 text-[13px] leading-relaxed text-text-3" data-horizon-closed>Guidance on exercise, not medical advice.</p>}
-      <LetterBox questions="#questions" third={HORIZON_PUBLIC} />
-      <p class="m-0 -mt-2 text-[13px] leading-relaxed text-text-3">Or start without leaving an address: <a href="/#find-your-number" class="font-semibold text-accent-text hover:text-text">take the walk test</a> · <a href={GET_APP_PATH} target="_blank" rel="noopener" class="font-semibold text-accent-text hover:text-text">get the app</a></p>
+      {HORIZON_PAGE_LETTER && <LetterBox questions="#questions" third={HORIZON_PUBLIC} />}
+      {HORIZON_PAGE_LETTER && <p class="m-0 -mt-2 text-[13px] leading-relaxed text-text-3" data-horizon-start-line>Or start without leaving an address: <a href="/#find-your-number" class="font-semibold text-accent-text hover:text-text">take the walk test</a> · <a href={GET_APP_PATH} target="_blank" rel="noopener" class="font-semibold text-accent-text hover:text-text">get the app</a></p>}
     </div>
     </div>
 

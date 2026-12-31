@@ -5,7 +5,11 @@
  * from the founder's reference: its structure, not its look).
  *
  * Three rows. The name line, the page links (the bar's three, then the two
- * addresses that left the bar: Videos, the free sheet), and "Get the app":
+ * addresses that left the bar: Videos, the free sheet; then Newsletter and
+ * Help. From 1024 px the three sit side by side, the links in the middle;
+ * under that they stack, so the links have the whole width. The links wrap
+ * as balanced lines, so one link is never left alone on a row: the founder,
+ * 31 December 2026, "Help spills over to the next row, tidy this"), and "Get the app":
  * the App Store link and, since 30 December 2026, the Google Play link
  * (plain words, "Android · soon", whenever PLAY_STORE_URL is null). Then the accounts: five circles, each one account, the app's
  * three first and the founder's two after, with one quiet line under them
@@ -50,7 +54,7 @@ const accounts = [
 
 <footer class="border-t border-border bg-card px-6 py-10 sm:px-10">
   <div class="mx-auto flex max-w-6xl flex-col gap-8">
-    <div class="flex flex-col gap-8 md:flex-row md:items-start md:justify-between md:gap-10">
+    <div class="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
       <div class="flex shrink-0 flex-col gap-2">
         <a href="/" class="flex min-h-11 items-center gap-2.5 self-start" aria-label="Verve, home">
           <img src="/app-icon.png" alt="" width="28" height="28" class="h-7 w-7 rounded-lg" loading="lazy" />
@@ -59,9 +63,9 @@ const accounts = [
         <p class="whitespace-nowrap text-[13.5px] text-text-secondary">Evidence-based fitness tracking</p>
       </div>
 
-      <nav class="flex flex-wrap gap-x-6 gap-y-1 text-[14px] text-text-secondary md:justify-center" aria-label="Pages">
+      <nav class="-mx-2.5 text-balance text-[14px] text-text-secondary lg:text-center" aria-label="Pages" data-footer-pages>
         {links.map((l) => (
-          <a href={l.href} class="inline-flex min-h-9 items-center whitespace-nowrap transition-colors hover:text-text-primary">{l.label}</a>
+          <a href={l.href} class="mx-2.5 inline-flex min-h-9 items-center whitespace-nowrap transition-colors hover:text-text-primary">{l.label}</a>
         ))}
       </nav>
 
