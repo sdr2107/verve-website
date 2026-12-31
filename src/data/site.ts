@@ -132,6 +132,13 @@ export const HEADER_JOIN: boolean = true;
 export const LANDING_HORIZON_BAND: boolean = true;
 /** The words on every button that leads to the community's About page on Skool. */
 export const JOIN_LABEL = "Join my Skool community";
+/**
+ * The letter's box on the Horizon page, and the line under it ("Or start without leaving an address: take the walk
+ * test · get the app"). Off since 31 December 2026, the founder: "get the first letter does not need to be on
+ * horizon page - take it out - the newsletter icon serves it well. Remove this too". The letter keeps its own page
+ * (NEWSLETTER_PATH, in the footer of every page). Nothing was deleted: true draws both again.
+ */
+export const HORIZON_PAGE_LETTER: boolean = false;
 
 /**
  * The top bar: three places, then the way in and the app (11 November 2026,

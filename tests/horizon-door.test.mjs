@@ -151,7 +151,7 @@ test("/horizon: the five questions are for an account the programme is on for; a
   assert.match(read("../src/data/community.ts"), /export const COMMUNITY_URL = "https:\/\/www\.skool\.com\/evidence-based-fitness-3586\/about";/);
   assert.match(src, /<header class="[^"]*" data-horizon-open hidden=\{!HORIZON_PUBLIC\}>/);
   assert.match(src, /<div class:list=\{\["flex flex-col gap-7", below\]\} data-horizon-open hidden=\{!HORIZON_PUBLIC\}>\s*<div id="questions"/, "the questions are served hidden");
-  assert.match(src, /<LetterBox questions="#questions" third=\{HORIZON_PUBLIC\} \/>/, "the letter's box stays, without its third thing to do");
+  assert.match(src, /<LetterBox questions="#questions" third=\{HORIZON_PUBLIC\} \/>/, "the letter's box is kept in the source (switched off on 31 December 2026: tests/horizon-page-calm.test.mjs)");
   // in the bar and open to search since 29 December 2026 (data/site.ts HORIZON_PAGE_LINKED); the gate below is untouched
   assert.match(src, /noindex=\{!HORIZON_PAGE_LINKED\}/);
   assert.equal(HORIZON_PUBLIC, false, "in the bar is not open to everyone: the questions stay for members");

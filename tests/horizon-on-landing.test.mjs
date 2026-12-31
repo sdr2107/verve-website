@@ -130,7 +130,7 @@ test("no price, no promise, and no dash or exclamation mark in any of the new wo
 
 test("the Horizon page carries the sign-in card: beside the words on a desktop, after 'how to get it' on a phone", () => {
   assert.match(horizon, /\{SIGN_IN_ON_HORIZON && <div class="lg:col-start-2 lg:row-span-2 lg:row-start-1"><HorizonSignIn \/><\/div>\}/);
-  // in the source's order: the words and how to get it, the card, then the guidance line and the letter's box
+  // in the source's order: the words and how to get it, the card, then the guidance line and the letter's box (the box is switched off: HORIZON_PAGE_LETTER)
   const closed = horizon.indexOf("data-horizon-community"), at = horizon.indexOf("<HorizonSignIn />"), letter = horizon.indexOf("<LetterBox ");
   assert.ok(closed > 0 && at > closed && letter > at);
   // a phone reads one line that jumps to the card, since the card is a scroll away there
