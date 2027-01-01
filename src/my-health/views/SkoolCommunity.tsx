@@ -18,6 +18,7 @@ import { todayStr } from "../derive/format.ts";
 import { accountTeam, isTeam, testerState } from "../state.ts";
 import { waitingWords } from "../known.ts";
 import { listReader } from "../list/api.ts";
+import { greetingName } from "../greetingName.ts";
 import { addMember, readMemberHorizons, readMembers, removeLink, sendAgain, setLastDay } from "../members/api.ts";
 import { answerWords, groupsOf, horizonLine, kindWords, lastDayWords, nameOf, notReady, signsInLine, stateLine, type MemberHorizon, type MemberKind, type MemberRow } from "../members/members.ts";
 
@@ -43,7 +44,7 @@ function AddMember({ sb, said, onSaid }: { sb: SupabaseClient; said: Said | null
     const wrong = notReady(name, email);
     if (wrong) { onSaid({ text: wrong, good: false }); return; }
     setBusy(true); onSaid(null);
-    const who = { name: name.trim().split(/\s+/)[0], email: email.trim().toLowerCase() };
+    const who = { name: greetingName(name), email: email.trim().toLowerCase() };
     const a = await addMember(sb, name, email, kind);
     setBusy(false);
     if ("why" in a) { onSaid({ text: a.why, good: false }); return; }
@@ -76,7 +77,7 @@ function Row({ sb, r, today, horizons, said, onDone }: { sb: SupabaseClient; r: 
   const [open, setOpen] = useState<"day" | "remove" | null>(null);
   const [day, setDay] = useState(r.until && r.until >= today ? r.until : "");
   const [busy, setBusy] = useState(false);
-  const name = nameOf(r), first = name.split(/\s+/)[0], line = stateLine(r, today), other = signsInLine(r), horizon = horizonLine(r, horizons, today);
+  const name = nameOf(r), first = greetingName(name), line = stateLine(r, today), other = signsInLine(r), horizon = horizonLine(r, horizons, today);
   const again = async () => {
     if (!r.id || busy) return;
     setBusy(true);
