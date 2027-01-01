@@ -12,6 +12,10 @@
  *   waist to height  0.5, and 0.6 for "high" (Ashwell 2012; NICE NG246, 2025). For adults with a BMI under 35.
  *   waist to hip     0.90 for men, 0.85 for women (WHO 2008). With no gender on file the ratio is shown without a word.
  *
+ * A scale is drawn over a fixed run (BMI 15 to 35, for one) and is made longer, a whole step at a time, when a mark
+ * falls outside it (reach): two figures past the end would otherwise both be drawn on the end, the target over today,
+ * and today could not be seen (the founder, 1 January 2027).
+ *
  * Words are plain and say where the figure sits against a line. Nothing here is a diagnosis; the page says once that it
  * is not medical advice.
  *
@@ -46,6 +50,19 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 export const two = (v: number) => r2(v).toFixed(2);
 const one = (v: number) => r1(v).toFixed(1);
 const ok = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v > 0;
+
+/**
+ * Where a scale's drawing runs: its usual run, made longer by whole steps until every mark is on it. A mark on the
+ * usual run changes nothing, so the scale most people see is the same one.
+ */
+export function reach(min: number, max: number, step: number, values: (number | null)[]): { min: number; max: number } {
+  const seen = values.filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+  const lo = Math.min(min, ...seen), hi = Math.max(max, ...seen);
+  const down = lo < min ? Math.ceil((min - lo) / step - 1e-9) : 0, up = hi > max ? Math.ceil((hi - max) / step - 1e-9) : 0;
+  // written through a fixed number of places, so 0.7 + 0.1 is 0.8 and not 0.7999999999999999
+  const tidy = (v: number) => Number(v.toFixed(6));
+  return { min: tidy(Math.max(0, min - down * step)), max: tidy(max + up * step) };
+}
 
 /** Body-mass index, kg over metres squared; null without a weight or a height. */
 export const bmiOf = (kg: number | null | undefined, heightCm: number | null | undefined): number | null =>
@@ -103,12 +120,12 @@ export function bodyScales(a: Pair & { heightCm: number | null | undefined; sex:
 
   const bmi = pair((x) => bmiOf(x.weight, a.heightCm));
   if (bmi.s != null) {
-    const last = bmi.t ?? bmi.s;
+    const last = bmi.t ?? bmi.s, run = reach(15, 35, 5, [bmi.s, bmi.t]);
     out.push({
-      key: "bmi", name: "BMI", min: 15, max: 35,
+      key: "bmi", name: "BMI", min: run.min, max: run.max,
       bands: [
-        { from: 15, to: BMI.underweightBelow, tone: "caution" }, { from: BMI.underweightBelow, to: BMI.overweightFrom, tone: "good" },
-        { from: BMI.overweightFrom, to: BMI.obeseFrom, tone: "caution" }, { from: BMI.obeseFrom, to: 35, tone: "concern" },
+        { from: run.min, to: BMI.underweightBelow, tone: "caution" }, { from: BMI.underweightBelow, to: BMI.overweightFrom, tone: "good" },
+        { from: BMI.overweightFrom, to: BMI.obeseFrom, tone: "caution" }, { from: BMI.obeseFrom, to: run.max, tone: "concern" },
       ],
       ticks: [BMI.underweightBelow, BMI.asianActionPoints[0], BMI.overweightFrom, BMI.asianActionPoints[1], BMI.obeseFrom].map((v) => ({ value: v, label: String(v) })),
       marks: marks(bmi.s, bmi.t, kind),
@@ -118,10 +135,10 @@ export function bodyScales(a: Pair & { heightCm: number | null | undefined; sex:
   }
   const whtr = pair((x) => whtrOf(x.waist, a.heightCm));
   if (whtr.s != null) {
-    const last = whtr.t ?? whtr.s;
+    const last = whtr.t ?? whtr.s, run = reach(0.4, 0.7, 0.1, [whtr.s, whtr.t]);
     out.push({
-      key: "whtr", name: "Waist to height", min: 0.4, max: 0.7,
-      bands: [{ from: 0.4, to: WHTR.elevated, tone: "good" }, { from: WHTR.elevated, to: WHTR.high, tone: "caution" }, { from: WHTR.high, to: 0.7, tone: "concern" }],
+      key: "whtr", name: "Waist to height", min: run.min, max: run.max,
+      bands: [{ from: run.min, to: WHTR.elevated, tone: "good" }, { from: WHTR.elevated, to: WHTR.high, tone: "caution" }, { from: WHTR.high, to: run.max, tone: "concern" }],
       ticks: [WHTR.elevated, WHTR.high].map((v) => ({ value: v, label: v.toFixed(1) })),
       marks: marks(whtr.s, whtr.t, kind),
       line: `${whtr.t != null ? `${two(whtr.s)} → ${two(whtr.t)}` : two(whtr.s)} · ${whtrWords(r2(last))}`,
@@ -130,10 +147,10 @@ export function bodyScales(a: Pair & { heightCm: number | null | undefined; sex:
   }
   const whr = pair((x) => whrOf(x.waist, x.hip));
   if (whr.s != null) {
-    const last = whr.t ?? whr.s, line = whrLine(sex), words = whrWords(last, line);
+    const last = whr.t ?? whr.s, line = whrLine(sex), words = whrWords(last, line), run = reach(0.75, 1.05, 0.05, [whr.s, whr.t]);
     out.push({
-      key: "whr", name: "Waist to hip", min: 0.75, max: 1.05,
-      bands: line == null ? [] : [{ from: 0.75, to: line, tone: "good" }, { from: line, to: 1.05, tone: "caution" }],
+      key: "whr", name: "Waist to hip", min: run.min, max: run.max,
+      bands: line == null ? [] : [{ from: run.min, to: line, tone: "good" }, { from: line, to: run.max, tone: "caution" }],
       ticks: (line == null ? [0.8, 0.9, 1.0] : [0.8, line, 1.0]).map((v) => ({ value: v, label: v.toFixed(2) })),
       marks: marks(whr.s, whr.t, kind),
       line: `${whr.t != null ? `${two(whr.s)} → ${two(whr.t)}` : two(whr.s)}${words ? ` · ${words}` : ""}`,

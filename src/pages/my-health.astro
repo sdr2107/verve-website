@@ -1247,6 +1247,7 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
   import { JOIN_KEY, JOIN_KICK, JOIN_NO_APP, JOIN_ONLY_YOU, JOIN_SIGN_IN, JOIN_WELCOME, JOIN_WORDS, afterClaim, afterState, brokenJoinHash, forgetJoin, isFinal, joinCodeOf, joinPanel, keepJoin, keptJoin, pageStore, type JoinStage, type JoinStore } from "../my-health/join.ts";
   import { ROW_STATE, startList, startListShown, type StartFacts, type StartList } from "../my-health/horizon/startList.ts";
   import { lastSent } from "../my-health/horizon/sentDays.ts";
+  import { greetingName } from "../my-health/greetingName.ts";
   import { latestOf } from "../my-health/horizon/derive.ts";
 
   // ── a member's one-time link: the code comes off the address first ─────
@@ -3114,7 +3115,7 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
       });
       fillOwnName();
       paintAccount();
-      firstName = fullName.split(/\s+/)[0] ?? "";
+      firstName = greetingName(fullName);
       $("greet").textContent = greeting();
       $("oveyebrow").textContent = eyebrow();
       show("namechange", !!firstName);
@@ -3196,7 +3197,7 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
     } catch { /* no document yet: fall through to the account's own name */ }
     if (!full) full = String(user.user_metadata?.full_name ?? "").trim();
     fullName = full;
-    return full.split(/\s+/)[0] ?? "";
+    return greetingName(full);
   }
 
   /**
@@ -3322,7 +3323,7 @@ const ADMIN_PARTS = ADMIN_SECTIONS.filter((k) => k !== "skool");
       if (person?.self && person.id) await supabase.from("people").update({ name }).eq("id", person.id);
     } catch { /* no profile row yet: the app's setup will read full_name */ }
     fullName = name;
-    firstName = name.split(/\s+/)[0] ?? "";
+    firstName = greetingName(name);
     $("greet").textContent = greeting();
     paintAccount();
     show("namechange", true);
