@@ -5,11 +5,14 @@
  *
  * He adds a member when Skool tells him of one. One press makes the member's personal link and sends the welcome
  * email; Horizon starts when the member uses the link, and not before. The page then says who is waiting, who is in
- * and who is leaving, and for a member who is in, whether their horizon is started and which week it is in. It reads
- * again each minute and when the window is looked at again.
+ * and who is leaving. It reads again each minute and when the window is looked at again.
+ *
+ * Each member is a section of their own (the founder, 1 January 2027; mock approved that day): four steps with their
+ * day and time (the welcome email, the link, the horizon, the day it ends), then the weeks as a bar with the Monday
+ * week 1 begins and the last day. The rules are members/members.ts memberSteps and weekBar; this file draws them.
  *
  * The database decides who may open it (list/api.ts listReader): for anyone else there is nothing to draw. It shows
- * names, addresses and days. It shows no health figure and no member's link.
+ * names, addresses, days and times. It shows no health figure and no member's link.
  */
 import { render } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
@@ -20,7 +23,7 @@ import { waitingWords } from "../known.ts";
 import { listReader } from "../list/api.ts";
 import { greetingName } from "../greetingName.ts";
 import { addMember, readMemberHorizons, readMembers, removeLink, sendAgain, setLastDay } from "../members/api.ts";
-import { answerWords, groupsOf, horizonLine, kindWords, lastDayWords, nameOf, notReady, signsInLine, stateLine, type MemberHorizon, type MemberKind, type MemberRow } from "../members/members.ts";
+import { answerWords, groupsOf, kindWords, lastDayWords, memberSteps, nameOf, notReady, signsInLine, stateLine, weekBar, type MemberHorizon, type MemberKind, type MemberRow, type MemberStep, type WeekBar, type WeekBlock } from "../members/members.ts";
 
 const Quiet = ({ children }: { children: any }) => <p class="m-0 text-[12.5px] leading-relaxed text-text-3">{children}</p>;
 const primary = "inline-flex min-h-11 items-center justify-center rounded-[10px] bg-accent px-4 text-[14px] font-semibold text-canvas disabled:opacity-60";
@@ -72,12 +75,62 @@ function AddMember({ sb, said, onSaid }: { sb: SupabaseClient; said: Said | null
   );
 }
 
-/** One member. The button opens what it needs under the row: a day to choose, or one question before a link is taken away. */
+// ── a member's section: the four steps, then the weeks ──
+
+const DOT: Record<MemberStep["tone"], string> = { done: "border-good bg-good text-card", todo: "border-border-strong bg-card text-transparent", late: "border-caution bg-caution/15 text-transparent" };
+/**
+ * The steps: in a row on a wide page, one under another on a phone. The thread between two steps is green once both
+ * are done. A day or a moment is drawn in the figures' face; "Not yet" is words.
+ */
+function Steps({ steps }: { steps: MemberStep[] }) {
+  return (
+    <ol class="m-0 grid list-none gap-0 p-0 sm:grid-cols-4" data-member-steps>
+      {steps.map((st, i) => {
+        const next = steps[i + 1], joined = st.tone === "done" && next?.tone === "done";
+        return (
+          <li key={st.key} class="relative grid grid-cols-[22px_minmax(0,1fr)] gap-x-3 pb-3.5 last:pb-0 sm:block sm:pb-0 sm:pr-3" data-step={st.key} data-tone={st.tone}>
+            {next ? <span aria-hidden="true" class={`absolute left-[10px] top-[22px] bottom-0 w-[2px] sm:bottom-auto sm:left-[22px] sm:right-0 sm:top-[10px] sm:h-[2px] sm:w-auto ${joined ? "bg-good" : "bg-border"}`} /> : null}
+            <span aria-hidden="true" class={`relative flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 text-[12px] font-bold leading-none ${DOT[st.tone]}`}>✓</span>
+            <div class="min-w-0 sm:mt-1.5">
+              <div class={`text-[13.5px] font-semibold ${st.tone === "todo" ? "text-text-2" : "text-text"}`}>{st.head}</div>
+              <div class={`text-[13px] ${st.figure ? "font-mono" : ""} ${st.tone === "late" ? "font-semibold text-caution" : st.tone === "todo" && !st.figure ? "text-text-3" : "text-text"}`}>
+                <span class="sr-only">{st.tone === "done" ? "Done: " : st.tone === "late" ? "Worth a look: " : ""}</span>{st.when}
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+const BLOCK: Record<WeekBlock, string> = { done: "bg-accent", now: "bg-accent/45", todo: "bg-alt", cut: "border border-dashed border-border-strong" };
+/** The weeks as a bar, one block a week, with the Monday week 1 begins and the last day under its two ends. */
+function Weeks({ bar }: { bar: WeekBar }) {
+  return (
+    <div class="flex flex-col gap-1.5 border-t border-border pt-3" data-member-weeks>
+      <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <span class="text-[13.5px] font-semibold text-text">{bar.head}</span>
+        <span class="text-[12.5px] text-text-2">{bar.note}</span>
+      </div>
+      <div class="grid gap-1" style={{ gridTemplateColumns: `repeat(${bar.blocks.length}, minmax(0, 1fr))` }} aria-hidden="true">
+        {bar.blocks.map((b, i) => <span key={i} class={`h-[9px] rounded-[3px] ${BLOCK[b]}`} data-week={b} />)}
+      </div>
+      <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[12.5px]">
+        <span><span class="text-text-3">{bar.from.label}</span> <span class="font-mono text-text">{bar.from.day}</span></span>
+        <span><span class="text-text-3">{bar.to.label}</span> <span class="font-mono text-text">{bar.to.day}</span></span>
+      </div>
+    </div>
+  );
+}
+
+/** One member, as a section. The button opens what it needs under it: a day to choose, or one question before a link is taken away. */
 function Row({ sb, r, today, horizons, said, onDone }: { sb: SupabaseClient; r: MemberRow; today: string; /** Each member's newest horizon by their link's id; null until read. */ horizons: Record<string, MemberHorizon> | null; said: Said | null; onDone: (said: Said) => void }) {
   const [open, setOpen] = useState<"day" | "remove" | null>(null);
   const [day, setDay] = useState(r.until && r.until >= today ? r.until : "");
   const [busy, setBusy] = useState(false);
-  const name = nameOf(r), first = greetingName(name), line = stateLine(r, today), other = signsInLine(r), horizon = horizonLine(r, horizons, today);
+  const name = nameOf(r), first = greetingName(name), other = signsInLine(r);
+  // a member with a link has the four steps; one put on the list by hand has no link, and their one line instead
+  const steps = memberSteps(r, horizons, today), bar = weekBar(r, horizons, today), line = steps ? null : stateLine(r, today);
   const again = async () => {
     if (!r.id || busy) return;
     setBusy(true);
@@ -103,23 +156,25 @@ function Row({ sb, r, today, horizons, said, onDone }: { sb: SupabaseClient; r: 
       : { text: "That did not go through. Nothing was changed. Try again in a minute.", good: false });
   };
   return (
-    <li class="flex flex-col gap-3 border-t border-border px-4 py-3 first:border-t-0">
-      <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,1fr)_52px_148px_auto]">
-        <div class="min-w-0">
-          <div class="truncate text-[14.5px] font-semibold text-text">{name}</div>
+    <li class="flex flex-col gap-3.5 rounded-[14px] border border-border bg-card px-4 py-4 sm:px-5" data-member={r.state}>
+      <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div class="min-w-0 flex-1 basis-[200px]">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span class="truncate text-[16px] font-semibold text-text">{name}</span>
+            {r.kind ? <span class="rounded-full border border-border-strong bg-canvas px-2 text-[11.5px] font-semibold leading-5 text-text-2">{kindWords(r.kind)}</span> : null}
+          </div>
           {r.email && r.email !== name ? <div class="truncate text-[12.5px] text-text-2">{r.email}</div> : null}
           {other ? <div class="truncate text-[12.5px] text-text-3">{other}</div> : null}
-          {horizon ? <div data-member-horizon class={`text-[12.5px] ${horizon.late ? "font-semibold text-caution" : "text-text-2"}`}>{horizon.text}</div> : null}
-          <div class={`text-[12.5px] sm:hidden ${line.late ? "font-semibold text-caution" : "text-text-2"}`}>{[kindWords(r.kind), line.text].filter(Boolean).join(" · ")}</div>
+          {line ? <div class={`text-[12.5px] ${line.late ? "font-semibold text-caution" : "text-text-2"}`}>{line.text}</div> : null}
         </div>
-        <span class="hidden text-[12.5px] text-text-2 sm:block">{kindWords(r.kind)}</span>
-        <span class={`hidden text-[13px] sm:block ${line.late ? "font-semibold text-caution" : "text-text"}`}>{line.text}</span>
-        <div class="flex flex-col items-stretch gap-0.5 sm:min-w-[112px]">
-          {r.state === "waiting" && r.email ? <button type="button" class={ghost} disabled={busy} onClick={() => void again()}>{busy && !open ? "Sending…" : "Send again"}</button> : null}
+        <div class="flex flex-wrap items-center justify-end gap-1.5">
           {r.state === "waiting" ? <button type="button" class={plain} disabled={busy} aria-expanded={open === "remove"} onClick={() => setOpen(open === "remove" ? null : "remove")}>Remove</button> : null}
+          {r.state === "waiting" && r.email ? <button type="button" class={ghost} disabled={busy} onClick={() => void again()}>{busy && !open ? "Sending…" : "Send again"}</button> : null}
           {r.state !== "waiting" && r.place ? <button type="button" class={ghost} disabled={busy} aria-expanded={open === "day"} onClick={() => setOpen(open === "day" ? null : "day")}>{r.state === "active" ? "Set last day" : "Change"}</button> : null}
         </div>
       </div>
+      {steps ? <Steps steps={steps} /> : null}
+      {bar ? <Weeks bar={bar} /> : null}
       <SaidLine said={said} />
       {open === "day" ? (
         <div class="flex flex-col gap-2.5 rounded-[12px] border border-border bg-alt p-3.5">
@@ -181,7 +236,7 @@ function Members({ sb }: { sb: SupabaseClient }) {
             <span class="text-[12.5px] text-text-3">{g.note}</span>
           </div>
           {g.rows.length ? (
-            <ul class="m-0 list-none rounded-[14px] border border-border bg-card p-0">
+            <ul class="m-0 flex list-none flex-col gap-2.5 p-0">
               {g.rows.map((r) => <Row key={rowKey(r)} sb={sb} r={r} today={today} horizons={horizons} said={at(rowKey(r))} onDone={(s) => { setSaid({ ...s, at: rowKey(r) }); void load(); }} />)}
             </ul>
           ) : <p class="m-0 rounded-[14px] border border-border bg-card px-4 py-3 text-[13.5px] text-text-2">Nobody.</p>}

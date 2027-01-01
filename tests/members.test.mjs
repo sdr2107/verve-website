@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { answerWords, dayWords, groupsOf, horizonLine, kindWords, lastDayWords, nameOf, notReady, shortDay, signsInLine, stateLine } from "../src/my-health/members/members.ts";
+import { answerWords, dayTime, dayWords, firstMondayOf, groupsOf, kindWords, lastDayWords, memberSteps, nameOf, notReady, shortDay, signsInLine, stateLine, weekBar, weekDay } from "../src/my-health/members/members.ts";
 import { SETTINGS_SECTIONS } from "../src/my-health/account.ts";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -110,45 +110,147 @@ test("the house voice: no exclamation mark and no em dash in the page's words", 
   assert.doesNotMatch(view.replace(/\/\*\*[\s\S]*?\*\//g, ""), /—|–/);
 });
 
-// ── a member's horizon (the founder, 29 December 2026: a record of who has started, for the day somebody cancels) ──
+// ── a member's section (the founder, 1 January 2027: each member a section, "when she has signed in - when she
+// started horizon ... her start and end date of horizon"; before it, 29 December 2026: a record of who has started) ──
 
-test("a member who is in: whether their horizon is started, on which day, and which week it is in", () => {
-  const maya = ROWS[2];                                         // in since 8 December; today is the 17th
-  const started = (starts_on, ends_on, on = "2026-12-09") => ({ Maya: { started_at: at(on), starts_on, ends_on } });
-  // not started: the days since they used their link, worth a look from the third day
-  assert.deepEqual(horizonLine(maya, {}, TODAY), { text: "Horizon not started · 9 days", late: true });
-  assert.deepEqual(horizonLine({ ...maya, joined_at: at(TODAY) }, {}, TODAY), { text: "Horizon not started", late: false });
-  assert.deepEqual(horizonLine({ ...maya, joined_at: at("2026-12-16") }, {}, TODAY), { text: "Horizon not started · 1 day", late: false });
-  assert.deepEqual(horizonLine({ ...maya, joined_at: at("2026-12-15") }, {}, TODAY), { text: "Horizon not started · 2 days", late: false });
-  assert.deepEqual(horizonLine({ ...maya, joined_at: at("2026-12-14") }, {}, TODAY), { text: "Horizon not started · 3 days", late: true });
-  // started: the day Start was pressed, then the week, counted from the Monday week 1 begins
-  assert.deepEqual(horizonLine(maya, started("2026-12-14", "2027-03-07"), TODAY), { text: "Horizon started 9 Dec · week 1 of 12", late: false });
-  assert.equal(horizonLine(maya, started("2026-12-07", "2027-02-28"), TODAY).text, "Horizon started 9 Dec · week 2 of 12");
-  assert.equal(horizonLine(maya, started("2026-12-07", "2027-02-28"), "2027-02-28").text, "Horizon started 9 Dec 2026 · week 12 of 12");
-  // before its first Monday, and after its last day
-  assert.equal(horizonLine(maya, started("2026-12-21", "2027-03-14"), TODAY).text, "Horizon started 9 Dec · week 1 begins 21 Dec");
-  assert.equal(horizonLine(maya, started("2026-09-07", "2026-11-29", "2026-09-02"), TODAY).text, "Horizon started 2 Sep · ended 29 Nov");
-  // a horizon of another length says its own number of weeks
-  assert.equal(horizonLine(maya, started("2026-12-14", "2027-02-07"), TODAY).text, "Horizon started 9 Dec · week 1 of 8");
+const step = (steps, key) => { const { head, when, tone } = steps.find((x) => x.key === key); return [head, when, tone]; };
+
+test("the days are written one way: a day, a day with its weekday, a moment", () => {
   assert.equal(shortDay("2027-01-13", "2027-01-20"), "13 Jan");
-  // somebody leaving still has the line: it is the record wanted on the day they cancel
-  assert.equal(horizonLine(ROWS[4], { Leela: { started_at: at("2026-12-02"), starts_on: "2026-12-07", ends_on: "2027-02-28" } }, TODAY).text, "Horizon started 2 Dec · week 2 of 12");
+  assert.equal(shortDay("2027-01-13", "2026-12-20"), "13 Jan 2027", "another year is named");
+  assert.equal(weekDay("2027-03-28", "2027-01-01"), "Sun 28 Mar");
+  assert.equal(weekDay("2027-01-04", "2027-01-01"), "Mon 4 Jan");
+  assert.equal(dayTime(new Date("2026-12-12T18:20:00").toISOString(), TODAY), "12 Dec · 18:20");
+  assert.equal(dayTime(new Date("2026-12-12T09:05:00").toISOString(), TODAY), "12 Dec · 09:05");
 });
 
-test("no line about a horizon where there is nothing to say, and none until the database has been read", () => {
+test("week 1 begins on the first Monday on or after the day a horizon was set", () => {
+  assert.equal(firstMondayOf("2027-01-01"), "2027-01-04", "set on a Friday");
+  assert.equal(firstMondayOf("2027-01-03"), "2027-01-04", "set on a Sunday");
+  assert.equal(firstMondayOf("2026-12-14"), "2026-12-14", "set on a Monday: that day");
+  assert.equal(firstMondayOf("2026-12-15"), "2026-12-21", "set on a Tuesday");
+});
+
+test("a member who is waiting: the email's moment, then how long the link has gone unused", () => {
+  const asha = memberSteps(ROWS[1], {}, TODAY);
+  assert.deepEqual(asha.map((x) => x.key), ["email", "link", "horizon", "end"]);
+  assert.deepEqual(step(asha, "email"), ["Welcome email sent", "17 Dec · 12:00", "done"]);
+  assert.deepEqual(step(asha, "link"), ["Link used", "Not yet", "todo"]);
+  assert.deepEqual(step(asha, "horizon"), ["Horizon started", "Not yet", "todo"]);
+  assert.deepEqual(step(asha, "end"), ["Week 12 ends", "Not set", "todo"]);
+  // worth a look from the third day
+  assert.deepEqual(step(memberSteps(row("A", { emailed_at: at("2026-12-16") }), {}, TODAY), "link"), ["Link used", "Not yet · 1 day", "todo"]);
+  assert.deepEqual(step(memberSteps(row("A", { emailed_at: at("2026-12-15") }), {}, TODAY), "link"), ["Link used", "Not yet · 2 days", "todo"]);
+  assert.deepEqual(step(memberSteps(ROWS[0], {}, TODAY), "link"), ["Link used", "Not yet · 4 days", "late"]);
+  assert.deepEqual(step(memberSteps(row("A", { works_until: "2026-12-16" }), {}, TODAY), "link"), ["Link used", "The link ran out", "late"]);
+  // an email that did not go, and a link made by hand (no email of ours, so nobody is late for it)
+  assert.deepEqual(step(memberSteps(row("A", { emailed_at: null }), {}, TODAY), "email"), ["Welcome email", "Not sent", "late"]);
+  const hand = memberSteps(row("A", { email: null, emailed_at: null, made_at: at("2026-12-01") }), {}, TODAY);
+  assert.deepEqual(step(hand, "email"), ["Link made by hand", "1 Dec · 12:00", "done"]);
+  assert.deepEqual(step(hand, "link"), ["Link used", "Not yet · 16 days", "todo"]);
+});
+
+test("a member who is in: when the link was used, when Start was pressed, and the day week 12 ends", () => {
+  const maya = ROWS[2];                                         // in since 8 December; today is the 17th
+  // set on Wednesday 9 December: week 1 begins Monday the 14th, week 12 ends Sunday 7 March
+  const started = { Maya: { started_at: at("2026-12-09"), starts_on: "2026-12-09", ends_on: "2027-03-07" } };
+  const steps = memberSteps(maya, started, TODAY);
+  assert.deepEqual(step(steps, "link"), ["Link used", "8 Dec · 12:00", "done"]);
+  assert.deepEqual(step(steps, "horizon"), ["Horizon started", "9 Dec · 12:00", "done"]);
+  assert.deepEqual(step(steps, "end"), ["Week 12 ends", "Sun 7 Mar 2027", "todo"]);
+  assert.ok(steps.every((x) => x.figure), "a day or a moment is a figure");
+  // not started: the days since they used their link, worth a look from the third day
+  assert.deepEqual(step(memberSteps(maya, {}, TODAY), "horizon"), ["Horizon started", "Not yet · 9 days", "late"]);
+  assert.deepEqual(step(memberSteps({ ...maya, joined_at: at(TODAY) }, {}, TODAY), "horizon"), ["Horizon started", "Not yet", "todo"]);
+  assert.deepEqual(step(memberSteps({ ...maya, joined_at: at("2026-12-15") }, {}, TODAY), "horizon"), ["Horizon started", "Not yet · 2 days", "todo"]);
+  assert.deepEqual(step(memberSteps({ ...maya, joined_at: at("2026-12-14") }, {}, TODAY), "horizon"), ["Horizon started", "Not yet · 3 days", "late"]);
+  assert.deepEqual(step(memberSteps(maya, {}, TODAY), "end"), ["Week 12 ends", "Not set", "todo"]);
+  // the horizons could not be read: the step says so and claims nothing
+  assert.deepEqual(step(memberSteps(maya, null, TODAY), "horizon"), ["Horizon started", "Not read yet", "todo"]);
+  // after its last day, and a horizon of another length
+  assert.deepEqual(step(memberSteps(maya, started, "2027-03-08"), "end"), ["Week 12 ended", "Sun 7 Mar", "done"]);
+  assert.deepEqual(step(memberSteps(maya, { Maya: { started_at: at("2026-12-09"), starts_on: "2026-12-14", ends_on: "2027-02-07" } }, TODAY), "end"), ["Week 8 ends", "Sun 7 Feb 2027", "todo"]);
+  // put on the list by hand: no link, so no steps (the page says their one line)
+  assert.equal(memberSteps({ ...maya, id: null }, started, TODAY), null);
+});
+
+test("a member who is leaving or gone: the last step is their last day", () => {
+  const h = { Leela: { started_at: at("2026-12-02"), starts_on: "2026-12-02", ends_on: "2027-02-28" } };
+  assert.deepEqual(step(memberSteps(ROWS[4], h, TODAY), "end"), ["Last day", "Thu 14 Jan 2027", "late"]);
+  assert.deepEqual(step(memberSteps(ROWS[4], h, TODAY), "horizon"), ["Horizon started", "2 Dec · 12:00", "done"], "the record wanted on the day they cancel");
+  assert.deepEqual(step(memberSteps(row("Leela", { state: "leaving", joined_at: at("2026-12-01"), until: TODAY }), h, TODAY), "end"), ["Last day", "Today", "late"]);
+  const gone = row("Nia", { state: "left", joined_at: at("2026-11-01"), until: "2026-12-01" });
+  assert.deepEqual(step(memberSteps(gone, {}, TODAY), "end"), ["Last day was", "Tue 1 Dec", "done"]);
+  assert.equal(step(memberSteps(gone, {}, TODAY), "horizon")[2], "todo", "nobody who has left is worth a look for a horizon not started");
+});
+
+test("the weeks as a bar: one block a week, counted from the Monday week 1 begins", () => {
   const maya = ROWS[2];
-  assert.equal(horizonLine(maya, null, TODAY), null, "not read, or the database has no such function yet");
-  assert.equal(horizonLine(ROWS[1], {}, TODAY), null, "waiting: the link is not used");
-  assert.equal(horizonLine(row("Nia", { state: "left", until: "2026-12-01" }), {}, TODAY), null);
-  assert.equal(horizonLine({ ...maya, id: null }, {}, TODAY), null, "put on the list by hand: no link to read it by");
+  const of = (starts_on, ends_on, today, r = maya) => weekBar(r, { [r.id]: { started_at: at(starts_on), starts_on, ends_on } }, today);
+  // set on Wednesday 9 December: on the 17th it is in week 1, which began on Monday the 14th
+  const one = of("2026-12-09", "2027-03-07", TODAY);
+  assert.equal(one.head, "Week 1 of 12"); assert.equal(one.note, "11 weeks and 3 days left");
+  assert.deepEqual(one.blocks, ["now", ...Array(11).fill("todo")]);
+  assert.deepEqual(one.from, { label: "Week 1 began", day: "Mon 14 Dec" });
+  assert.deepEqual(one.to, { label: "Week 12 ends", day: "Sun 7 Mar 2027" });
+  const three = of("2026-12-09", "2027-03-07", "2026-12-29");
+  assert.equal(three.head, "Week 3 of 12"); assert.deepEqual(three.blocks.slice(0, 4), ["done", "done", "now", "todo"]);
+  // set on a Friday: the days to the Sunday are before week 1, and no block is lit
+  const before = of("2027-01-01", "2027-03-28", "2027-01-01");
+  assert.equal(before.head, "Before week 1"); assert.equal(before.note, "Week 1 begins in 3 days");
+  assert.deepEqual(before.blocks, Array(12).fill("todo"));
+  assert.deepEqual(before.from, { label: "Week 1 begins", day: "Mon 4 Jan" });
+  assert.deepEqual(before.to, { label: "Week 12 ends", day: "Sun 28 Mar" });
+  assert.equal(of("2027-01-01", "2027-03-28", "2027-01-03").note, "Week 1 begins tomorrow");
+  assert.equal(of("2027-01-01", "2027-03-28", "2027-01-04").head, "Week 1 of 12", "the Monday itself is week 1");
+  // the last week, the last day, and the day after
+  assert.equal(of("2027-01-01", "2027-03-28", "2027-03-22").note, "6 days left");
+  const last = of("2027-01-01", "2027-03-28", "2027-03-28");
+  assert.equal(last.head, "Week 12 of 12"); assert.equal(last.note, "The last day is today");
+  assert.deepEqual(last.blocks, [...Array(11).fill("done"), "now"]);
+  const over = of("2027-01-01", "2027-03-28", "2027-03-29");
+  assert.equal(over.head, "The 12 weeks are done"); assert.equal(over.note, "Ended Sun 28 Mar");
+  assert.deepEqual(over.blocks, Array(12).fill("done")); assert.equal(over.to.label, "Week 12 ended");
+  // a horizon of another length has its own number of blocks
+  const eight = of("2026-12-14", "2027-02-07", TODAY);
+  assert.equal(eight.head, "Week 1 of 8"); assert.equal(eight.blocks.length, 8); assert.equal(eight.to.label, "Week 8 ends");
+});
+
+test("a last day before the horizon's own: the weeks after it are drawn as cut", () => {
+  // set on Monday 2 November, so week 12 would end on Sunday 24 January; the last day is Thursday 14 January, in week 11
+  const leela = row("Leela", { state: "leaving", joined_at: at("2026-10-30"), until: "2027-01-14", place: "leela@example.com" });
+  const bar = weekBar(leela, { Leela: { started_at: at("2026-10-31"), starts_on: "2026-11-02", ends_on: "2027-01-24" } }, "2026-12-31");
+  assert.equal(bar.head, "Week 9 of 12"); assert.equal(bar.note, "Stops on 14 January 2027, in week 11");
+  assert.deepEqual(bar.blocks, [...Array(8).fill("done"), "now", "todo", "todo", "cut"]);
+  assert.deepEqual(bar.to, { label: "Week 12 would end", day: "Sun 24 Jan 2027" });
+  // a last day after the horizon's own changes nothing on the bar
+  const later = weekBar({ ...leela, until: "2027-02-14" }, { Leela: { started_at: at("2026-10-31"), starts_on: "2026-11-02", ends_on: "2027-01-24" } }, "2026-12-31");
+  assert.equal(later.to.label, "Week 12 ends"); assert.ok(!later.blocks.includes("cut"));
+});
+
+test("no bar where there is no horizon to draw, and none until the database has been read", () => {
+  const maya = ROWS[2], h = { Maya: { started_at: at("2026-12-09"), starts_on: "2026-12-09", ends_on: "2027-03-07" } };
+  assert.equal(weekBar(maya, null, TODAY), null, "not read, or the database has no such function yet");
+  assert.equal(weekBar(maya, {}, TODAY), null, "not started");
+  assert.equal(weekBar(ROWS[1], {}, TODAY), null, "waiting: the link is not used");
+  assert.equal(weekBar(row("Nia", { state: "left", until: "2026-12-01" }), { Nia: h.Maya }, TODAY), null);
+  assert.equal(weekBar({ ...maya, id: null }, h, TODAY), null, "put on the list by hand: no link to read it by");
 });
 
 test("the page reads the horizons beside the members, and a read that fails changes nothing", () => {
   assert.match(api, /export async function readMemberHorizons\(sb: SupabaseClient\): Promise<Record<string, MemberHorizon> \| null> \{\n\s+try \{\n\s+const \{ data, error \} = await sb\.rpc\("members_horizons"\);\n\s+if \(error \|\| !Array\.isArray\(data\)\) return null;/);
   assert.match(view, /const \[got, started\] = await Promise\.all\(\[readMembers\(sb\), readMemberHorizons\(sb\)\]\);/);
   assert.match(view, /if \(started\) setHorizons\(started\);/);
-  assert.match(view, /horizon = horizonLine\(r, horizons, today\)/);
-  assert.match(view, /\{horizon \? <div data-member-horizon class=\{`text-\[12\.5px\] \$\{horizon\.late \? "font-semibold text-caution" : "text-text-2"\}`\}>\{horizon\.text\}<\/div> : null\}/);
+});
+
+test("each member is a section: the steps and the weeks are drawn from the rules, not worked out on the page", () => {
+  assert.match(view, /const steps = memberSteps\(r, horizons, today\), bar = weekBar\(r, horizons, today\), line = steps \? null : stateLine\(r, today\);/);
+  assert.match(view, /\{steps \? <Steps steps=\{steps\} \/> : null\}\n\s+\{bar \? <Weeks bar=\{bar\} \/> : null\}/);
+  assert.match(view, /<li class="[^"]*rounded-\[14px\] border border-border bg-card[^"]*" data-member=\{r\.state\}>/, "a card of its own for each member");
+  // the page does no sums with days: no week is counted in the view
+  assert.doesNotMatch(view.replace(/\/\*\*[\s\S]*?\*\//g, ""), /daysBetween|starts_on|ends_on|addDays/);
+  // amber and green are never the only sign: a reader of the screen is told in words
+  assert.match(view, /<span class="sr-only">\{st\.tone === "done" \? "Done: " : st\.tone === "late" \? "Worth a look: " : ""\}<\/span>/);
 });
 
 test("membership is Horizon: no word on the page says Pro", () => {
